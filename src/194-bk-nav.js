@@ -29,7 +29,7 @@ window.BK_NAV = [
       { label:'Risk & pricing', sheets:['Deal Optimizer', 'Sensitivity', 'Reverse Solve', 'Probability-Weighted', 'Pre-Offer Bid'] } ] },
   { id:'credit', label:'Credit & IC', q:'Does it meet house policy?', color:'#7A3E4D', cond:'eng:returns', groups:[ { label:'Credit & IC', sheets:['IC Memo', 'Credit Policy', 'Debt Capacity', 'Deal Remedies', 'Deal Review'] } ] },
   { id:'business', label:'Business', q:'Operating-business deals only', color:'#6B4E71', cond:'business', groups:[ { label:'Operating business', sheets:['Business Model', 'Business Valuation', 'Sell vs Hold'] } ] },
-  { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
+  { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Outputs Index', 'Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
   { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio Analysis', 'Portfolio', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
   { id:'model', label:'Model & Data', q:'Can we trust the model? Admin', color:'#A93B2C', groups:[
       { label:'Checks', sheets:['Model Checks', 'QA', 'Version History', 'Source Lineage', 'Storage Lifecycle'] },
@@ -37,7 +37,7 @@ window.BK_NAV = [
       { label:'Monthly detail', sheets:['Deal Vectors (M)', 'Ledger (M)', 'Lease Cohort CF'] } ] }
 ];
 /* display names (the keys stay) */
-window.BK_NAV_LABELS = { 'Benchmarks':'Deal Targets', 'Refinancing':'Refinance Analysis', 'Valuation Report':'Valuation and Return Summary', 'Property Valuation Report':'Property Value Report', 'Audit Report':'Input Audit Report' };
+window.BK_NAV_LABELS = { 'Outputs Index':'Output directory', 'Benchmarks':'Deal Targets', 'Refinancing':'Refinance Analysis', 'Valuation Report':'Valuation and Return Summary', 'Property Valuation Report':'Property Value Report', 'Audit Report':'Input Audit Report' };
 /* PAGES FOLDED INTO ONE (2.1, about 50 visible pages). A family is one page with its views as tabs: the host is the page named in the menus, the others are views of it (a strip of view tabs under the title).
    Presentation only: every view keeps its own sheet key and renderer (links, search, Print / PDF and the audit reach them as before); the menus, sub-tab row and counts show the host once. Each family stays inside one group. */
 window.BK_NAV_FOLD = {
@@ -77,7 +77,7 @@ window.bkNavVisible = function(g){ var noRet = !engOk('eng:returns|development')
   return g.sheets.filter(function(n){ return !FOLDED[n] && (!REPORT_NEEDS[n] || engOk(REPORT_NEEDS[n])); }).map(function(n){ return noRet && n === 'Valuation Report' ? 'Property Valuation Report' : n; }); };
 window.bkNavHostOf = function(n){ return FOLDED[n] || n; };
 /* the sub-tab row: at most two words a tab (the full name stays in the page title, the menus and the tooltip) */
-window.BK_NAV_SHORT = { 'Investment Target':'Target', 'Sources & Uses':'Sources/Uses', 'Refi / Recap':'Refi/Recap', 'Valuation Report':'Summary', 'Property Valuation Report':'Property Value', 'Sources and Uses Report':'S&U Report', 'Cash Flow Report':'Cash Flow', 'Waterfall Report':'Waterfall',
+window.BK_NAV_SHORT = { 'Outputs Index':'Directory', 'Investment Target':'Target', 'Sources & Uses':'Sources/Uses', 'Refi / Recap':'Refi/Recap', 'Valuation Report':'Summary', 'Property Valuation Report':'Property Value', 'Sources and Uses Report':'S&U Report', 'Cash Flow Report':'Cash Flow', 'Waterfall Report':'Waterfall',
   'Present Value Report':'Present Value', 'Lease Audit Report':'Lease Audit', 'Audit Report':'Input Audit', 'Budget vs Actual':'Budget/Actual', 'Deal Vectors (M)':'Vectors (M)', 'Lease Cohort CF':'Lease Cohorts', 'Sell vs Hold':'Sell/Hold', 'Benchmarks':'Deal Targets', 'Probability-Weighted':'Probability', 'Market Benchmarks':'Benchmarks', 'After-Tax Report':'After-Tax', 'Business Valuation':'Biz Value', 'Refinance Report':'Refi Report', 'Capital Allocation':'Allocation', 'Storage Lifecycle':'Storage', 'Source Ingestion':'Ingestion', 'Investor Schedules':'Schedules', 'Portfolio Dashboard':'Dashboard', 'Portfolio Rollup':'Rollup', 'Financing Compare':'Compare', 'Covenant Monitor':'Covenants', 'Operating Underwrite':'Op. Underwrite', 'Probability-Weighted':'Probability', 'Property Valuation':'Prop. Value', 'Dev Lease-Up':'Lease-Up', 'Refinancing':'Refinance', 'Reserve Accounts':'Reserves' };
 var label = function(s){ return window.BK_NAV_LABELS[s] || s; };
 window.bkNavLabel = label;
