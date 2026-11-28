@@ -183,7 +183,8 @@ function generated(){
           return '<b>' + esc(m.label) + '</b>' + (v ? ' is <b>' + esc(v) + '</b> on this deal.' : '.') + (m.note ? ' ' + esc(m.note) : ''); } }); });
   }
   if(typeof GROUPS !== 'undefined'){ GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(sh){
-    GEN.push({ gen:true, title:sh, k:[sh], go:P(sh, null, [g.label, sh]), a:function(){ var w = typeof window.bkSectionWhat === 'function' ? window.bkSectionWhat(sh) : ''; return '<b>' + esc(sh) + '</b> is on ' + esc(g.label) + (w ? '. ' + esc(w) : '.'); } }); }); }); }
+    var ow = typeof window.bkOutputWords === 'function' ? window.bkOutputWords(sh) : '', oa = typeof window.bkOutputAnswers === 'function' ? window.bkOutputAnswers(sh) : '';   /* the output directory (src/232): what the page answers and the words people ask with */
+    GEN.push({ gen:true, title:sh, k:[sh].concat(ow ? ow.split(',').map(function(x){ return x.trim(); }).filter(Boolean) : []), go:P(sh, null, [g.label, sh]), a:function(){ var w = oa || (typeof window.bkSectionWhat === 'function' ? window.bkSectionWhat(sh) : ''); return '<b>' + esc(sh) + '</b> is on ' + esc(g.label) + (w ? '. ' + esc(w) : '.') + (oa ? ' It is listed in Reports &gt; Output directory with every other output.' : ''); } }); }); }); }
   var seen = {}, nt = function(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }; T.forEach(function(t){ seen[nt(t.title)] = 1; });
   GEN = GEN.filter(function(t){ var k = nt(t.title); if(seen[k]) return false; seen[k] = 1; return true; });   /* one topic per name: a hand-written one first, then a field, a figure, a page */
   return GEN;
