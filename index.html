@@ -35166,7 +35166,17 @@ function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(
 function hash(str){ var h = 2166136261; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ('00000000' + (h >>> 0).toString(16)).slice(-8); }
 
 /* ---- the switch and the provider ---- */
-window.bkAiRegisterProvider = function(p){ if(!p || typeof p.explain !== 'function' || !p.id) return false; PROVIDERS = PROVIDERS.filter(function(x){ return x.id !== p.id; }); PROVIDERS.push({ id:String(p.id), label:String(p.label || p.id), explain:p.explain, scripted:!!p.scripted }); return true; };
+/* LOCAL ONLY. Owner's rule (November 2026), stated so it cannot be misread:
+     1. Only providers marked local can run. A provider must declare local:true and external:false when it is registered, and the flag is checked again before every run.
+     2. Any external provider is rejected by default: registration refuses it and logs the refusal.
+     3. No deal figures leave the browser: this part has no network call of any kind, and only a local provider (which runs here, in the browser) is ever given the payload.
+     4. The scripted provider is local and keeps working.
+     5. Changing this restriction requires a separate code change AND the owner's explicit approval, which must first be shown the exact payload, the provider, its retention policy and its data-use terms.
+        It is not a setting: the policy object is frozen, and there is no switch, preference or deal field that lifts it. audit/ai_explain_test.js proves an external provider cannot be connected by accident. */
+var POLICY = Object.freeze({ external:false, reason:'Local only: no external AI provider, and no deal figures sent off this machine, until the owner approves the payload, provider, retention and data-use terms.' });
+window.BK_AI_POLICY = POLICY;
+window.bkAiRegisterProvider = function(p){ if(!p || typeof p.explain !== 'function' || !p.id) return false;
+  if(p.local !== true || p.external !== false){ note({ finding:'*', rule:'', provider:String(p.id).slice(0, 40), payload:'', status:'refused', why:'not a local provider: ' + POLICY.reason }); return false; } PROVIDERS = PROVIDERS.filter(function(x){ return x.id !== p.id; }); PROVIDERS.push({ id:String(p.id), label:String(p.label || p.id), explain:p.explain, scripted:!!p.scripted, local:true }); return true; };   /* the flags are read once, here: changing the object afterwards changes nothing */
 window.bkAiUnregisterAll = function(){ PROVIDERS = []; CACHE = {}; PENDING = {}; };
 window.bkAiProvider = function(){ return PROVIDERS[0] || null; };
 window.bkAiEnabled = function(){ return !!PROVIDERS.length && safe(function(){ return localStorage.getItem(ON_KEY) === '1'; }, false); };   /* both: a provider exists AND the user turned it on */
@@ -35201,7 +35211,7 @@ function check(item, sent){ if(!item || typeof item !== 'object' || Array.isArra
 /* ---- asking, validating, remembering (memory only) ---- */
 function note(e){ AUDIT.push(Object.assign({ at:new Date().toISOString() }, e)); if(AUDIT.length > 200) AUDIT.shift(); }
 window.bkAiAudit = function(){ return AUDIT.slice(); };
-window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !window.bkAiEnabled()) return Promise.resolve(false); var s = bkLoad(), dk = dealKey(s), payload = window.bkAiPayload(s); if(!payload.findings.length) return Promise.resolve(false);
+window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !window.bkAiEnabled()) return Promise.resolve(false); if(prov.local !== true || POLICY.external !== false) return Promise.resolve(false);   /* checked again before every run */ var s = bkLoad(), dk = dealKey(s), payload = window.bkAiPayload(s); if(!payload.findings.length) return Promise.resolve(false);
   var todo = payload.findings.filter(function(p){ return !CACHE[dk + p.id]; }); if(!todo.length || PENDING[dk]) return Promise.resolve(false);
   PENDING[dk] = 1; var sent = {}; todo.forEach(function(p){ sent[p.id] = p; }); var out = Object.assign({}, payload, { findings:todo }), ph = hash(JSON.stringify(out));
   var asked = new Promise(function(res, rej){ var done = false, tm = setTimeout(function(){ if(!done){ done = true; rej(new Error('no answer in time')); } }, Number(window.BK_AI_TIMEOUT_MS) || TIMEOUT); Promise.resolve().then(function(){ return prov.explain(JSON.parse(JSON.stringify(out))); }).then(function(r){ if(!done){ done = true; clearTimeout(tm); res(r); } }, function(e){ if(!done){ done = true; clearTimeout(tm); rej(e); } }); });
@@ -35215,7 +35225,7 @@ window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !wind
 
 /* the scripted provider (for tests and demonstrations): no model, no network, only what its script says. script = function(payload) -> reply, or { findingId: text }. It records every payload it is given. */
 window.bkAiScriptedProvider = function(script, label){ var calls = [];
-  return { id:'scripted', label:label || 'Scripted test provider', scripted:true, calls:calls, explain:function(payload){ calls.push(payload);
+  return { id:'scripted', label:label || 'Scripted test provider', scripted:true, local:true, external:false, calls:calls, explain:function(payload){ calls.push(payload);
     return Promise.resolve(typeof script === 'function' ? script(payload) : { explanations:payload.findings.filter(function(f){ return script && script[f.id]; }).map(function(f){ return { id:f.id, text:script[f.id] }; }) }); } }; };
 
 /* ---- the page: a switch above the findings (only when a provider exists) and the explanation under each finding ---- */
