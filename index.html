@@ -19508,10 +19508,10 @@ function flowBar(sheet){
   var caseCtl = hasDeal() ? '<span class="bk-case" title="The case the output pages show: Operating Underwrite, Property CF, Debt, Debt Schedule, Covenant Monitor, Returns, Equity Waterfall, After-Tax, the Cash Flow Report and the Valuation Report. It is a view; the deal itself never changes. Hover a button for what it does; edit the deltas on Sensitivity or Deal Underwrite.">Case <span class="bk-seg">'
     + ['Downside','Base','Upside'].map(function(n){ var tip = typeof window.bkCaseSummary === 'function' ? window.bkCaseSummary(s, n) : ''; return '<button type="button" data-bk-case="' + n + '" aria-pressed="' + (c === n) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + n + '</button>'; }).join('') + '</span></span>' : '';
   var sv = saveStatus(), changed = changedCount();
-  var undo = (hasDeal() || U.stack.length || U.redo.length) ? '<button type="button" class="bk-btn" data-bk-undo="1" title="' + esc(U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo') + '"' + (U.stack.length ? '' : ' disabled') + '>&#8630; Undo</button>'
+  var undo = (hasDeal() || U.stack.length || U.redo.length) ? '<button type="button" class="bk-btn" data-bk-undo="1" title="' + esc(U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo') + '"' + (U.stack.length ? '' : ' disabled') + '>&#8630;<span class="bk-undo-w"> Undo</span></button>'
     + '<button type="button" class="bk-btn" data-bk-redo="1" title="' + esc(U.redo.length ? 'Redo: ' + U.redo[U.redo.length - 1].label + ' (Ctrl+Shift+Z)' : 'Nothing to redo') + '"' + (U.redo.length ? '' : ' disabled') + '>&#8631;</button>' : '';
   return '<div class="bk-flow"><button type="button" class="bk-btn bk-menu-btn" data-bk-menu="1">&#9776; Sheets</button><div class="bk-steps" role="navigation" aria-label="Underwriting workflow">' + steps + '</div>'
-    + '<div class="bk-flow-right">' + caseCtl + '<span class="bk-save ' + sv[0] + '" title="' + (changed ? changed + ' field' + (changed > 1 ? 's' : '') + ' changed this session' : 'No changes this session') + '">' + esc(sv[1]) + (changed ? ' · ' + changed + ' changed' : '') + '</span>' + undo + '</div></div>';
+    + '<div class="bk-flow-right">' + caseCtl + '<span class="bk-save ' + sv[0] + '" title="' + (changed ? changed + ' field' + (changed > 1 ? 's' : '') + ' changed this session' : 'No changes this session') + '" data-bk-txt="' + esc(sv[1] + (changed ? ' · ' + changed + ' changed' : '')) + '">' + saveHtml(sv[1] + (changed ? ' · ' + changed + ' changed' : '')) + '</span>' + undo + '</div></div>';
 }
 function stepNav(sheet){
   var si = stepOf(sheet); if(si < 0) return '';
@@ -20052,11 +20052,13 @@ document.addEventListener('keydown', function(e){
   if(editing || !(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 'z') return;
   e.preventDefault(); if(e.shiftKey) redo(); else undo();
 });
+/* the chip's words: the status, then (after its dash) the rest, which a phone may hide (src/235); the whole sentence is always in the tooltip */
+function saveHtml(txt){ var m = String(txt).match(/^(.+?)(\s+[\u2014-]\s+.+)$/); return m ? '<span>' + esc(m[1]) + '<span class="bk-save-more">' + esc(m[2]) + '</span></span>' : esc(txt); }   /* one inline run of text, so the chip's own spacing is unchanged */
 /* live save status: repaint the chip whenever the sync layer repaints its own status */
 setInterval(function(){
   var chip = document.querySelector('#viewport .bk-save'); if(!chip) return;
   var sv = saveStatus(), n = changedCount(), txt = sv[1] + (n ? ' · ' + n + ' changed' : '');
-  if(chip.textContent !== txt){ chip.textContent = txt; chip.className = 'bk-save ' + sv[0]; }
+  if(chip.getAttribute('data-bk-txt') !== txt){ chip.setAttribute('data-bk-txt', txt); chip.innerHTML = saveHtml(txt); chip.className = 'bk-save ' + sv[0]; }   /* compared on the status itself, not the drawn text */
   var ub = document.querySelector('#viewport [data-bk-undo]'), rb = document.querySelector('#viewport [data-bk-redo]');
   if(ub){ ub.disabled = !U.stack.length; ub.title = U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo'; } if(rb){ rb.disabled = !U.redo.length; rb.title = U.redo.length ? 'Redo: ' + U.redo[U.redo.length - 1].label + ' (Ctrl+Shift+Z)' : 'Nothing to redo'; }
 }, 1000);
@@ -35270,19 +35272,35 @@ var DESC = {
   'Lease Audit Report':'Each commercial lease\'s terms, rollover assumptions, rent and recoveries.',
   'Audit Report':'Every input on the deal, with where it came from, for review.'
 };
+/* the save notice's full sentence is in its tooltip (on a phone only its status shows: src/124, src/235) */
+function saveTip(){ var e = document.querySelector('.bk-flow .bk-save'); if(!e) return; var w = e.getAttribute('data-bk-txt') || e.textContent.trim(), t = e.getAttribute('title') || ''; if(w && t.indexOf(w) !== 0) e.setAttribute('title', w + (t ? '. ' + t : '')); }
 function describe(){ var sheet = typeof currentSheet !== 'undefined' ? currentSheet : '', d = DESC[sheet]; if(!d) return; var tb = document.querySelector('#viewport .title-block, .title-block'); if(!tb) return;
   var p = tb.querySelector('.desc'); if(p && p.textContent.trim()) return; if(!p){ p = document.createElement('p'); p.className = 'desc'; var h = tb.querySelector('h2'); if(h && h.nextSibling) tb.insertBefore(p, h.nextSibling); else tb.appendChild(p); } p.textContent = d; }
 window.BK_PAGE_DESC = DESC;
 var prev = window.showSheet;
-window.showSheet = function(){ var r = prev.apply(this, arguments); try { polish(); describe(); setTimeout(function(){ polish(); describe(); }, 0); } catch(e){} return r; };
+window.showSheet = function(){ var r = prev.apply(this, arguments); try { polish(); describe(); saveTip(); setTimeout(function(){ polish(); describe(); saveTip(); }, 0); } catch(e){} return r; };
 try { showSheet = window.showSheet; } catch(e){}
 window.bkPagePolish = polish;
 })();
 </script>
 <style id="bk-page-polish-css">/* PAGE POLISH (src/234): analysis tables outside the house table take the house table's type and right-align figures. Presentation only. */
-html body #viewport table.bk-pt th, html body #viewport table.bk-pt td{ font-size:12px !important; }
-html body #viewport table.bk-pt th{ font-weight:600 !important; text-transform:none !important; letter-spacing:0 !important; }
+@media (min-width:761px){   /* a phone keeps each table's own, denser size (the Sensitivity grids must fit 390 px) */
+  html body #viewport table.bk-pt th, html body #viewport table.bk-pt td{ font-size:12px !important; }
+  html body #viewport table.bk-pt th{ font-weight:600 !important; text-transform:none !important; letter-spacing:0 !important; }
+}
 html body #viewport table.bk-pt td.bk-pt-n{ text-align:right !important; font-variant-numeric:tabular-nums; }
+/* PHONE TOOLBAR (owner, November 2026): on a phone the toolbar takes two rows instead of four: the Sheets button beside the step bar, and the case switch, the save notice and undo / redo on one row. The "Case" word is hidden there (the Downside / Base / Upside buttons say it),
+   the case buttons are a little tighter, the save notice reads "Local only" in full and Undo is its arrow (the full sentence and "Undo" stay in their tooltips). Nothing is cut off. */
+@media (max-width:760px){
+  html body .bk-flow .bk-flow-right{ flex-wrap:wrap !important; row-gap:6px !important; gap:6px !important; overflow:visible !important; }   /* one row on a phone; a very narrow screen wraps rather than cutting anything off */
+  html body .bk-flow .bk-flow-right .bk-case{ flex:0 0 auto !important; font-size:0 !important; letter-spacing:0 !important; }
+  html body .bk-flow .bk-flow-right .bk-case .bk-seg button{ font-size:11.5px !important; padding-left:8px !important; padding-right:8px !important; }
+  html body .bk-flow .bk-flow-right .bk-save{ flex:0 0 auto !important; max-width:none !important; white-space:nowrap !important; }
+  html body .bk-flow .bk-save .bk-save-more, html body .bk-flow [data-bk-undo] .bk-undo-w{ display:none; }   /* "Local only" and the undo arrow on a phone; the full sentence and "Undo" stay in their tooltips */
+  /* the Sheets button and the step bar share a line too (the steps go to their compact form, six marks and the current step's name, as they already do in a narrow space) */
+  html body .bk-flow .bk-steps{ flex:1 1 0 !important; min-width:0 !important; }
+  html body .bk-flow .bk-flow-right > .bk-btn{ flex:0 0 auto !important; padding-left:8px !important; padding-right:8px !important; }
+}
 </style>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,
    with the same groups and sheets in the same order and the same names). Presentation only: no sheet, renderer or calculation changes. A sheet is in exactly one place; a sheet that exists but is not listed lands in Model & Data > Other so none vanishes.

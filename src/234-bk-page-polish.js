@@ -28,11 +28,13 @@ var DESC = {
   'Lease Audit Report':'Each commercial lease\'s terms, rollover assumptions, rent and recoveries.',
   'Audit Report':'Every input on the deal, with where it came from, for review.'
 };
+/* the save notice's full sentence is in its tooltip (on a phone only its status shows: src/124, src/235) */
+function saveTip(){ var e = document.querySelector('.bk-flow .bk-save'); if(!e) return; var w = e.getAttribute('data-bk-txt') || e.textContent.trim(), t = e.getAttribute('title') || ''; if(w && t.indexOf(w) !== 0) e.setAttribute('title', w + (t ? '. ' + t : '')); }
 function describe(){ var sheet = typeof currentSheet !== 'undefined' ? currentSheet : '', d = DESC[sheet]; if(!d) return; var tb = document.querySelector('#viewport .title-block, .title-block'); if(!tb) return;
   var p = tb.querySelector('.desc'); if(p && p.textContent.trim()) return; if(!p){ p = document.createElement('p'); p.className = 'desc'; var h = tb.querySelector('h2'); if(h && h.nextSibling) tb.insertBefore(p, h.nextSibling); else tb.appendChild(p); } p.textContent = d; }
 window.BK_PAGE_DESC = DESC;
 var prev = window.showSheet;
-window.showSheet = function(){ var r = prev.apply(this, arguments); try { polish(); describe(); setTimeout(function(){ polish(); describe(); }, 0); } catch(e){} return r; };
+window.showSheet = function(){ var r = prev.apply(this, arguments); try { polish(); describe(); saveTip(); setTimeout(function(){ polish(); describe(); saveTip(); }, 0); } catch(e){} return r; };
 try { showSheet = window.showSheet; } catch(e){}
 window.bkPagePolish = polish;
 })();
