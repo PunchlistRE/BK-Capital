@@ -225,7 +225,7 @@ function snapshotCard(){
   return head + '<div class="metric-list">'
     + row('Levered IRR', pct(h.levIRR), 'big') + row('Equity Multiple', mult(h.levMOIC))
     + row('Unlevered IRR', pct(h.unlevIRR)) + row('LP / GP IRR', pct(h.lpIRR) + ' / ' + (Number(bkLoad().gpShare) > 0 ? pct(h.gpIRR) : 'N/A'))
-    + row('Loan', money(h.loan) + (h.binding ? ' <span style="color:var(--ink-500);font-weight:400">' + esc(bkBindingName(h.binding)) + '</span>' : ''))
+    + row('Loan', money(h.loan) + (h.binding ? ' <span style="color:var(--ink-500);font-weight:400">sized by ' + esc(bkBindingName(h.binding)) + '</span>' : ''))   /* the constraint that sized the loan, said as such */
     + row(capName('totalContributedEquity'), money(h.tce)) + row(dscrTitle(), isFinite(h.dscr) && h.dscr ? h.dscr.toFixed(2) + 'x' : '—')
     + (function(){ if(isDev(s) || typeof window.bkPriceCaps !== 'function') return ''; var c; try { c = window.bkPriceCaps(s); } catch(e){ return ''; }
         var P2 = function(v){ return v == null ? '—' : (v * 100).toFixed(2) + '%'; }, dim = function(t){ return ' <span style="color:var(--ink-500);font-weight:400">' + t + '</span>'; };

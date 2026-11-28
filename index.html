@@ -19590,7 +19590,7 @@ function snapshotCard(){
   return head + '<div class="metric-list">'
     + row('Levered IRR', pct(h.levIRR), 'big') + row('Equity Multiple', mult(h.levMOIC))
     + row('Unlevered IRR', pct(h.unlevIRR)) + row('LP / GP IRR', pct(h.lpIRR) + ' / ' + (Number(bkLoad().gpShare) > 0 ? pct(h.gpIRR) : 'N/A'))
-    + row('Loan', money(h.loan) + (h.binding ? ' <span style="color:var(--ink-500);font-weight:400">' + esc(bkBindingName(h.binding)) + '</span>' : ''))
+    + row('Loan', money(h.loan) + (h.binding ? ' <span style="color:var(--ink-500);font-weight:400">sized by ' + esc(bkBindingName(h.binding)) + '</span>' : ''))   /* the constraint that sized the loan, said as such */
     + row(capName('totalContributedEquity'), money(h.tce)) + row(dscrTitle(), isFinite(h.dscr) && h.dscr ? h.dscr.toFixed(2) + 'x' : '—')
     + (function(){ if(isDev(s) || typeof window.bkPriceCaps !== 'function') return ''; var c; try { c = window.bkPriceCaps(s); } catch(e){ return ''; }
         var P2 = function(v){ return v == null ? '—' : (v * 100).toFixed(2) + '%'; }, dim = function(t){ return ' <span style="color:var(--ink-500);font-weight:400">' + t + '</span>'; };
@@ -35137,7 +35137,7 @@ window.bkLandIllustration = function(s){ s = s || bkLoad(); var cur = window.bkL
 function panel(s){ var a = window.bkLandAllocation(s), r = window.bkLandReview(s); if(!a) return '';
   var opts = TREAT.map(function(t){ return '<option value="' + esc(t) + '"' + (t === r.treatment ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
   return '<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>Land allocation: review</caption><tbody>'
-    + '<tr><td class="rowlabel" data-bk-align="text">Allocation in effect<span class="bk-sub">What the after-tax figures use now, from ' + esc(a.path) + (a.isDefault ? ' (the model\'s default' + (window.bkTaxRateStatus && window.bkTaxRateStatus('landValuePct', s).state === 'provisional' ? ', not confirmed by you' : ', confirmed by you') + ')' : '') + '.</span></td><td class="v" data-bk-align="text">$' + Math.round(a.land).toLocaleString('en-US') + ' of $' + Math.round(a.basis).toLocaleString('en-US') + ' (' + (a.pct * 100).toFixed(1) + '%)' + (a.isDefault && window.bkTaxRateStatus && window.bkTaxRateStatus('landValuePct', s).state === 'provisional' ? ' <button type="button" class="bk-btn" onclick="bkTaxRateConfirm(\'landValuePct\')">Confirm this allocation</button>' : '') + '</td></tr>'
+    + '<tr><td class="rowlabel" data-bk-align="text">Allocation in effect<span class="bk-sub">What the after-tax figures use now, from ' + esc(a.path) + (a.isDefault ? ' (the model\'s default' + (window.bkTaxRateStatus && window.bkTaxRateStatus('landValuePct', s).state === 'provisional' ? ', not confirmed by you' : ', confirmed by you') + ')' : '') + '.</span></td><td class="v" data-bk-align="text">$' + Math.round(a.land).toLocaleString('en-US') + ' of $' + Math.round(a.basis).toLocaleString('en-US') + ' (' + (a.pct * 100).toFixed(1) + '%)' + (a.isDefault && window.bkTaxRateStatus && window.bkTaxRateStatus('landValuePct', s).state === 'provisional' ? '<div style="margin-top:6px"><button type="button" class="bk-btn" onclick="bkTaxRateConfirm(\'landValuePct\')">Confirm this allocation</button></div>' : '') + '</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Treatment<span class="bk-sub">Only needed when the allocation is 0%. A leasehold or ground lease, land owned or leased separately, or another structure can be a legitimate reason; say which.</span></td><td class="v"><select onchange="bkSetField(\'landReviewTreatment\',this.value)"><option value="">Select…</option>' + opts + '</select></td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Explanation<span class="bk-sub">What supports this treatment (the lease, the appraisal or assessor split, the structure). It is kept with the deal.</span></td><td class="v"><input type="text" value="' + esc(r.note) + '" placeholder="e.g. 99-year ground lease; land is leased" onchange="bkSetField(\'landReviewNote\',this.value)" style="width:100%"></td></tr>'
     + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>Land is generally not depreciable. The model does not set a land percentage: it comes from a defensible valuation (an appraisal, the assessor\'s land-to-total ratio or a cost study) and the tax treatment that applies to this property and investor. Enter the allocation above, or document why none applies.</div></div>'; }
@@ -35239,6 +35239,50 @@ function repaint(){ safe(function(){ window.bkAiPaint(); }); }
 .bk-ai-x{ margin-top:var(--ds-s2); padding:var(--ds-s2) var(--ds-s3); border-left:3px dashed var(--ds-bar); background:var(--ds-band); font-style:italic; }
 .bk-ai-x > span, .bk-ai-x > small{ display:block; }
 .bk-ai-tag{ display:inline-block; font-style:normal; font-weight:700; font-size:var(--ds-t-s); text-transform:uppercase; letter-spacing:.06em; margin-right:var(--ds-s2); }
+</style>
+<script id="bk-page-polish">/* PAGE POLISH (owner, November 2026): one look for every analysis page. A survey of every page found the analysis tables that are not the house table (table.fin) drawn at their own sizes (13px on Financing
+   Compare, Pre-Offer Bid and the Equity Waterfall; 10.5px upper-case headers on the Financing Lab; 11.5px on Sensitivity; 12.5px on Investment Target) and figures left-aligned in the waterfall. This part brings them
+   to the house table's type (12px cells, 12px semibold headers, no capitals) and right-aligns figures, after each page is drawn. Presentation only: no number, label or page changes. Report documents (the
+   pages that print as documents) keep their own print typography. */
+(function(){
+'use strict';
+if(typeof window.showSheet !== 'function') return;
+var NUM = /^[\s(−\-+]*[$€£]?\s*[\d][\d,]*(\.\d+)?\s*(%|x|bps|mo|yrs?|k|m|mm|b)?\)?\s*$/i;
+function isDoc(sheet){ return /Report$/.test(String(sheet || '')) || /^(Lease Schedule|IC Memo)$/.test(String(sheet || '')); }
+function polish(){ var v = document.getElementById('viewport'); if(!v) return; var sheet = typeof currentSheet !== 'undefined' ? currentSheet : ''; if(isDoc(sheet)) return;
+  [].forEach.call(v.querySelectorAll('table'), function(t){ if(t.classList.contains('fin') || t.closest('.page, .rp-doc, .bk-ox, .gd, #bk-kpibar')) return; t.classList.add('bk-pt');
+    [].forEach.call(t.rows, function(tr){ [].forEach.call(tr.cells, function(c, i){ if(i === 0 || c.tagName !== 'TD' || c.querySelector('input,select,button,textarea')) return; var tx = c.textContent.trim(); if(tx && NUM.test(tx)) c.classList.add('bk-pt-n'); }); }); }); }
+/* every page says what it is under its title, as most already do: the ones that did not get one line here (the editor's sections and the report documents) */
+var DESC = {
+  'Property':'Who and what the deal is: description, location, area measures, the analysis it runs and templates.',
+  'Market':'The market the property competes in: inflation, general vacancy, credit loss, market leasing and market rent.',
+  'Revenues':'Where the income comes from: residential rent, commercial rent, other income and miscellaneous items.',
+  'Expenses':'What it costs to run: operating and non-operating expenses, capital items and expense groups.',
+  'Tenants':'Who pays rent: the rent roll, commercial leases, space absorption and lease cohorts.',
+  'Investment':'What it takes to buy and fund it: acquisition, financing, development budget, contingency, reserves, renovation, partnership and fees.',
+  'Valuation':'How the deal ends: the exit, and the value and returns that follow.',
+  'Cash Flow Report':'The annual cash flow report to send: property income through debt to cash to equity.',
+  'Sources and Uses Report':'The sources and uses report to send: where the money comes from and where it goes.',
+  'Valuation Report':'One-page return summary: value, returns and the exit.',
+  'Present Value Report':'Present value of the cash flows at the discount rate, year by year.',
+  'Tenant Report':'The tenant reports: rent roll, lease schedule and lease audit.',
+  'Lease Schedule':'Tenant-by-tenant rent over the hold for commercial leases.',
+  'Lease Audit Report':'Each commercial lease\'s terms, rollover assumptions, rent and recoveries.',
+  'Audit Report':'Every input on the deal, with where it came from, for review.'
+};
+function describe(){ var sheet = typeof currentSheet !== 'undefined' ? currentSheet : '', d = DESC[sheet]; if(!d) return; var tb = document.querySelector('#viewport .title-block, .title-block'); if(!tb) return;
+  var p = tb.querySelector('.desc'); if(p && p.textContent.trim()) return; if(!p){ p = document.createElement('p'); p.className = 'desc'; var h = tb.querySelector('h2'); if(h && h.nextSibling) tb.insertBefore(p, h.nextSibling); else tb.appendChild(p); } p.textContent = d; }
+window.BK_PAGE_DESC = DESC;
+var prev = window.showSheet;
+window.showSheet = function(){ var r = prev.apply(this, arguments); try { polish(); describe(); setTimeout(function(){ polish(); describe(); }, 0); } catch(e){} return r; };
+try { showSheet = window.showSheet; } catch(e){}
+window.bkPagePolish = polish;
+})();
+</script>
+<style id="bk-page-polish-css">/* PAGE POLISH (src/234): analysis tables outside the house table take the house table's type and right-align figures. Presentation only. */
+html body #viewport table.bk-pt th, html body #viewport table.bk-pt td{ font-size:12px !important; }
+html body #viewport table.bk-pt th{ font-weight:600 !important; text-transform:none !important; letter-spacing:0 !important; }
+html body #viewport table.bk-pt td.bk-pt-n{ text-align:right !important; font-variant-numeric:tabular-nums; }
 </style>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,
    with the same groups and sheets in the same order and the same names). Presentation only: no sheet, renderer or calculation changes. A sheet is in exactly one place; a sheet that exists but is not listed lands in Model & Data > Other so none vanishes.

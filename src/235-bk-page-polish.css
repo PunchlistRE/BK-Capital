@@ -1,0 +1,4 @@
+/* PAGE POLISH (src/234): analysis tables outside the house table take the house table's type and right-align figures. Presentation only. */
+html body #viewport table.bk-pt th, html body #viewport table.bk-pt td{ font-size:12px !important; }
+html body #viewport table.bk-pt th{ font-weight:600 !important; text-transform:none !important; letter-spacing:0 !important; }
+html body #viewport table.bk-pt td.bk-pt-n{ text-align:right !important; font-variant-numeric:tabular-nums; }
