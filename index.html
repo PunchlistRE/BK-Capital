@@ -23626,11 +23626,11 @@ function actions(){
   return A;
 }
 function setCase(c){ try { var s = bkLoad(); if(s && String(s.scenarioCase || 'Base') !== c){ s.scenarioCase = c; bkSave(s); } showSheet(currentSheet); } catch(e){} }
-function score(it, q){ var l = it.label.toLowerCase(), g = (it.group || '').toLowerCase(); if(!q) return 1; var toks = q.toLowerCase().split(/\s+/).filter(Boolean), sc = 0;
-  for(var i = 0; i < toks.length; i++){ var t = toks[i]; if(l.indexOf(t) === 0) sc += 6; else if(l.indexOf(' ' + t) >= 0) sc += 4; else if(l.indexOf(t) >= 0) sc += 3; else if(g.indexOf(t) >= 0) sc += 1; else return 0; } return sc; }
+function score(it, q){ var l = it.label.toLowerCase(), g = (it.group || '').toLowerCase(), al = ' ' + String(it.alias || '').toLowerCase(); if(!q) return 1; var toks = q.toLowerCase().split(/\s+/).filter(Boolean), sc = 0;
+  for(var i = 0; i < toks.length; i++){ var t = toks[i]; if(l.indexOf(t) === 0) sc += 6; else if(l.indexOf(' ' + t) >= 0) sc += 4; else if(l.indexOf(t) >= 0) sc += 3; else if(al.indexOf(' ' + t) >= 0) sc += 4; else if(g.indexOf(t) >= 0) sc += 1; else return 0; } if(it.kind === 'input' && toks.length > 1 && (l + al).indexOf(q.toLowerCase().trim()) >= 0) sc += 8; return sc; }   /* an input's aliases (src/230) count as its words, and a whole phrase it matches scores higher; sheets and actions score as before */
 var P = { items:[], sel:0 };
-function el(){ var e = document.getElementById('pl-palette'); if(e) return e; e = document.createElement('div'); e.id = 'pl-palette'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Search sheets and actions');
-  e.innerHTML = '<div class="box"><input type="text" id="pl-pq" placeholder="Search sheets and actions…" autocomplete="off" spellcheck="false"><div class="list" id="pl-pl" role="listbox"></div><div class="hint"><span>↑↓ move</span><span>Enter open</span><span>Esc close</span></div></div>';
+function el(){ var e = document.getElementById('pl-palette'); if(e) return e; e = document.createElement('div'); e.id = 'pl-palette'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Search sheets, inputs and actions');
+  e.innerHTML = '<div class="box"><input type="text" id="pl-pq" placeholder="Search sheets, inputs and actions…" autocomplete="off" spellcheck="false"><div class="list" id="pl-pl" role="listbox"></div><div class="hint"><span>↑↓ move</span><span>Enter open</span><span>Esc close</span></div></div>';
   document.body.appendChild(e); e.addEventListener('mousedown', function(ev){ if(ev.target === e) close(); });
   e.querySelector('#pl-pq').addEventListener('input', function(){ P.sel = 0; draw(); });
   e.querySelector('#pl-pl').addEventListener('click', function(ev){ var it = ev.target.closest('.it'); if(it) choose(+it.dataset.i); });
@@ -23641,7 +23641,9 @@ function draw(){
   var q = (document.getElementById('pl-pq').value || '').trim(), all = sheets().concat(actions()), rec = store(RKEY) || [], items;
   if(!q){ var byName = {}; all.forEach(function(x){ if(x.kind === 'sheet') byName[x.label] = x; }); var r = rec.map(function(n){ return byName[n]; }).filter(Boolean).slice(0, 6); r.forEach(function(x){ x.sec = 'Recent'; });
     var acts = actions().slice(0, 4); acts.forEach(function(x){ x.sec = 'Actions'; }); items = r.concat(acts); if(!r.length){ items = sheets().slice(0, 8).map(function(x){ x.sec = 'Sheets'; return x; }).concat(acts); } }
-  else { items = all.map(function(x){ return { x:x, s:score(x, q) }; }).filter(function(z){ return z.s > 0; }).sort(function(a, b){ return b.s - a.s; }).slice(0, 40).map(function(z){ var it = z.x; it.sec = it.kind === 'sheet' ? 'Sheets' : (it.kind === 'term' ? 'Glossary' : 'Actions'); return it; }); }
+  else { all = all.concat(typeof window.bkFieldSearchItems === 'function' ? window.bkFieldSearchItems() : []);   /* the deal's own inputs (src/230), only once something is typed */
+    items = all.map(function(x){ return { x:x, s:score(x, q) }; }).filter(function(z){ return z.s > 0; }).sort(function(a, b){ return b.s - a.s; }).slice(0, 40).map(function(z){ var it = z.x; it.sec = it.kind === 'sheet' ? 'Sheets' : it.kind === 'input' ? 'Inputs' : (it.kind === 'term' ? 'Glossary' : 'Actions'); return it; });
+    var secs = []; items.forEach(function(it){ if(secs.indexOf(it.sec) < 0) secs.push(it.sec); }); items = [].concat.apply([], secs.map(function(sc){ return items.filter(function(it){ return it.sec === sc; }); })); }   /* one heading per kind, in the order of the best match */
   P.items = items; var html = '', last = null;
   items.forEach(function(it, i){ if(it.sec !== last){ html += '<div class="sec">' + it.sec + '</div>'; last = it.sec; }
     html += '<div class="it" role="option" data-i="' + i + '">' + (it.color ? '<span class="sw" style="background:' + it.color + '"></span>' : '') + '<span>' + esc(it.label) + '</span><span class="g">' + esc(it.group || '') + '</span></div>'; });
@@ -35240,6 +35242,92 @@ function repaint(){ safe(function(){ window.bkAiPaint(); }); }
 .bk-ai-x > span, .bk-ai-x > small{ display:block; }
 .bk-ai-tag{ display:inline-block; font-style:normal; font-weight:700; font-size:var(--ds-t-s); text-transform:uppercase; letter-spacing:.06em; margin-right:var(--ds-s2); }
 </style>
+<script id="bk-rollover-assumptions">/* LEASE ROLLOVER ASSUMPTIONS (owner-approved, November 2026), treated like the tax-rate and land defaults. When a deal has no rollover assumptions the lease engine (src/025) uses its own: 65% renewal probability,
+   6 months of downtime, TI of $20 / $5 per SF (new / renewal) and leasing commissions of 6% / 3% (new / renewal). Opening the Tenants page (bkEnsureV16, src/024) saves those same values into the deal, after which
+   they look as if the user had entered them.
+   This part labels them: each is the MODEL'S DEFAULT and unconfirmed until the user confirms it or enters their own; the commercial lease cash flows that roll over are PROVISIONAL meanwhile. It applies only when
+   the deal has commercial tenant leases (the only leases these assumptions touch).
+   It does not change a calculation (the engine already used these values whether or not they were saved), overwrite an entered value, or stop the engine running. */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+var RA = {
+  renewalProbability:{ short:'renewal probability', label:'Renewal probability', def:0.65, fmt:'pct', affects:'The share of expiring leases expected to renew. The rest are re-let after downtime, at new-lease TI and commission cost.' },
+  downtimeMonths:{ short:'downtime', label:'Downtime on non-renewal, months', def:6, fmt:'mo', affects:'Months a suite earns nothing between a tenant leaving and a new one paying.' },
+  tiNewPerSF:{ short:'new-lease TI', label:'Tenant improvements, new lease ($/SF)', def:20, fmt:'usd', affects:'Capital spent to re-let a suite to a new tenant.' },
+  tiRenewalPerSF:{ short:'renewal TI', label:'Tenant improvements, renewal ($/SF)', def:5, fmt:'usd', affects:'Capital spent when a tenant renews.' },
+  lcNewPct:{ short:'new-lease commission', label:'Leasing commission, new lease', def:0.06, fmt:'pct', affects:'Broker commission on a new lease, as a share of the lease\'s rent.' },
+  lcRenewalPct:{ short:'renewal commission', label:'Leasing commission, renewal', def:0.03, fmt:'pct', affects:'Broker commission on a renewal, as a share of the lease\'s rent.' }
+};
+var KEYS = Object.keys(RA);
+var CAUTION = 'Rollover assumptions depend on the market, the property, the suite and the tenant. The model\'s defaults are a starting point, not a market study; confirm them against leasing comparables, broker opinions or the business plan.';
+window.BK_ROLLOVER_DEFAULTS = RA;
+function fmt(k, v){ var f = RA[k].fmt; return f === 'pct' ? (v * 100).toFixed(2) + '%' : f === 'mo' ? String(v) + ' months' : '$' + Number(v).toFixed(2) + ' / SF'; }
+function brief(k, v){ var f = RA[k].fmt; return f === 'pct' ? Math.round(v * 1000) / 10 + '%' : f === 'mo' ? String(v) + ' months' : '$' + Number(v) + '/SF'; }
+
+/* does this deal have leases the rollover assumptions touch: the commercial lease model with leases, or commercial rows on the rent roll */
+window.bkRolloverApplies = function(s){ s = s || bkLoad(); return safe(function(){ return window.bkLeaseOn(s); }, false) || (Array.isArray(s.rentRoll) && s.rentRoll.some(function(u){ return u && u.tenantType === 'Commercial'; })); };
+/* where an assumption stands: { state:'confirmed'|'provisional', value, source } */
+window.bkRolloverStatus = function(k, s){ s = s || bkLoad(); var R = RA[k]; if(!R) return null; var o = s.rolloverAssumptions && typeof s.rolloverAssumptions === 'object' ? s.rolloverAssumptions : null, conf = !!(s._rolloverConfirmed && s._rolloverConfirmed[k]);
+  var has = !!o && o[k] !== undefined && o[k] !== null && o[k] !== '' && isFinite(Number(o[k]));
+  if(o && !has) return { key:k, label:R.label, state:'confirmed', value:0, def:R.def, affects:R.affects, source:'Left blank by you: none assumed' };   /* a blank the user left (or a deal started blank): the engine assumes nothing, and says so */
+  var state = conf ? 'confirmed' : has && Math.abs(Number(o[k]) - R.def) > 1e-12 ? 'confirmed' : 'provisional';
+  return { key:k, label:R.label, state:state, value:has ? Number(o[k]) : R.def, def:R.def, affects:R.affects,
+    source:conf ? 'Confirmed by you' : state === 'confirmed' ? 'Entered by you' : has ? 'Model default (saved earlier), not yet confirmed by you' : 'Model default, not entered' }; };
+window.bkRolloverProvisional = function(s){ s = s || bkLoad(); if(!window.bkRolloverApplies(s)) return []; return KEYS.filter(function(k){ return window.bkRolloverStatus(k, s).state === 'provisional'; }); };
+/* the user adopts the model's value as their own: the same value is saved (no calculation changes) and marked confirmed */
+window.bkRolloverConfirm = function(k){ var s = bkLoad(), todo = (k ? [k] : KEYS).filter(function(x){ return RA[x] && window.bkRolloverStatus(x, s).state === 'provisional'; });   /* only what is provisional now, judged before anything is saved */
+  if(!todo.length) return; var had = s.rolloverAssumptions && typeof s.rolloverAssumptions === 'object';
+  /* with none saved the engine was using all six defaults; saving only one would turn the other five into blanks (none assumed) and change the cash flow, so all six are saved as they were used and only the chosen ones are marked confirmed */
+  s.rolloverAssumptions = had ? Object.assign({}, s.rolloverAssumptions) : KEYS.reduce(function(o, x){ o[x] = RA[x].def; return o; }, {}); s._rolloverConfirmed = Object.assign({}, s._rolloverConfirmed || {});
+  todo.forEach(function(x){ var v = s.rolloverAssumptions[x]; if(v === undefined || v === null || v === '') s.rolloverAssumptions[x] = RA[x].def; s._rolloverConfirmed[x] = true; });
+  bkSave(s); if(typeof showSheet === 'function' && typeof currentSheet !== 'undefined') showSheet(currentSheet); };
+
+/* the Model Check: flagged, never blocking */
+if(typeof window.bkAddConflictRule === 'function') window.bkAddConflictRule('lease.rollover-provisional', 'WARN', 'Leasing', 'Tenants', function(s){ var p = window.bkRolloverProvisional(s); if(!p.length) return null;
+  return { msg:'Lease rollover assumptions are the model\'s defaults, not confirmed: ' + p.map(function(k){ return RA[k].short + ' ' + brief(k, RA[k].def); }).join(', ') + '.',
+    why:'They set what happens when a commercial lease expires: whether it renews, how long the suite sits empty, and the tenant improvements and commissions paid to re-let it. The commercial cash flow, NOI, capital costs and returns after the first expiry are provisional until they are confirmed or replaced. ' + CAUTION + ' Confirm or change them on Property > Tenants.' }; });
+
+/* the panel on the Tenants page */
+function panel(s){ if(!window.bkRolloverApplies(s)) return ''; var rows = KEYS.map(function(k){ return window.bkRolloverStatus(k, s); }), prov = rows.filter(function(r){ return r.state === 'provisional'; });
+  return '<div class="tbl-wrap bk-ro-panel" style="margin:0 0 16px"><table class="fin"><caption>Lease rollover assumptions: where each comes from</caption><thead><tr><th class="rowlabel-h">Assumption</th><th>Value</th><th>Status</th><th></th></tr></thead><tbody>'
+    + rows.map(function(r){ return '<tr data-bk-ro="' + r.key + '"><td class="rowlabel" data-bk-align="text">' + esc(r.label) + '<span class="bk-sub">' + esc(r.affects) + '</span></td><td class="v">' + esc(fmt(r.key, r.value)) + '</td><td data-bk-align="text"><span class="status-chip ' + (r.state === 'provisional' ? 'warn' : 'ok') + '">' + (r.state === 'provisional' ? 'Provisional' : 'Confirmed') + '</span><span class="bk-sub">' + esc(r.source) + '</span></td><td data-bk-align="text">' + (r.state === 'provisional' ? '<button type="button" class="bk-btn" onclick="bkRolloverConfirm(\'' + r.key + '\')">Confirm</button>' : '') + '</td></tr>'; }).join('')
+    + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>' + esc(CAUTION) + (prov.length ? ' Until they are confirmed, the commercial cash flow after the first lease expiry is provisional. <button type="button" class="bk-btn" onclick="bkRolloverConfirm()">Confirm all ' + prov.length + '</button>' : '') + '</div></div>'; }
+var orig = typeof RENDERERS !== 'undefined' ? RENDERERS['Tenants'] : null;
+if(typeof orig === 'function' && !orig.__bkRollover){ var w = function(){ var o = orig.apply(this, arguments); try { var s = bkLoad(), h = panel(s); if(h){ if(o && typeof o.main === 'string') o.main = h + o.main; else if(typeof o === 'string') o = h + o; } } catch(e){} return o; };
+  w.__bkRollover = true; w.__bkOriginal = orig.__bkOriginal || orig; if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Tenants', w); else RENDERERS['Tenants'] = w; }
+})();
+</script>
+<script id="bk-field-search">/* FIELD SEARCH. The search box (Ctrl/Cmd+K, or "/") finds individual inputs as well as pages and actions. It is the Inputs index (src/221) made searchable, not another list:
+   the same inputs, filtered to what the open deal uses, with the same status (entered / missing / needed / expected / incomplete / optional) and value. Choosing one opens the real box on its own page
+   through the same jump the Inputs index and the review use (bkInputsGo). Nothing is written. Inputs that do not apply to this deal are not offered. */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function') return;
+/* the words people use for an input that its label does not contain */
+var ALIAS = {
+  acqLTV:'ltv leverage loan to value', acqLTC:'ltc loan to cost', conLTC:'ltc loan to cost construction', exitCap:'cap rate exit cap terminal cap reversion cap', acqRate:'coupon interest rate fixed rate',
+  debtIndexName:'sofr index floating benchmark', debtIndexTenor:'sofr term sofr tenor', debtIndexRate:'sofr index rate benchmark', debtSpread:'spread margin sofr plus', debtRateType:'floating fixed sofr rate type',
+  acqIO:'io interest only', acqAmort:'amortization amortisation', debtTerm:'maturity term', acqOrigFee:'points origination lender fee', prepayLockoutMonths:'lockout prepayment penalty defeasance yield maintenance',
+  rm:'r&m r and m repairs maintenance', mgmtPct:'management fee mgmt', vacancy:'vacancy occupancy credit loss economic vacancy', taxes:'property tax real estate tax re taxes', insurance:'insurance premium',
+  closingCostsPct:'closing costs acquisition costs transaction costs', avgRent:'rent average rent monthly rent', purchasePrice:'price acquisition price purchase', holdYears:'hold period exit year sale year',
+  gsf:'gba gross square feet sf building size', gla:'nra gla rentable square feet leasable', saleCostPct:'disposition broker commission sale costs', rentGrowth:'rent growth escalation', opexGrowth:'expense growth opex growth inflation',
+  reserves:'capex reserves replacement reserves', pref:'preferred return pref hurdle', gpShare:'gp co-invest sponsor equity', t2LP:'promote split waterfall', t3LP:'promote split waterfall', t4LP:'promote split waterfall',
+  taxRate:'income tax ordinary tax', depRecaptureRate:'recapture section 1250', capGainsRate:'capital gains ltcg', landValuePct:'land allocation land value depreciable basis', closing:'closing date acquisition date', dealId:'deal id',
+  units:'unit count doors', otherIncomePerUnit:'other income', utilities:'utilities water electric gas', payroll:'payroll staff salaries', ga:'g&a general administrative', contract:'contract services landscaping'
+};
+var STATUS = { entered:'Entered', missing:'Missing, required', needed:'Needed', expected:'Expected, not entered', incomplete:'Incomplete', optional:'Optional, blank' };
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+/* the inputs the search offers: every input the open deal uses, as the Inputs index lists it */
+window.bkFieldSearchItems = function(){ var ix = safe(function(){ return window.bkInputsIndex(); }, null); if(!ix || !ix.rows) return [];
+  return ix.rows.filter(function(r){ return r.status !== 'na'; }).map(function(r){ var st = STATUS[r.status] || r.status, val = r.present && r.value != null && r.value !== '' ? String(r.value) : '';
+    return { kind:'input', key:r.k, label:String(r.label), alias:ALIAS[r.k] || '', status:r.status, value:val, group:r.group + ' · ' + (r.status === 'entered' && val ? val : st) + (r.note ? ' (' + r.note + ')' : ''),
+      run:function(){ if(typeof window.bkInputsGo === 'function') window.bkInputsGo(r.k); } }; }); };
+window.BK_FIELD_ALIASES = ALIAS;
+})();
+</script>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,
    with the same groups and sheets in the same order and the same names). Presentation only: no sheet, renderer or calculation changes. A sheet is in exactly one place; a sheet that exists but is not listed lands in Model & Data > Other so none vanishes.
    Conditional: the Development group (Operations) shows on development deals, the Business tab on deals with an operating business; both menus follow together. The SYS_ sheets stay hidden in both.
