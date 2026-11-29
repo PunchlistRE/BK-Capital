@@ -16,24 +16,30 @@ function bkRefreshRailStatus(){ bkBuildRail(); }
 // (acqDSCR -- already used to size the loan at close) and a minimum Debt Yield covenant
 // (new field, minDebtYield, defaulted to 8% -- typical of a lender's ongoing covenant,
 // distinct from the LTV/LTC/DSCR constraints used only at origination).
-function bkEnsureV17(){
-  const s = bkLoad(); let dirty=false;
-  if(s.minDebtYield===undefined){ s.minDebtYield=0.08; dirty=true; }
-  if(dirty) bkSave(s);
-  return s;
-}
+/* OWNER DECISION (November 2026, option B): a blank minimum debt yield means NO debt-yield covenant, everywhere. The page used to save 8% into the deal the first time it opened, after which the
+   covenant tests elsewhere (src/082, src/086) applied it; nothing is saved now. A covenant is entered deliberately. A deal that already carries the 8% this page saved keeps it applied (no figure changes
+   behind the user's back), labelled the model's old default until the user confirms it or clears it. */
+function bkEnsureV17(){ return bkLoad(); }
+window.bkCovDY = function(s){ s = s || bkLoad(); var v = s.minDebtYield, has = v !== undefined && v !== null && v !== '' && Number(v) > 0, conf = !!(s._defaultsConfirmed && s._defaultsConfirmed.minDebtYield);
+  return { has:has, v:has ? Number(v) : 0, savedDefault:has && Math.abs(Number(v) - 0.08) < 1e-12 && !conf }; };
+window.bkCovDYConfirm = function(){ var s = bkLoad(); s._defaultsConfirmed = Object.assign({}, s._defaultsConfirmed || {}, { minDebtYield:true }); bkSave(s); if(typeof showSheet === 'function') showSheet(currentSheet); };
+window.bkCovDYClear = function(){ var s = bkLoad(); delete s.minDebtYield; if(s._defaultsConfirmed) delete s._defaultsConfirmed.minDebtYield; bkSave(s); if(typeof showSheet === 'function') showSheet(currentSheet); };
+window.bkCovDYNote = function(s){ var c = window.bkCovDY(s); if(!c.savedDefault) return ''; return '<div class="note-flag bk-covdy-note"><span>&#9888;</span><div><b>8.00% is the model\'s old default, not a covenant you entered.</b> An earlier version of the model saved it into this deal when this page was first opened. It is still applied to the covenant tests until you confirm it or clear it; with none, there is no debt-yield covenant. <button type="button" class="bk-btn" onclick="bkCovDYConfirm()">Confirm 8.00%</button> <button type="button" class="bk-btn" onclick="bkCovDYClear()">Clear: no covenant</button></div></div>'; };
+(function regCovDY(){ if(typeof window.bkAddConflictRule !== 'function'){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', regCovDY); return; }   /* the Model Checks registry (src/129) loads after this part */
+  window.bkAddConflictRule('debt.covenant-dy-default', 'WARN', 'Debt', 'Covenant Monitor', function(s){ if(s.debtEnabled === false || !window.bkCovDY(s).savedDefault) return null;
+  return { msg:'Minimum debt yield covenant of 8.00% is the model\'s old default, not a covenant you entered.', why:'An earlier version of the model saved it into this deal when Covenant Monitor was first opened. The covenant tests apply it until you confirm it or clear it. A blank minimum debt yield means no debt-yield covenant; enter one only if the loan has one.', fields:['minDebtYield'] }; }); })();
 RENDERERS['Covenant Monitor'] = function(){
   const s = bkEnsureV17(), u = bkAnnualCF(), d = bkDebt();
   /* a development deal is tested against the permanent loan from its takeout (N/A before it), not the acquisition loan sized off the land price */
   const dv = (typeof bkDevDebtView==='function') ? bkDevDebtView() : null; if(dv) return bkDevCovenantSheet(s, dv);
   const money = n => n<0?'($'+bkFmt(-n)+')':'$'+bkFmt(n);
-  const minDSCR = Number(s.acqDSCR)||0, minDY = Number(s.minDebtYield)||0;
+  const minDSCR = Number(s.acqDSCR)||0, cov = bkCovDY(s), minDY = cov.v;
   const rows = u.arr.map((a,i)=>{
     const ds = d.annual[i] || {payment:0, ending:d.debtAtSale};
     const ln = bkLenderNoi(a, s);   /* the NOI the lender tests use (the deal's basis), as the loan sizing */
     const dscr = ds.payment ? ln/ds.payment : Infinity;
     const dy = ds.ending ? ln/ds.ending : Infinity;
-    const dscrPass = dscr>=minDSCR-0.0001, dyPass = dy>=minDY-0.0001;
+    const dscrPass = dscr>=minDSCR-0.0001, dyPass = !cov.has || dy>=minDY-0.0001;   /* no covenant entered: nothing to test */
     return {y:a.y, noi:ln, ds:ds.payment, ending:ds.ending, dscr, dy, dscrPass, dyPass};
   });
   const heads = rows.map(r=>`<th>Year ${r.y}</th>`).join('');
@@ -45,9 +51,9 @@ RENDERERS['Covenant Monitor'] = function(){
     <tr><td class="rowlabel">Ending Loan Balance</td>${rows.map(r=>`<td>${money(r.ending)}</td>`).join('')}</tr>
     <tr class="grandtotal"><td class="rowlabel">Lender DSCR (min ${minDSCR.toFixed(2)}x)</td>${rows.map(r=>`<td>${isFinite(r.dscr)?r.dscr.toFixed(2)+'x':'-'}</td>`).join('')}</tr>
     <tr>${(()=>`<td class="rowlabel">Lender DSCR Test</td>`)()}${rows.map(r=>cell(r,r.dscrPass)).join('')}</tr>
-    <tr class="grandtotal"><td class="rowlabel">Debt Yield (min ${bkPct(minDY)})</td>${rows.map(r=>`<td>${isFinite(r.dy)?bkPct(r.dy):'-'}</td>`).join('')}</tr>
-    <tr><td class="rowlabel">Debt Yield Test</td>${rows.map(r=>cell(r,r.dyPass)).join('')}</tr>
-    </tbody></table></div>
+    <tr class="grandtotal"><td class="rowlabel">Debt Yield (${cov.has?'min '+bkPct(minDY):'no covenant entered'})</td>${rows.map(r=>`<td>${isFinite(r.dy)?bkPct(r.dy):'-'}</td>`).join('')}</tr>
+    <tr><td class="rowlabel">Debt Yield Test</td>${rows.map(r=>cov.has?cell(r,r.dyPass):'<td><span class="status-chip na">Not tested</span></td>').join('')}</tr>
+    </tbody></table></div>${bkCovDYNote(s)}
     <div class="tbl-wrap" style="margin-top:16px;"><table class="fin"><caption>Covenant Inputs</caption><thead><tr><th class="rowlabel-h">Field</th><th>Value</th><th style="text-align:left">Units</th><th>Status</th></tr></thead><tbody>
     ${bkInput('Minimum Debt Yield Covenant','minDebtYield','%','pct')}
     </tbody></table></div>
@@ -56,7 +62,7 @@ RENDERERS['Covenant Monitor'] = function(){
   const sidebar = sidebarShell(`<div class="card"><div class="card-head">Covenant Status</div><div class="metric-list">
     <div class="metric-row"><span class="k">Overall</span><span class="v"><span class="status-chip ${allPass?'pass':'fail'}">${allPass?'All Years Pass':'Breach Detected'}</span></span></div>
     <div class="metric-row"><span class="k">Lender min DSCR</span><span class="v">${minDSCR.toFixed(2)}x</span></div>
-    <div class="metric-row"><span class="k">Min Debt Yield</span><span class="v">${bkPct(minDY)}</span></div>
+    <div class="metric-row"><span class="k">Min Debt Yield</span><span class="v">${cov.has?bkPct(minDY):'None entered'}</span></div>
   </div></div>${modelInfoCard(`<div class="metric-row"><span class="k">Tab Group</span><span class="v">Debt</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>`)}${colorKeyCard()}`);
   return {title:'Covenant Monitor', crumbs:'Debt', desc:'Annual lender DSCR and Debt Yield covenant tests against the acquisition loan.', meta:{Property:s.name,Loan:money(d.loan),Rate:bkPct(s.acqRate),Amort:s.acqAmort+' yrs',Currency:'USD'}, main, sidebar};
 };
