@@ -19,6 +19,12 @@ const SC = [
   ['three-year hold', { holdYears: 3, prefPct: 0.5, prefCurrentRate: 0.06, prefAccrualRate: 0.05 }],
   ['with mezzanine', { prefPct: 0.5, prefCurrentRate: 0.06, prefAccrualRate: 0.04, mezzCLTV: 0.75, mezzRate: 0.10, mezzPikRate: 0.02, mezzOrigFee: 0.01 }],
   ['sale below what the preferred is owed (high exit cap)', { prefPct: 0.6, prefCurrentRate: 0.06, prefAccrualRate: 0.06, exitCap: 0.16 }],
+  ['cash covers current pay: nothing is deferred', { prefPct: 0.1, prefCurrentRate: 0.03 }],
+  ['shortfall compounds into the balance', { prefPct: 0.5, prefCurrentRate: 0.08, prefAccrualRate: 0.04, prefShortfall: 'compound' }],
+  ['shortfall is a capital call (the agreement says so)', { prefPct: 0.5, prefCurrentRate: 0.08, prefAccrualRate: 0.04, prefShortfall: 'call' }],
+  ['sale short, sponsor guarantee', { prefPct: 0.6, prefCurrentRate: 0.06, prefAccrualRate: 0.06, exitCap: 0.16, prefRedemption: 'guarantee' }],
+  ['sale short, common equity contribution', { prefPct: 0.6, prefCurrentRate: 0.06, prefAccrualRate: 0.06, exitCap: 0.16, prefRedemption: 'contribution' }],
+  ['sale short, proceeds only, with a minimum multiple', { prefPct: 0.6, prefCurrentRate: 0.06, prefAccrualRate: 0.03, prefMinMultiple: 1.6, exitCap: 0.14 }],
   ['no preferred equity (baseline)', {}]
 ];
 (async () => {
@@ -30,7 +36,7 @@ const SC = [
   for (const [name, extra] of SC) {
     const R = await p.evaluate((a) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(a[0]); const s = bkLoad(); Object.assign(s, a[0], a[1]); bkSave(s);
       const d = bkDebt(), K = d.stack || {}, m = bkMonthlyReturns(), w = bkWaterfallSummary();
-      return { s: { mezzAmount: s.mezzAmount, mezzCLTV: s.mezzCLTV, prefCurrentRate: s.prefCurrentRate, prefAccrualRate: s.prefAccrualRate, prefMinMultiple: s.prefMinMultiple, holdYears: s.holdYears },
+      return { pref: m.pref, s: { prefShortfall: s.prefShortfall, prefRedemption: s.prefRedemption, mezzAmount: s.mezzAmount, mezzCLTV: s.mezzCLTV, prefCurrentRate: s.prefCurrentRate, prefAccrualRate: s.prefAccrualRate, prefMinMultiple: s.prefMinMultiple, holdYears: s.holdYears },
         d: { loan: d.loan, basis: d.basis, fee: d.fee, equity: d.equity, seniorEquity: d.seniorEquity }, K: { active: K.active, mezz: K.mezz, mezzFee: K.mezzFee, pref: K.pref, need: K.need, rows: K.rows },
         rows: m.rows, contrib: m.contrib, dist: m.dist, vals: m.values, dates: m.xirrDates.map(x => +new Date(x)), w: w && { lp: w.lp, gp: w.gp, total: w.total, ties: w.ties } }; }, [A, extra]);
     const T = n => name + ': ' + n; const K = R.K, pf = K.pref || 0, hold = Math.round(R.s.holdYears * 12);
@@ -38,20 +44,28 @@ const SC = [
     else {
       check(T('sources equal uses at closing: senior loan + mezzanine + preferred + common equity = basis + loan fee + mezzanine fee'), near(R.d.loan + K.mezz + pf + R.d.equity, R.d.basis + R.d.fee + K.mezzFee, 0.5), (R.d.loan + K.mezz + pf + R.d.equity) + ' vs ' + (R.d.basis + R.d.fee + K.mezzFee));
       check(T('the preferred equity never exceeds the equity the deal needs after the loans'), pf <= K.need + 1e-6, pf + ' vs ' + K.need);
-      /* (2) independent schedule */
+      /* (2) independent ledger, written here from the inputs and the cash each month had available BEFORE the preferred (read from the rows, which do not depend on it) */
       const cur = Math.max(0, +R.s.prefCurrentRate || 0), acc = Math.max(0, +R.s.prefAccrualRate || 0), mm = +R.s.prefMinMultiple > 0 ? +R.s.prefMinMultiple : 0;
-      let owed = pf, paid = 0, red = 0; const sched = [];
-      for (let i = 1; i <= hold; i++) { const pay = owed > 0 ? pf * cur / 12 : 0, ac = owed > 0 ? owed * acc / 12 : 0; owed += ac; paid += pay; let r = 0; if (i === hold && pf > 0) { r = Math.max(owed, mm ? mm * pf - paid : 0); owed = 0; red = r; } sched.push(pay + r); }
-      const rowSum = R.rows.reduce((t, r) => t + (r.prefPaid || 0), 0), indSum = sched.reduce((t, x) => t + x, 0);
-      check(T('the preferred holder is paid, month by month, what the independent schedule says (current pay each month, redemption at the sale)'), R.rows.length === hold && sched.every((x, i) => near(x, R.rows[i].prefPaid, 0.05)), JSON.stringify(sched.map((x, i) => [i + 1, x - R.rows[i].prefPaid]).filter(x => !near(x[1], 0, 0.05)).slice(0, 4)));
-      check(T('total paid to the preferred holder = current pay + redemption, and the redemption is the greater of what is owed and the minimum multiple'), near(rowSum, indSum, 0.5) && near(R.K.rows.reduce((t, r) => t + r.prefRedeem, 0), red, 0.5), rowSum + ' vs ' + indSum);
-      if (mm) check(T('the holder\'s total receipts are at least the minimum multiple of its capital'), rowSum >= mm * pf - 0.5, rowSum / pf + 'x vs ' + mm + 'x');
-      /* (3) holder's IRR from its own dated cash flows */
-      const hv = [-pf].concat(sched), hd = [R.dates[0]].concat(R.dates.slice(1)); /* closing then the month ends */
-      check(T('the preferred holder\'s IRR is at least its current-pay rate when it is paid in full (a sanity bound, not a model figure)'), !(owed === 0 && rowSum >= pf) || xirr(hv, R.dates.length === hv.length ? R.dates : hv.map((_, i) => R.dates[Math.min(i, R.dates.length - 1)])) > -0.5);
+      const sh = ['accrue', 'compound', 'call'].includes(R.s.prefShortfall) ? R.s.prefShortfall : 'accrue', rd = ['proceeds', 'guarantee', 'contribution'].includes(R.s.prefRedemption) ? R.s.prefRedemption : 'proceeds';
+      let owed = pf, unp = 0, paidT = 0, loss = 0, guar = 0, claim = 0, fromP = 0, byC = 0, calls = 0; const exp = [];
+      for (let i = 1; i <= hold; i++) { const r0 = R.rows[i - 1], avail = Math.max(0, r0.cf + r0.eqDraw + r0.prefPaid - (r0.prefGuar || 0)); let pay = 0, red = 0, g = 0;
+        if (owed > 0 || unp > 0) { const due = pf * cur / 12; owed += owed * acc / 12; const want = due + (sh === 'accrue' ? unp : 0), c = sh === 'call' ? due : Math.min(avail, want); const short = sh === 'call' ? 0 : want - c;
+          if (sh === 'call') calls += Math.max(0, due - avail); if (sh === 'accrue') unp = short; else if (sh === 'compound') owed += short; paidT += c; pay = c;
+          if (i === hold) { const left = Math.max(0, avail - c), cl = owed + unp, R2 = Math.max(cl, mm ? mm * pf - paidT : 0); claim = R2; if (rd === 'proceeds') { red = Math.min(R2, left); loss = R2 - red; } else { red = R2; if (rd === 'guarantee') g = Math.max(0, R2 - left); else byC = Math.max(0, R2 - left); } fromP = Math.min(red, left); guar = g; owed = 0; unp = 0; } }
+        exp.push([pay + red, g]); }
+      const badM = exp.map((x, i) => [i + 1, x[0] - R.rows[i].prefPaid, x[1] - (R.rows[i].prefGuar || 0)]).filter(x => !near(x[1], 0, 0.05) || !near(x[2], 0, 0.05));
+      check(T('the preferred holder is paid, month by month, what the independent ledger says (' + sh + ' on a current-pay shortfall, ' + rd + ' at the sale), and the sponsor guarantee, if any, month by month'), R.rows.length === hold && badM.length === 0, JSON.stringify(badM.slice(0, 4)));
+      const P = R.pref; check(T('the engine\'s own ledger agrees: redemption claimed, paid from proceeds, by guarantee, by the common equity, the holder\'s loss, common calls for current pay'), !!P && near(P.redemptionClaim, claim, 0.5) && near(P.fromProceeds, fromP, 0.5) && near(P.byGuarantee, guar, 0.5) && near(P.byCommon, byC, 0.5) && near(P.loss, loss, 0.5) && near(P.commonCalls, calls, 0.5), P && JSON.stringify([P.redemptionClaim, claim, P.loss, loss]));
+      if (P) {
+        check(T('the claim is fully accounted for: redemption claimed = paid from proceeds + paid by guarantee + funded by the common equity + the holder\'s loss'), near(P.redemptionClaim, P.fromProceeds + P.byGuarantee + P.byCommon + P.loss, 0.5), JSON.stringify([P.redemptionClaim, P.fromProceeds, P.byGuarantee, P.byCommon, P.loss]));
+        check(T('the holder\'s receipts in the rows = current return paid + redemption paid, and the ledger and the rows agree'), near(R.rows.reduce((t, r) => t + r.prefPaid, 0), P.currentPaid + P.redemptionPaid, 0.5));
+        check(T('the treatment does not manufacture an obligation: the common equity is called for the preferred only where the treatment is a capital call or a contribution'), (sh === 'call' || near(P.commonCalls, 0, 0.005)) && (rd === 'contribution' || near(P.byCommon, 0, 0.005)) && (rd === 'guarantee' || near(P.byGuarantee, 0, 0.005)) && (rd === 'proceeds' || near(P.loss, 0, 0.005)), JSON.stringify([sh, rd, P.commonCalls, P.byCommon, P.byGuarantee, P.loss]));
+        check(T('a sponsor guarantee is outside the common equity: the common equity\'s cash flows exclude it and the rows show it on its own line'), rd !== 'guarantee' || (R.rows.every(r => near(r.cf, r.noi - r.reserve - r.ds - r.assetFee - r.capex - r.loanCost + r.sale - r.dispoFee - r.payoff + r.refi - r.refiEq - r.balloonEq - r.mezzPaid - r.prefPaid + (r.prefGuar || 0) - r.eqDraw, 0.05)) && near(R.rows.reduce((t, r) => t + (r.prefGuar || 0), 0), P.byGuarantee, 0.5)));
+        if (mm && rd === 'contribution') check(T('the holder\'s total receipts are at least the minimum multiple of its capital when the redemption is paid in full'), P.currentPaid + P.redemptionPaid >= mm * pf - 0.5, (P.currentPaid + P.redemptionPaid) / pf + 'x vs ' + mm + 'x');
+      }
     }
     /* (4) cash accounting: each month, property cash less debt and capital stack payments = the common equity's cash flow */
-    const badRows = R.rows.map((r, i) => [i + 1, (r.noi - r.reserve - r.ds - r.assetFee - r.capex - r.loanCost + r.sale - r.dispoFee - r.payoff + r.refi - r.refiEq - r.balloonEq - r.mezzPaid - r.prefPaid - r.eqDraw) - r.cf]).filter(x => !near(x[1], 0, 0.05));
+    const badRows = R.rows.map((r, i) => [i + 1, (r.noi - r.reserve - r.ds - r.assetFee - r.capex - r.loanCost + r.sale - r.dispoFee - r.payoff + r.refi - r.refiEq - r.balloonEq - r.mezzPaid - r.prefPaid + (r.prefGuar || 0) - r.eqDraw) - r.cf]).filter(x => !near(x[1], 0, 0.05));
     check(T('every month: property cash less senior debt, mezzanine and preferred payments, capital and fees = the common equity\'s cash flow'), badRows.length === 0, JSON.stringify(badRows.slice(0, 4)));
     const dist = R.rows.reduce((t, r) => t + (r.wfDist || 0), 0), con = R.rows.reduce((t, r) => t + (r.wfContrib || 0), 0);
     check(T('the common equity: contributions = the closing equity + later calls (including any month the payments to the preferred exceed the cash); distributions less contributions = net profit'), near(R.contrib, con + 0, 1) && near(R.vals.reduce((x, y) => x + y, 0), R.dist - R.contrib, 0.5), R.contrib + ' vs ' + con);
