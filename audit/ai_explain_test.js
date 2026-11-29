@@ -32,6 +32,18 @@ const A = require(path.join(__dirname, 'deal.js'));
   const off = await p.evaluate(() => ({ calls: window.__fake.calls.length, on: bkAiEnabled(), bar: document.getElementById('bk-ai-bar').innerText, x: document.querySelectorAll('.bk-ai-x').length }));
   check('(1) with a provider registered but the switch off, the provider is never called and the bar says Off', off.calls === 0 && !off.on && /AI explanations: Off/.test(off.bar) && off.x === 0, JSON.stringify(off));
 
+  /* ---- the local-only rule (owner, November 2026): no external provider without a separate approval ---- */
+  const lo = await p.evaluate(() => { const ok = (x) => bkAiRegisterProvider(x); const fn = () => Promise.resolve({ explanations: [] });
+    const r = { noFlag: ok({ id: 'ext-a', label: 'Some API', explain: fn }), external: ok({ id: 'ext-b', label: 'Some API', explain: fn, local: true, external: true }), noExt: ok({ id: 'ext-c', label: 'Some API', explain: fn, local: true }), lies: ok({ id: 'ext-d', explain: fn, local: 'yes', external: false }) };
+    r.providers = bkAiProvider() && bkAiProvider().id; r.policy = Object.isFrozen(BK_AI_POLICY) && BK_AI_POLICY.external === false; try { BK_AI_POLICY.external = true; } catch (e) {} r.still = BK_AI_POLICY.external === false;
+    r.refused = bkAiAudit().filter(a => a.status === 'refused').map(a => a.provider); return r; });
+  check('local only: a provider that does not declare itself local and not external is refused and logged; the policy cannot be switched off at run time', !lo.noFlag && !lo.external && !lo.noExt && !lo.lies && lo.providers === 'scripted' && lo.policy && lo.still && ['ext-a', 'ext-b', 'ext-c', 'ext-d'].every(x => lo.refused.includes(x)), JSON.stringify(lo));
+  const acc = await p.evaluate(async () => { const calls = []; const ext = { id: 'ext-z', label: 'External', explain: (pl) => { calls.push(pl); return Promise.resolve({ explanations: [] }); } };
+    const reg = bkAiRegisterProvider(ext); ext.local = true; ext.external = false; const after = bkAiProvider() && bkAiProvider().id; bkAiSet(true); await bkAiRun(); await new Promise(r => setTimeout(r, 200)); bkAiSet(false); return { reg, after, calls: calls.length }; });
+  check('an external provider cannot be connected by accident: refused when registered, not accepted by setting its flags afterwards, never given the payload', acc.reg === false && acc.after !== 'ext-z' && acc.calls === 0, JSON.stringify(acc));
+  check('the restriction is written into the code as the owner\'s rule, with no switch to lift it (no setting, preference or deal field)', /Only providers marked local can run/.test(src) && /Any external provider is rejected by default/.test(src) && /No deal figures leave the browser/.test(src) && /separate code change AND the owner's explicit approval/.test(src) && !/localStorage\.getItem\([^)]*(external|policy)/i.test(src));
+  check('the scripted provider is local and is still accepted', await p.evaluate(() => { const f = bkAiScriptedProvider({}); return f.local === true && f.external === false && bkAiRegisterProvider(f) === true; }));
+
   /* ---- 2. findings identical on or off ---- */
   await p.evaluate(() => bkAiSet(true)); await settle(p, true);
   const on = await p.evaluate(() => JSON.stringify(bkDealFindings(bkLoad(), { measure: false }).findings.map(f => [f.id, f.kind, f.cls, f.tier, f.title, f.detail, f.rule])));
@@ -67,7 +79,7 @@ const A = require(path.join(__dirname, 'deal.js'));
   check('(6) an explanation is labelled "AI explanation", sits below the finding, is visibly styled differently (italic, dashed rule) and says it is not part of the model', lab && /AI explanation/i.test(lab.tag) && lab.after && /not part of the model/.test(lab.note) && /italic/.test(lab.style) && /dashed/.test(lab.style) && lab.origStyle !== 'italic', JSON.stringify(lab));
   check('(6) the original finding is preserved beside its explanation, word for word', lab && origTitles.some(t => lab.origTxt.replace(/\s+/g, ' ') === t.replace(/\s+/g, ' ')), lab && lab.origTxt);
   const au = await p.evaluate(() => bkAiAudit());
-  check('(9) the audit log records, for each finding, the rule, the provider, a hash of what was sent and what happened', au.length >= 2 && au.every(a => a.provider === 'scripted' && /^[0-9a-f]{8}$/.test(a.payload) && a.status && 'rule' in a && a.at));
+  check('(9) the audit log records (refused external providers aside: nothing was sent to them), for each finding, the rule, the provider, a hash of what was sent and what happened', au.filter(a => a.status !== 'refused').length >= 2 && au.filter(a => a.status !== 'refused').every(a => a.provider === 'scripted' && /^[0-9a-f]{8}$/.test(a.payload) && a.status && 'rule' in a && a.at));
 
   /* ---- 5. malicious and malformed replies cannot change the deal ---- */
   const before = await snap(p); const evil = [

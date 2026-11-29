@@ -1160,6 +1160,21 @@
 "close": "</script>"
 },
 {
+"file": "232-bk-outputs-index.js",
+"open": "\n<script id=\"bk-outputs-index\">",
+"close": "</script>"
+},
+{
+"file": "233-bk-outputs-index.css",
+"open": "\n<style id=\"bk-outputs-index-css\">",
+"close": "</style>"
+},
+{
+"file": "236-bk-model-defaults.js",
+"open": "\n<script id=\"bk-model-defaults\">",
+"close": "</script>"
+},
+{
 "file": "237-bk-assumptions-inventory.js",
 "open": "\n<script id=\"bk-assumptions-inventory\">",
 "close": "</script>"
