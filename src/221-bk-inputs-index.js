@@ -49,6 +49,8 @@ function collect(s){
   list.forEach(function(r){
     r.present = window.BKReg.present(r.k, s); r.value = window.bkKindFmt ? window.bkKindFmt(r.f, s[r.k]) : null;
     r.status = r.req === 'na' ? 'na' : r.present ? 'entered' : r.req === 'required' ? 'missing' : r.req === 'needed' ? 'needed' : r.req === 'expected' ? 'expected' : 'optional';   /* a value saved for something this deal does not use is listed as not needed, with its value */
+    /* a value the model filled in (src/236) is listed as the model's default, not as the user's */
+    var md = typeof window.bkModelDefaultStatus === 'function' ? window.bkModelDefaultStatus(r.k, s) : null; if(md && md.applies && md.state === 'unconfirmed' && r.status !== 'na'){ r.note = 'Model default ' + window.bkModelDefaultFmt(r.k, md.value) + ', not confirmed'; r.modelDefault = true; }
     /* a unit-by-unit rent roll with fewer residential rows than units is entered but not finished */
     if(r.k === 'rentRoll' && r.present){ var u = Number(s.units) || 0, n = (s.rentRoll || []).filter(function(x){ return x && x.tenantType !== 'Commercial'; }).length;
       if(u > 0 && n > 0 && n < u){ r.status = 'incomplete'; r.note = n + ' of ' + u + ' units listed'; } }
