@@ -22,7 +22,7 @@ var st = document.createElement('style'); st.id = 'pl-nav2-css'; st.textContent 
 document.querySelectorAll('.pl-kbd').forEach(function(k){ k.textContent = mac ? '⌘K' : 'Ctrl K'; });
 
 /* ---- what the palette can open */
-function sheets(){ var out = []; GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(s){ if(typeof RENDERERS !== 'undefined' && !RENDERERS[s]) return; out.push({ kind:'sheet', label:s, group:g.label, color:g.color, run:function(){ showSheet(s); } }); }); }); return out; }
+function sheets(){ var out = []; GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(s){ if(typeof RENDERERS !== 'undefined' && !RENDERERS[s]) return; out.push({ kind:'sheet', label:s, group:g.label, color:g.color, alias:typeof window.bkOutputWords === 'function' ? window.bkOutputWords(s) : '', run:function(){ showSheet(s); } });   /* an output's words from the output directory (src/232): "dscr" finds Debt */ }); }); return out; }
 function actions(){
   var A = [{ kind:'act', label:'Start a new deal', group:'Action', run:function(){ showSheet('Home'); setTimeout(function(){ if(window.bkNewDealDialog) bkNewDealDialog(); }, 50); } },
     { kind:'act', label:'Clear inputs on this deal', group:'Action', run:function(){ showSheet('Home'); setTimeout(function(){ if(window.bkClearInputsDialog) bkClearInputsDialog(); }, 50); } },
