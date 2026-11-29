@@ -1190,6 +1190,11 @@
 "close": "</script>"
 },
 {
+"file": "238-bk-scenarios.js",
+"open": "\n<script id=\"bk-scenarios\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"
