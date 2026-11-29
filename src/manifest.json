@@ -1160,6 +1160,11 @@
 "close": "</script>"
 },
 {
+"file": "236-bk-model-defaults.js",
+"open": "\n<script id=\"bk-model-defaults\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"
