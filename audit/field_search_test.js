@@ -46,8 +46,10 @@ const A = require(path.join(__dirname, 'deal.js')), D = require(path.join(__dirn
   const changed = (a, b) => { a = JSON.parse(a); b = JSON.parse(b); return [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => k + '=' + JSON.stringify(b[k])).sort().join(';'); };
   const before = await snap(p);
   const land = await p.evaluate(async () => { bkPalette.open(); const i = document.getElementById('pl-pq'); i.value = 'insurance'; i.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 60));
-    const it = [...document.querySelectorAll('#pl-pl .it')].find(e => /^Insurance, per year/.test(e.innerText)); it.click(); await new Promise(r => setTimeout(r, 1500));
-    const box = document.querySelector('#viewport #ae-insurance, #viewport [data-bk-key="insurance"]'); return { open: document.getElementById('pl-palette').classList.contains('open'), box: !!box, vis: box ? box.getBoundingClientRect().height > 0 : false, flash: !!document.querySelector('.bk-ask-flash') }; });
+    const it = [...document.querySelectorAll('#pl-pl .it')].find(e => /^Insurance, per year/.test(e.innerText)); it.click();
+    /* the jump lands asynchronously (it tries the pages in turn, then highlights the box for 3.2 s): wait until it has landed, as the Inputs index's own test does, rather than a fixed pause (a fixed 1.5 s failed on the CI runner) */
+    let box = null, flash = false; for (let n = 0; n < 32 && !(box && flash); n++) { await new Promise(r => setTimeout(r, 250)); box = document.querySelector('#viewport #ae-insurance, #viewport [data-bk-key="insurance"]'); flash = !!document.querySelector('.bk-ask-flash'); }
+    return { open: document.getElementById('pl-palette').classList.contains('open'), box: !!box, vis: box ? box.getBoundingClientRect().height > 0 : false, flash }; });
   check('choosing "Insurance, per year" closes the search and opens the real insurance box on its own page, highlighted (as the Inputs index does)', !land.open && land.box && land.vis && land.flash, JSON.stringify(land));
   const jump = await p.evaluate(() => { const calls = []; const g = window.bkInputsGo; window.bkInputsGo = (k) => calls.push(k); const it = bkFieldSearchItems().find(x => x.key === 'exitCap'); it.run(); window.bkInputsGo = g; return calls; });
   check('the jump is the Inputs index\'s own (bkInputsGo), not a second way of finding boxes', jump.join() === 'exitCap');

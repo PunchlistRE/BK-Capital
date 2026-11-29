@@ -23610,7 +23610,7 @@ var st = document.createElement('style'); st.id = 'pl-nav2-css'; st.textContent 
 document.querySelectorAll('.pl-kbd').forEach(function(k){ k.textContent = mac ? '⌘K' : 'Ctrl K'; });
 
 /* ---- what the palette can open */
-function sheets(){ var out = []; GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(s){ if(typeof RENDERERS !== 'undefined' && !RENDERERS[s]) return; out.push({ kind:'sheet', label:s, group:g.label, color:g.color, run:function(){ showSheet(s); } }); }); }); return out; }
+function sheets(){ var out = []; GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(s){ if(typeof RENDERERS !== 'undefined' && !RENDERERS[s]) return; out.push({ kind:'sheet', label:s, group:g.label, color:g.color, alias:typeof window.bkOutputWords === 'function' ? window.bkOutputWords(s) : '', run:function(){ showSheet(s); } });   /* an output's words from the output directory (src/232): "dscr" finds Debt */ }); }); return out; }
 function actions(){
   var A = [{ kind:'act', label:'Start a new deal', group:'Action', run:function(){ showSheet('Home'); setTimeout(function(){ if(window.bkNewDealDialog) bkNewDealDialog(); }, 50); } },
     { kind:'act', label:'Clear inputs on this deal', group:'Action', run:function(){ showSheet('Home'); setTimeout(function(){ if(window.bkClearInputsDialog) bkClearInputsDialog(); }, 50); } },
@@ -27574,10 +27574,17 @@ function stepScreen(secs, sec, s, g){
   body += fromNote + advBox + '<div id="gd-imp"></div>' + (inner || strip ? '<div class="gd-card">' + inner + '<div id="gd-resw">' + strip + '</div></div>' : '') + (sec.id === 'debt' && !/develop/i.test(String(s.dealType || '')) ? '<div id="gd-dbt"></div>' : '');
   body += (sec.id === 'sources' ? '<div id="gd-su">' + suInner(s) + '</div>' : '') + '<div id="gd-chg"></div>';
   body += '<div class="gd-act"><button type="button" class="gd-btn" id="gd-confirm" onclick="bkGuideConfirm()">Confirm this step and continue</button><button type="button" class="gd-btn ghost" id="gd-next" onclick="bkGuideNext()">Continue without confirming</button><button type="button" class="gd-btn ghost" onclick="bkGuideSkip()">Skip for now</button>' + (i > 0 ? '<button type="button" class="gd-btn link" onclick="bkGuideBack()">Back</button>' : '') + '<button type="button" class="gd-btn link" style="margin-left:auto" onclick="bkGuideDetail(\'' + sec.sheet + '\')">Add more detail on the full sheet</button></div><div style="margin-top:6px"><button type="button" class="gd-btn link" onclick="bkGuideNew()">Start a different deal</button></div>';
+  body += resultLink(sec);
   body += '<p class="sub" id="gd-still" style="margin-top:10px">' + stillHtml(miss, expectedBlank(sec, s)) + '</p></div>';
   return body;
 }
 /* the review's findings for this step: the same engine as the review (src/223), limited to the step's own inputs; each has its class (warning, recommendation, observation) and, where there is one, a proposal that goes through the confirm step */
+/* WHERE THE STEP'S ANSWER SHOWS: the output in the output directory (src/232) that this step's inputs feed, opened where it lives (the guide steps aside with the way back). Only outputs this deal produces. */
+var STEP_OUT = { property:'Property CF', price:'Sources & Uses', land:'Development', income:'Property CF', expenses:'Property CF', debt:'Debt', partners:'Equity Waterfall', exit:'Returns', tax:'After-Tax' };
+function resultLink(sec){ var sh = STEP_OUT[sec.id]; if(!sh || typeof window.bkOutputsIndex !== 'function') return ''; var it = null;
+  safe(function(){ window.bkOutputsIndex().forEach(function(g){ g.items.forEach(function(x){ if(x.sheet === sh) it = x; }); }); }, 0); if(!it) return '';
+  return '<div class="gd-out" id="gd-out" style="margin-top:10px;font-size:13px">Where this shows: <button type="button" class="gd-btn link" style="padding:0" onclick="bkGuideResult(\'' + esc(sh).replace(/'/g, "\\'") + '\')">' + esc(it.label) + '</button> (' + esc(it.purpose.toLowerCase()) + '): ' + esc(it.answers) + ' <button type="button" class="gd-btn link" style="padding:0" onclick="bkGuideResult(\'Outputs Index\')">All outputs</button></div>'; }
+window.bkGuideStepOutput = function(id){ return STEP_OUT[id] || null; };
 function stepFindings(s, sec){ var keys = sec.fields.map(function(fl){ return fl.k; }), q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, null); if(!q) return [];
   return q.findings.filter(function(f){ if(f.kind === 'consequential') return false; return (f.field && keys.indexOf(f.field) > -1) || (f.fieldsOf && f.fieldsOf.some(function(k){ return keys.indexOf(k) > -1; })) || (f.advSec === sec.id && !f.field); }).slice(0, 5); }
 function findingsBox(list){ return list.length && typeof window.bkFindingsHtml === 'function' ? '<div class="gd-adv"><b>From the review of this deal, for this step</b>' + window.bkFindingsHtml(list, { noOpen:true }) + '</div>' : ''; }
@@ -27656,6 +27663,7 @@ function reviewScreen(secs, s, g){
       : pk('Investor PDF', 'The investor summary: dashboard, sources and uses, annual cash flow, waterfall, returns by exit year, risk, credit and market.', 'Build investor PDF', 'bkReportOpen()', !nOpen))
     + pk('Full property report', 'Every page of the model in navigation order: cover, contents, summaries and the detail behind them.', 'Compile full report', "bkPackOpen('full')", false)
     + (hasWf ? pk('Waterfall summary', 'One page: who contributes, what each tier pays, and what the LP and the GP receive by year.', 'Waterfall summary', 'bkWaterfallSummaryOpen()', false) : '')
+    + (typeof window.bkOutputsIndex === 'function' ? pk('Every output, by what it answers', 'The output directory: operating performance, valuation, financing, returns, tax and investor reporting, each opening where it lives.', 'Open the output directory', "bkGuideResult('Outputs Index')", false) : '')
     + (rets ? pk('Send to the committee', 'Add a note and submit the deal for IC approval; comments and the approval history are kept with the deal.', 'Open Deal Review', "bkGuideDetail('Deal Review')", false) : '') + '</div>';
   h += '<div class="gd-act">' + (rets ? '<button type="button" class="gd-btn ghost" onclick="bkGuideDetail(\'Returns\')">Open Returns</button>' : '<button type="button" class="gd-btn ghost" onclick="bkGuideDetail(\'' + (own ? own.sheet : 'Home') + '\')">Open the report</button>') + '<button type="button" class="gd-btn link" onclick="bkGuideBack()">Back</button><button type="button" class="gd-btn link" style="margin-left:auto" onclick="bkGuideOff()">Turn the guide off</button></div></div>';
   return h;
@@ -27779,6 +27787,7 @@ window.bkGuideSkip = function(){ var s = bkLoad(), secs = sections(s), sec = sec
 window.bkGuideBack = function(){ var s = bkLoad(), secs = sections(s), i = st.step === 'review' ? secs.length : secs.findIndex(function(x){ return x.id === st.step; }); st.draft = {}; st.step = i > 0 ? secs[i - 1].id : secs[0].id; show(); };
 /* open an input's real box from the review: the guide steps aside (with the way back) and the box is highlighted on its own page */
 window.bkGuideField = function(k){ document.documentElement.classList.remove('bk-guide'); backPill(); if(typeof window.bkInputsGo === 'function') window.bkInputsGo(k); };
+window.bkGuideResult = function(sheet){ document.documentElement.classList.remove('bk-guide'); backPill(); if(typeof window.bkOutputGo === 'function') window.bkOutputGo(sheet); else if(typeof showSheet === 'function') showSheet(sheet); };   /* an output from the directory, with the way back to the guide */
 window.bkGuideDetail = function(sheet){ document.documentElement.classList.remove('bk-guide'); if(typeof showSheet === 'function') showSheet(sheet); };
 /* start the guide on the deal just created (from the new-analysis dialog): no second deal is made */
 window.bkGuideBegin = function(){ setPref(true); st.screen = ''; st.step = null; st.draft = {}; st.checked = {}; var s = bkLoad(); s._guide = { done:{}, skipped:{}, from:null, assumed:[], confirmed:{} }; bkSave(s); show(); paintToggle(); };
@@ -30910,7 +30919,8 @@ function generated(){
           return '<b>' + esc(m.label) + '</b>' + (v ? ' is <b>' + esc(v) + '</b> on this deal.' : '.') + (m.note ? ' ' + esc(m.note) : ''); } }); });
   }
   if(typeof GROUPS !== 'undefined'){ GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(sh){
-    GEN.push({ gen:true, title:sh, k:[sh], go:P(sh, null, [g.label, sh]), a:function(){ var w = typeof window.bkSectionWhat === 'function' ? window.bkSectionWhat(sh) : ''; return '<b>' + esc(sh) + '</b> is on ' + esc(g.label) + (w ? '. ' + esc(w) : '.'); } }); }); }); }
+    var ow = typeof window.bkOutputWords === 'function' ? window.bkOutputWords(sh) : '', oa = typeof window.bkOutputAnswers === 'function' ? window.bkOutputAnswers(sh) : '';   /* the output directory (src/232): what the page answers and the words people ask with */
+    GEN.push({ gen:true, title:sh, k:[sh].concat(ow ? ow.split(',').map(function(x){ return x.trim(); }).filter(Boolean) : []), go:P(sh, null, [g.label, sh]), a:function(){ var w = oa || (typeof window.bkSectionWhat === 'function' ? window.bkSectionWhat(sh) : ''); return '<b>' + esc(sh) + '</b> is on ' + esc(g.label) + (w ? '. ' + esc(w) : '.') + (oa ? ' It is listed in Reports &gt; Output directory with every other output.' : ''); } }); }); }); }
   var seen = {}, nt = function(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }; T.forEach(function(t){ seen[nt(t.title)] = 1; });
   GEN = GEN.filter(function(t){ var k = nt(t.title); if(seen[k]) return false; seen[k] = 1; return true; });   /* one topic per name: a hand-written one first, then a field, a figure, a page */
   return GEN;
@@ -35170,7 +35180,17 @@ function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(
 function hash(str){ var h = 2166136261; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ('00000000' + (h >>> 0).toString(16)).slice(-8); }
 
 /* ---- the switch and the provider ---- */
-window.bkAiRegisterProvider = function(p){ if(!p || typeof p.explain !== 'function' || !p.id) return false; PROVIDERS = PROVIDERS.filter(function(x){ return x.id !== p.id; }); PROVIDERS.push({ id:String(p.id), label:String(p.label || p.id), explain:p.explain, scripted:!!p.scripted }); return true; };
+/* LOCAL ONLY. Owner's rule (November 2026), stated so it cannot be misread:
+     1. Only providers marked local can run. A provider must declare local:true and external:false when it is registered, and the flag is checked again before every run.
+     2. Any external provider is rejected by default: registration refuses it and logs the refusal.
+     3. No deal figures leave the browser: this part has no network call of any kind, and only a local provider (which runs here, in the browser) is ever given the payload.
+     4. The scripted provider is local and keeps working.
+     5. Changing this restriction requires a separate code change AND the owner's explicit approval, which must first be shown the exact payload, the provider, its retention policy and its data-use terms.
+        It is not a setting: the policy object is frozen, and there is no switch, preference or deal field that lifts it. audit/ai_explain_test.js proves an external provider cannot be connected by accident. */
+var POLICY = Object.freeze({ external:false, reason:'Local only: no external AI provider, and no deal figures sent off this machine, until the owner approves the payload, provider, retention and data-use terms.' });
+window.BK_AI_POLICY = POLICY;
+window.bkAiRegisterProvider = function(p){ if(!p || typeof p.explain !== 'function' || !p.id) return false;
+  if(p.local !== true || p.external !== false){ note({ finding:'*', rule:'', provider:String(p.id).slice(0, 40), payload:'', status:'refused', why:'not a local provider: ' + POLICY.reason }); return false; } PROVIDERS = PROVIDERS.filter(function(x){ return x.id !== p.id; }); PROVIDERS.push({ id:String(p.id), label:String(p.label || p.id), explain:p.explain, scripted:!!p.scripted, local:true }); return true; };   /* the flags are read once, here: changing the object afterwards changes nothing */
 window.bkAiUnregisterAll = function(){ PROVIDERS = []; CACHE = {}; PENDING = {}; };
 window.bkAiProvider = function(){ return PROVIDERS[0] || null; };
 window.bkAiEnabled = function(){ return !!PROVIDERS.length && safe(function(){ return localStorage.getItem(ON_KEY) === '1'; }, false); };   /* both: a provider exists AND the user turned it on */
@@ -35205,7 +35225,7 @@ function check(item, sent){ if(!item || typeof item !== 'object' || Array.isArra
 /* ---- asking, validating, remembering (memory only) ---- */
 function note(e){ AUDIT.push(Object.assign({ at:new Date().toISOString() }, e)); if(AUDIT.length > 200) AUDIT.shift(); }
 window.bkAiAudit = function(){ return AUDIT.slice(); };
-window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !window.bkAiEnabled()) return Promise.resolve(false); var s = bkLoad(), dk = dealKey(s), payload = window.bkAiPayload(s); if(!payload.findings.length) return Promise.resolve(false);
+window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !window.bkAiEnabled()) return Promise.resolve(false); if(prov.local !== true || POLICY.external !== false) return Promise.resolve(false);   /* checked again before every run */ var s = bkLoad(), dk = dealKey(s), payload = window.bkAiPayload(s); if(!payload.findings.length) return Promise.resolve(false);
   var todo = payload.findings.filter(function(p){ return !CACHE[dk + p.id]; }); if(!todo.length || PENDING[dk]) return Promise.resolve(false);
   PENDING[dk] = 1; var sent = {}; todo.forEach(function(p){ sent[p.id] = p; }); var out = Object.assign({}, payload, { findings:todo }), ph = hash(JSON.stringify(out));
   var asked = new Promise(function(res, rej){ var done = false, tm = setTimeout(function(){ if(!done){ done = true; rej(new Error('no answer in time')); } }, Number(window.BK_AI_TIMEOUT_MS) || TIMEOUT); Promise.resolve().then(function(){ return prov.explain(JSON.parse(JSON.stringify(out))); }).then(function(r){ if(!done){ done = true; clearTimeout(tm); res(r); } }, function(e){ if(!done){ done = true; clearTimeout(tm); rej(e); } }); });
@@ -35219,7 +35239,7 @@ window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !wind
 
 /* the scripted provider (for tests and demonstrations): no model, no network, only what its script says. script = function(payload) -> reply, or { findingId: text }. It records every payload it is given. */
 window.bkAiScriptedProvider = function(script, label){ var calls = [];
-  return { id:'scripted', label:label || 'Scripted test provider', scripted:true, calls:calls, explain:function(payload){ calls.push(payload);
+  return { id:'scripted', label:label || 'Scripted test provider', scripted:true, local:true, external:false, calls:calls, explain:function(payload){ calls.push(payload);
     return Promise.resolve(typeof script === 'function' ? script(payload) : { explanations:payload.findings.filter(function(f){ return script && script[f.id]; }).map(function(f){ return { id:f.id, text:script[f.id] }; }) }); } }; };
 
 /* ---- the page: a switch above the findings (only when a provider exists) and the explanation under each finding ---- */
@@ -35330,6 +35350,111 @@ window.bkFieldSearchItems = function(){ var ix = safe(function(){ return window.
 window.BK_FIELD_ALIASES = ALIAS;
 })();
 </script>
+<script id="bk-outputs-index">/* OUTPUT DIRECTORY. One page listing the model's outputs by what they answer: operating performance, valuation, financing, returns, tax, development and investor reporting. It is an index, not a new set of pages:
+   every entry opens the page or report where it already lives (showSheet), nothing is moved, and only the outputs this deal's analysis produces are listed (the same rules the menus use: bkNavVisible and the tab and
+   group conditions in src/194). The words people ask with are kept with each entry, so the search box and Ask the guide can send a question to the output that answers it. Nothing is calculated or written here. */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function' || typeof RENDERERS === 'undefined') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+/* purpose -> [sheet, what it answers, the phrases people ask with (comma-separated)] */
+var OUT = [
+  { id:'operating', label:'Operating performance', q:'What does the property earn?', items:[
+    ['Property CF', 'Year-by-year income, expenses, NOI and cash flow before debt.', 'noi, net operating income, cash flow, operating statement, pro forma, income and expenses'],
+    ['Operating Underwrite', 'Year-one operating underwrite: income, vacancy, expenses and NOI line by line.', 'year one underwrite, t-12, operating budget, expense ratio'],
+    ['Cash Flow Report', 'The annual cash flow report to send: property cash flow through debt to cash to equity.', 'cash flow report, annual cash flow, levered cash flow, unlevered cash flow'],
+    ['Budget vs Actual', 'Actual results against the budget, by month, with variances.', 'actuals, variance, budget vs actual, reforecast'],
+    ['Rent Roll Report', 'The rent roll as a report: units, tenants, rents and lease dates.', 'rent roll, unit mix, rent roll report'],
+    ['Lease Schedule', 'Tenant-by-tenant rent over the hold for commercial leases.', 'lease schedule, tenant schedule, rent by tenant'],
+    ['Lease Audit Report', 'Each commercial lease\'s terms, rollover assumptions, rent and recoveries.', 'lease audit, lease terms, rollover terms, recoveries'] ] },
+  { id:'valuation', label:'Valuation', q:'What is it worth?', items:[
+    ['Property Valuation', 'Value by direct capitalization, discounted cash flow and comparables.', 'value, valuation, appraisal, direct cap, dcf, comparables, what is it worth'],
+    ['Valuation Report', 'Return summary: value, returns and the exit, on one page.', 'return summary, valuation summary, exit value'],
+    ['Property Valuation Report', 'The property value report to send.', 'property value report, appraisal report'],
+    ['Present Value Report', 'Present value of the cash flows at the discount rate, year by year.', 'present value, npv, discount rate'],
+    ['Hold vs Sell', 'Whether to keep the asset or sell it, year by year.', 'hold or sell, keep or sell, when to sell, exit timing'],
+    ['Business Valuation', 'Value of the operating business.', 'business value, ebitda multiple'] ] },
+  { id:'financing', label:'Financing', q:'Can we finance it, and is the loan safe?', items:[
+    ['Sources & Uses', 'Where the money comes from and where it goes at closing.', 'sources and uses, capital stack, equity required, closing funds'],
+    ['Sources and Uses Report', 'The sources and uses report to send.', 'sources and uses report'],
+    ['Debt', 'Loan size, rate, payment, Lender DSCR, LTV and debt yield.', 'loan, dscr, ltv, debt yield, debt service coverage, loan payment, interest rate'],
+    ['Debt Schedule', 'The loan balance, interest and principal, period by period, and the payoff.', 'amortization schedule, loan balance, payoff, principal and interest'],
+    ['Covenant Monitor', 'Lender DSCR and debt-yield covenants tested over the hold.', 'covenants, covenant test, cash sweep'],
+    ['Refinancing', 'A refinance at maturity: proceeds, new loan and what it does to returns.', 'refinance, refi, cash out refinance, loan maturity'],
+    ['Refinance Report', 'The refinance report to send.', 'refinance report, refi report'],
+    ['Financing Compare', 'Loan options side by side.', 'compare loans, loan options, financing options'],
+    ['Debt Capacity', 'The largest loan the deal supports under house policy.', 'debt capacity, max loan, loan sizing'] ] },
+  { id:'returns', label:'Returns', q:'What do the investors earn?', items:[
+    ['Returns', 'Levered IRR, multiple, cash-on-cash and returns by exit year.', 'irr, levered irr, equity multiple, moic, cash on cash, returns'],
+    ['Sensitivity', 'How the returns move with rent growth, vacancy, exit cap and the other key assumptions.', 'sensitivity, what if, scenarios, stress test'],
+    ['Deal Optimizer', 'The price, leverage and hold that best meet the targets.', 'optimize, optimizer, best price, target return'],
+    ['Reverse Solve', 'The price or assumption that hits a target return.', 'reverse solve, max price, break even, target irr'],
+    ['Probability-Weighted', 'Returns weighted across Base, Upside and Downside.', 'probability weighted, downside case, upside case'] ] },
+  { id:'tax', label:'Tax', q:'What is left after tax?', items:[
+    ['After-Tax', 'After-tax cash flow, the tax at sale and after-tax returns.', 'after tax, after-tax return, tax on sale, depreciation recapture, capital gains'],
+    ['After-Tax Report', 'The after-tax report to send.', 'after tax report, tax report'],
+    ['Depreciation', 'The depreciation schedule, land allocation and cost segregation.', 'depreciation, land allocation, cost segregation, depreciable basis, macrs'] ] },
+  { id:'development', label:'Development', q:'What does it cost to build, and when?', items:[
+    ['Development', 'The development budget: land, hard and soft costs, contingency and financing.', 'development budget, construction cost, hard costs, soft costs'],
+    ['Dev Schedule', 'The construction and lease-up schedule.', 'construction schedule, timeline, gantt'],
+    ['Dev Lease-Up', 'Lease-up to stabilization.', 'lease up, absorption, stabilization'],
+    ['Dev Draws', 'Monthly draws on equity and the construction loan.', 'draws, draw schedule, construction loan funding'],
+    ['Residual Land', 'What the land is worth given the project.', 'residual land value, land price'] ] },
+  { id:'investor', label:'Investor reporting', q:'What do we send to investors and the committee?', items:[
+    ['Equity Waterfall', 'How cash is split between LP and GP: preferred return, catch-up and promote.', 'waterfall, promote, preferred return, lp gp split, catch up'],
+    ['Waterfall Report', 'The waterfall report to send.', 'waterfall report, distribution report'],
+    ['Investors', 'Each investor\'s commitments, contributions, distributions and returns.', 'investors, investor returns, capital account, contributions, distributions'],
+    ['IC Memo', 'The investment committee memo.', 'ic memo, investment memo, committee memo'],
+    ['Deal Review', 'Send the deal for approval; comments and the approval history.', 'approval, committee review, sign off'],
+    ['Business Report', 'The operating-business report to send.', 'business report'] ] },
+  { id:'portfolio', label:'Portfolio', q:'How do the deals add up?', items:[
+    ['Portfolio Analysis', 'Every saved deal together: combined cash flow, IRR on the combined flows, and exposure.', 'portfolio, all deals, combined irr, portfolio returns'],
+    ['Portfolio Report', 'The portfolio report to send.', 'portfolio report'] ] }
+];
+window.BK_OUTPUTS = OUT;
+var HOSTS = typeof window.bkNavHostOf === 'function' ? window.bkNavHostOf : function(n){ return n; };
+/* is this output part of this deal's analysis: drawn here, and shown by the menus' own rules */
+var LEASE_ONLY = { 'Lease Schedule':1, 'Lease Audit Report':1 };   /* tenant-by-tenant commercial lease reports: empty without commercial leases, so not listed then */
+function hasLeases(s){ return safe(function(){ return window.bkLeaseOn(s); }, false) || (Array.isArray(s.rentRoll) && s.rentRoll.some(function(u){ return u && u.tenantType === 'Commercial'; })); }
+function shown(sheet){ if(!RENDERERS[sheet]) return false; var host = safe(function(){ return window.bkNavHostOf(sheet); }, sheet), s = bkLoad() || {};
+  if(LEASE_ONLY[sheet] && !hasLeases(s)) return false;
+  /* the menus' own rule, exactly: a page they would rename for this analysis (Valuation Report becomes the property value report when there are no returns) is not listed under its old name, so nothing appears twice */
+  if(typeof window.bkNavVisible === 'function'){ var v = safe(function(){ return window.bkNavVisible({ sheets:[host] }); }, [host]); if(!v.length) return false; if(sheet === host && v[0] !== host) return false; }   /* the renamed page itself is dropped; the page it is renamed to, and its views, stay */
+  var nav = window.BK_NAV || [], tab = null, grp = null; nav.forEach(function(t){ t.groups.forEach(function(g){ if(g.sheets.indexOf(host) > -1){ tab = t; grp = g; } }); });
+  if(tab && tab.cond){ if(/^eng:/.test(tab.cond) && typeof window.bkNavEngineShown === 'function' && !window.bkNavEngineShown(tab.cond)) return false; if(tab.cond === 'business' && !safe(function(){ return (!!window.bkBizInputs && !!window.bkBizInputs()) || (typeof window.bkNavEngineShown === 'function' && window.bkNavEngineShown('eng:business')); }, false)) return false; }   /* as the menus: a business analysis shows its tab before a model is loaded */
+  if(grp && grp.cond === 'development' && !/develop/i.test(String((bkLoad() || {}).dealType || ''))) return false;
+  return true; }
+function label(sheet){ return safe(function(){ return window.bkNavLabel(sheet); }, sheet) || sheet; }
+/* the directory for the open deal: purposes with the outputs that apply */
+window.bkOutputsIndex = function(){ return OUT.map(function(g){ return { id:g.id, label:g.label, q:g.q, items:g.items.filter(function(it){ return shown(it[0]); }).map(function(it){ return { sheet:it[0], label:label(it[0]), answers:it[1], words:it[2], purpose:g.label }; }) }; }).filter(function(g){ return g.items.length; }); };
+/* the words for one output (for the search box and Ask the guide) */
+window.bkOutputWords = function(sheet){ var w = ''; OUT.forEach(function(g){ g.items.forEach(function(it){ if(it[0] === sheet) w = it[2]; }); }); return w; };
+window.bkOutputAnswers = function(sheet){ var a = ''; OUT.forEach(function(g){ g.items.forEach(function(it){ if(it[0] === sheet) a = it[1]; }); }); return a; };
+window.bkOutputGo = function(sheet){ if(typeof showSheet === 'function') showSheet(sheet); try { window.scrollTo(0, 0); } catch(e){} };
+
+function page(){ var ix = window.bkOutputsIndex(), n = ix.reduce(function(t, g){ return t + g.items.length; }, 0);
+  var s = bkLoad() || {}, an = safe(function(){ return window.BKReg.of(s); }, null), dev = /develop/i.test(String(s.dealType || '')), kind = (an && an.name ? an.name : dev ? 'Development' : 'Acquisition');
+  var scope = dev ? 'This is a development deal: its construction and lease-up outputs are listed under Development.' : 'Development outputs (budget, schedule, lease-up, draws, residual land) apply to development deals and are not listed for this one.';
+  var h = '<div class="bk-ox"><p class="bk-ox-lead">Every output this deal produces, by the question it answers. Each opens where it already lives; nothing here is a separate copy. <b>' + esc(kind) + '</b>: ' + n + ' outputs apply. ' + esc(scope) + '</p>';
+  h += '<div class="bk-ox-jump">' + ix.map(function(g){ return '<a href="#ox-' + g.id + '" onclick="document.getElementById(\'ox-' + g.id + '\').scrollIntoView();return false">' + esc(g.label) + '</a>'; }).join('') + '</div>';
+  ix.forEach(function(g){ h += '<section class="bk-ox-g" id="ox-' + g.id + '"><h3>' + esc(g.label) + ' <small>' + esc(g.q) + '</small></h3>' + g.items.map(function(it){
+    return '<div class="bk-ox-i" data-bk-out="' + esc(it.sheet) + '"><div><b>' + esc(it.label) + '</b><small>' + esc(it.answers) + '</small></div><button type="button" class="bk-btn" onclick="bkOutputGo(\'' + esc(it.sheet).replace(/'/g, "\\'") + '\')">Open</button></div>'; }).join('') + '</section>'; });
+  return { title:'Output directory', crumbs:'Reports', desc:'Every report and analysis this deal produces, by the question it answers.', meta:{}, sidebar:'', main:h + '</div>' }; }
+if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Outputs Index', page); else RENDERERS['Outputs Index'] = page;
+})();
+</script>
+<style id="bk-outputs-index-css">/* OUTPUT DIRECTORY (src/232). Presentation only, on the design-system tokens. */
+.bk-ox-lead{ margin:0 0 var(--ds-s3); }
+.bk-ox-jump{ display:flex; flex-wrap:wrap; gap:var(--ds-s2); margin-bottom:var(--ds-s4); }
+.bk-ox-jump a{ padding:var(--ds-s1) var(--ds-s3); border:1px solid var(--ds-bar); border-radius:var(--ds-r2); text-decoration:none; }
+.bk-ox-g{ margin-bottom:var(--ds-s4); }
+.bk-ox-g h3{ margin:0 0 var(--ds-s2); font-size:var(--ds-t-l); }
+.bk-ox-g h3 small{ font-weight:400; margin-left:var(--ds-s2); }
+.bk-ox-i{ display:flex; justify-content:space-between; align-items:center; gap:var(--ds-s3); padding:var(--ds-s2) 0; border-top:1px solid var(--ds-bar); }
+.bk-ox-i > div{ flex:1; min-width:0; }
+.bk-ox-i small{ display:block; }
+</style>
 <script id="bk-model-defaults">/* MODEL DEFAULTS IN EVERY NEW DEAL (owner, November 2026: "a populated field is not necessarily an approved assumption"). A new deal is created with loan, refinance, investor, sale and case terms already filled
    in (BK_BASE, src/013 and src/048; the debt engine re-fills any that go missing). They look entered but nobody chose them. This part labels each one the MODEL'S DEFAULT, unconfirmed until the user confirms it
    or enters a different value, says where it is used, and restores the loan-to-value Expected flag (a pre-filled 65% must not read as a confirmed assumption).
@@ -35441,7 +35566,7 @@ window.BK_NAV = [
       { label:'Risk & pricing', sheets:['Deal Optimizer', 'Sensitivity', 'Reverse Solve', 'Probability-Weighted', 'Pre-Offer Bid'] } ] },
   { id:'credit', label:'Credit & IC', q:'Does it meet house policy?', color:'#7A3E4D', cond:'eng:returns', groups:[ { label:'Credit & IC', sheets:['IC Memo', 'Credit Policy', 'Debt Capacity', 'Deal Remedies', 'Deal Review'] } ] },
   { id:'business', label:'Business', q:'Operating-business deals only', color:'#6B4E71', cond:'business', groups:[ { label:'Operating business', sheets:['Business Model', 'Business Valuation', 'Sell vs Hold'] } ] },
-  { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
+  { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Outputs Index', 'Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
   { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio Analysis', 'Portfolio', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
   { id:'model', label:'Model & Data', q:'Can we trust the model? Admin', color:'#A93B2C', groups:[
       { label:'Checks', sheets:['Model Checks', 'QA', 'Version History', 'Source Lineage', 'Storage Lifecycle'] },
@@ -35449,7 +35574,7 @@ window.BK_NAV = [
       { label:'Monthly detail', sheets:['Deal Vectors (M)', 'Ledger (M)', 'Lease Cohort CF'] } ] }
 ];
 /* display names (the keys stay) */
-window.BK_NAV_LABELS = { 'Benchmarks':'Deal Targets', 'Refinancing':'Refinance Analysis', 'Valuation Report':'Valuation and Return Summary', 'Property Valuation Report':'Property Value Report', 'Audit Report':'Input Audit Report' };
+window.BK_NAV_LABELS = { 'Outputs Index':'Output directory', 'Benchmarks':'Deal Targets', 'Refinancing':'Refinance Analysis', 'Valuation Report':'Valuation and Return Summary', 'Property Valuation Report':'Property Value Report', 'Audit Report':'Input Audit Report' };
 /* PAGES FOLDED INTO ONE (2.1, about 50 visible pages). A family is one page with its views as tabs: the host is the page named in the menus, the others are views of it (a strip of view tabs under the title).
    Presentation only: every view keeps its own sheet key and renderer (links, search, Print / PDF and the audit reach them as before); the menus, sub-tab row and counts show the host once. Each family stays inside one group. */
 window.BK_NAV_FOLD = {
@@ -35489,7 +35614,7 @@ window.bkNavVisible = function(g){ var noRet = !engOk('eng:returns|development')
   return g.sheets.filter(function(n){ return !FOLDED[n] && (!REPORT_NEEDS[n] || engOk(REPORT_NEEDS[n])); }).map(function(n){ return noRet && n === 'Valuation Report' ? 'Property Valuation Report' : n; }); };
 window.bkNavHostOf = function(n){ return FOLDED[n] || n; };
 /* the sub-tab row: at most two words a tab (the full name stays in the page title, the menus and the tooltip) */
-window.BK_NAV_SHORT = { 'Investment Target':'Target', 'Sources & Uses':'Sources/Uses', 'Refi / Recap':'Refi/Recap', 'Valuation Report':'Summary', 'Property Valuation Report':'Property Value', 'Sources and Uses Report':'S&U Report', 'Cash Flow Report':'Cash Flow', 'Waterfall Report':'Waterfall',
+window.BK_NAV_SHORT = { 'Outputs Index':'Directory', 'Investment Target':'Target', 'Sources & Uses':'Sources/Uses', 'Refi / Recap':'Refi/Recap', 'Valuation Report':'Summary', 'Property Valuation Report':'Property Value', 'Sources and Uses Report':'S&U Report', 'Cash Flow Report':'Cash Flow', 'Waterfall Report':'Waterfall',
   'Present Value Report':'Present Value', 'Lease Audit Report':'Lease Audit', 'Audit Report':'Input Audit', 'Budget vs Actual':'Budget/Actual', 'Deal Vectors (M)':'Vectors (M)', 'Lease Cohort CF':'Lease Cohorts', 'Sell vs Hold':'Sell/Hold', 'Benchmarks':'Deal Targets', 'Probability-Weighted':'Probability', 'Market Benchmarks':'Benchmarks', 'After-Tax Report':'After-Tax', 'Business Valuation':'Biz Value', 'Refinance Report':'Refi Report', 'Capital Allocation':'Allocation', 'Storage Lifecycle':'Storage', 'Source Ingestion':'Ingestion', 'Investor Schedules':'Schedules', 'Portfolio Dashboard':'Dashboard', 'Portfolio Rollup':'Rollup', 'Financing Compare':'Compare', 'Covenant Monitor':'Covenants', 'Operating Underwrite':'Op. Underwrite', 'Probability-Weighted':'Probability', 'Property Valuation':'Prop. Value', 'Dev Lease-Up':'Lease-Up', 'Refinancing':'Refinance', 'Reserve Accounts':'Reserves' };
 var label = function(s){ return window.BK_NAV_LABELS[s] || s; };
 window.bkNavLabel = label;
