@@ -16,9 +16,9 @@ var P = 'pct', X = 'x', Y = 'yrs', D = 'pts';
 /* key: [group, label, default, kind, where it is used, applies(s)] */
 var T = {
   acqLTV:['Acquisition loan', 'Loan-to-value, max', 0.65, P, 'sizes the acquisition loan (Debt, Sources & Uses, every levered return)', debtOn],
-  acqRate:['Acquisition loan', 'Interest rate', 0.0675, P, 'the loan payment, DSCR and every levered return', function(s){ return debtOn(s) && String(s.debtRateType || 'Fixed') !== 'Floating'; }],
+  acqRate:['Acquisition loan', 'Interest rate', 0.0675, P, 'the loan payment, the Lender DSCR and every levered return', function(s){ return debtOn(s) && String(s.debtRateType || 'Fixed') !== 'Floating'; }],
   acqAmort:['Acquisition loan', 'Amortization', 30, Y, 'the loan payment, the balance at sale and every levered return', debtOn],
-  acqDSCR:['Acquisition loan', 'Minimum lender DSCR', 1.25, X, 'the DSCR test that can cap the loan size', debtOn],
+  acqDSCR:['Acquisition loan', 'Minimum lender DSCR', 1.25, X, 'the Lender DSCR test that can cap the loan size', debtOn],
   acqLTC:['Acquisition loan', 'Loan-to-cost, max', 0.60, P, 'the loan-to-cost test that can cap the loan size', debtOn],
   acqOrigFee:['Acquisition loan', 'Origination fee', 0.01, P, 'a closing cost on the loan (Sources & Uses, equity required)', debtOn],
   debtTerm:['Acquisition loan', 'Loan term (maturity)', 10, Y, 'when the loan matures, and whether a sale or refinance falls inside it', debtOn],
@@ -64,11 +64,11 @@ if(typeof window.bkAddConflictRule === 'function') window.bkAddConflictRule('mod
     fields:u.filter(function(k){ return k !== 'acqLTV'; }) }; });
 
 /* the panel on the pages that use them: each term, its value, where it is used, its status, and a Confirm button */
-function panel(s, groups){ var rows = KEYS.filter(function(k){ return groups.indexOf(T[k][0]) > -1; }).map(function(k){ return window.bkModelDefaultStatus(k, s); }).filter(function(r){ return r.applies; }); if(!rows.length) return '';
-  var un = rows.filter(function(r){ return r.state === 'unconfirmed'; }); if(!un.length) return '';
-  return '<div class="tbl-wrap bk-md-panel" style="margin:0 0 16px"><table class="fin"><caption>Model defaults on this page: confirm or change them</caption><thead><tr><th class="rowlabel-h">Term</th><th>Value</th><th>Status</th><th></th></tr></thead><tbody>'
-    + rows.map(function(r){ return '<tr data-bk-md="' + r.key + '"><td class="rowlabel" data-bk-align="text">' + esc(r.label) + '<span class="bk-sub">Used for ' + esc(r.where) + '.</span></td><td class="v">' + esc(fmt(r.key, r.value)) + '</td><td data-bk-align="text"><span class="status-chip ' + (r.state === 'unconfirmed' ? 'warn' : 'ok') + '">' + (r.state === 'unconfirmed' ? 'Unconfirmed' : 'Confirmed') + '</span><span class="bk-sub">' + esc(r.source) + '</span></td><td data-bk-align="text">' + (r.state === 'unconfirmed' ? '<button type="button" class="bk-btn" onclick="bkModelDefaultConfirm(\'' + r.key + '\')">Confirm</button>' : '') + '</td></tr>'; }).join('')
-    + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>The model filled these in when the deal was created; a populated field is not an approved assumption. Confirm each one, or change it to the deal\'s own term, where it is entered. <button type="button" class="bk-btn" onclick="bkModelDefaultConfirm([' + un.map(function(r){ return '\'' + r.key + '\''; }).join(',') + '])">Confirm all ' + un.length + ' on this page</button></div></div>'; }
+function panel(s, groups){ var rows = KEYS.filter(function(k){ return groups.indexOf(T[k][0]) > -1; }).map(function(k){ return window.bkModelDefaultStatus(k, s); }).filter(function(r){ return r.applies && r.state === 'unconfirmed'; }); if(!rows.length) return '';
+  /* a note above the page's panels (not a panel of its own: a sectioned page would make it a tab) */
+  return '<div class="note-flag bk-md-panel"><span>&#9432;</span><div><b>Model defaults on this page, not confirmed.</b> The model filled these in when the deal was created; a populated field is not an approved assumption. Confirm each one, or change it to the deal\'s own term where it is entered.'
+    + '<ul class="bk-md-list">' + rows.map(function(r){ return '<li data-bk-md="' + r.key + '"><b>' + esc(r.label) + ' ' + esc(fmt(r.key, r.value)) + '</b> <span class="status-chip warn">Unconfirmed</span> ' + esc(r.source) + '. Used for ' + esc(r.where) + '. <button type="button" class="bk-btn" onclick="bkModelDefaultConfirm(\'' + r.key + '\')">Confirm</button></li>'; }).join('') + '</ul>'
+    + (rows.length > 1 ? '<button type="button" class="bk-btn" onclick="bkModelDefaultConfirm([' + rows.map(function(r){ return '\'' + r.key + '\''; }).join(',') + '])">Confirm all ' + rows.length + ' on this page</button>' : '') + '</div></div>'; }
 window.bkModelDefaultsPanel = panel;
 var PAGES = { 'Debt':['Acquisition loan'], 'Refinancing':['Refinance'], 'Equity Waterfall':['Investors'], 'Returns':['Sale'], 'Sensitivity':['Case adjustments'] };
 Object.keys(PAGES).forEach(function(sh){ var orig = typeof RENDERERS !== 'undefined' ? RENDERERS[sh] : null; if(typeof orig !== 'function' || orig.__bkMd) return;
