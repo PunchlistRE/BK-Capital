@@ -24096,11 +24096,15 @@ function logoMark(){ var el = document.querySelector('.brand-mark .glyph svg'); 
 
 function sensitivity(){
   var s = safe(function(){ return bkLoad(); }, null); if(!s) return null;
-  var ec = Number(s.exitCap) || 0.06, rg = Number(s.rentGrowth) || 0.03, dEc = [-0.005, -0.0025, 0, 0.0025, 0.005], dRg = [-0.01, -0.005, 0, 0.005, 0.01], out = { ec:[], rg:[], v:[] };
+  /* the growth that drives the deal's income, as the Sensitivity page takes it (src/048): residential rent growth, or commercial rent growth on an all-commercial deal. An entered 0% is a value, not a blank
+     (it used to become 3% here), and only that growth is varied, so the centre cell is the deal exactly. */
+  var c0 = safe(function(){ return bkCalc(); }, {}) || {}, gk = (Number(c0.gpr) > 0 || !(Number(c0.commercial) + Number(c0.recovery) > 0)) ? 'rentGrowth' : 'commercialRentGrowth';
+  var ec = Number(s.exitCap) || 0.06, rg = isFinite(Number(s[gk])) ? Number(s[gk]) : 0, dEc = [-0.005, -0.0025, 0, 0.0025, 0.005], dRg = [-0.01, -0.005, 0, 0.005, 0.01], out = { ec:[], rg:[], v:[], key:gk };
   dEc.forEach(function(d){ out.ec.push(ec + d); }); dRg.forEach(function(d){ out.rg.push(rg + d); });
-  out.rg.forEach(function(g){ var row = []; out.ec.forEach(function(c){ row.push(safe(function(){ return window.bkInCase(function(){ return window.bkRunWith({ exitCap:c, rentGrowth:g }, function(){ return bkMonthlyReturns().irr; }); }); }, null)); }); out.v.push(row); });
+  out.rg.forEach(function(g){ var row = []; out.ec.forEach(function(c){ row.push(safe(function(){ var ov = { exitCap:c }; ov[gk] = g; return window.bkInCase(function(){ return window.bkRunWith(ov, function(){ return bkMonthlyReturns().irr; }); }); }, null)); }); out.v.push(row); });
   return out;
 }
+window.bkReportSensitivity = sensitivity;   /* the investor PDF's exit cap x rent growth grid, for its test */
 
 /* The return sensitivity grid, one function for the acquisition and the development summaries. Shading is a single blue scale from the grid's own lowest IRR (lightest) to its highest
    (deepest), so the grid always shows how far the answer moves, even when every cell beats the hurdle (centred on the hurdle, a grid that all beats it was one green). A cell below the
