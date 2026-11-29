@@ -18,7 +18,7 @@
   "y1NOI": 1270349.16
  },
  "ACQ-1:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "ACQ-1:credit": {
   "beOcc": 0.851255797,
@@ -63,7 +63,7 @@
   "y1NOI": 1270349.16
  },
  "ACQ-2:conflicts": {
-  "ids": "WARN:acct.exit-below-going-in WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.exit-below-going-in WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "ACQ-2:credit": {
   "beOcc": 0.835939637,
@@ -108,7 +108,7 @@
   "y1NOI": 1270349.16
  },
  "ACQ-3:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "ACQ-3:credit": {
   "beOcc": 0.851234303,
@@ -153,7 +153,7 @@
   "y1NOI": 230315.76
  },
  "ACQ-4:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "ACQ-4:credit": {
   "beOcc": 0.8625091,
@@ -198,7 +198,7 @@
   "y1NOI": 3250297.5
  },
  "ACQ-5:conflicts": {
-  "ids": "WARN:acct.exit-below-going-in WARN:acct.statement-vs-cashflow WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.exit-below-going-in WARN:acct.statement-vs-cashflow WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "ACQ-5:credit": {
   "beOcc": 0.872276988,
@@ -243,7 +243,7 @@
   "y1NOI": 1270349.16
  },
  "ACQ-6:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "ACQ-6:credit": {
   "beOcc": 0.851255797,
@@ -288,7 +288,7 @@
   "y1NOI": 1307022.13
  },
  "ACQ-7:conflicts": {
-  "ids": "WARN:acct.hurdle-on-deal-equity WARN:acct.ltv-on-value WARN:acct.statement-vs-cashflow WARN:debt.sizing-looser-than-policy WARN:wf.gp-share-extreme"
+  "ids": "WARN:acct.hurdle-on-deal-equity WARN:acct.ltv-on-value WARN:acct.statement-vs-cashflow WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed WARN:wf.gp-share-extreme"
  },
  "ACQ-7:credit": {
   "beOcc": 0.822529385,
@@ -343,7 +343,7 @@
   "sellProp": 22299937.4
  },
  "BIZ-1:conflicts": {
-  "ids": "WARN:biz.rent-below-market WARN:biz.rent-coverage-thin WARN:biz.sde-labelled-ebitda WARN:biz.tv-discount-workbook WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:biz.rent-below-market WARN:biz.rent-coverage-thin WARN:biz.sde-labelled-ebitda WARN:biz.tv-discount-workbook WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "BIZ-1:credit": {
   "beOcc": 0.851255797,
@@ -398,7 +398,7 @@
   "sellProp": 18081778.61
  },
  "BIZ-2:conflicts": {
-  "ids": "WARN:biz.rent-below-market WARN:biz.rent-coverage-thin WARN:biz.sde-labelled-ebitda WARN:biz.tv-share-high WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:biz.rent-below-market WARN:biz.rent-coverage-thin WARN:biz.sde-labelled-ebitda WARN:biz.tv-share-high WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "BIZ-2:credit": {
   "beOcc": 0.851255797,
@@ -443,7 +443,7 @@
   "y1NOI": 1270349.16
  },
  "CRD-1:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "CRD-1:credit": {
   "beOcc": 0.851255797,
@@ -544,7 +544,7 @@
   "y1NOI": 899039.0
  },
  "HARVARD:conflicts": {
-  "ids": "INFO:tax.losses-usable WARN:acct.exit-below-going-in WARN:acct.expense-ratio WARN:acct.mgmt-zero WARN:acct.occupancy-vs-vacancy WARN:tax.costseg-payback"
+  "ids": "INFO:tax.losses-usable WARN:acct.exit-below-going-in WARN:acct.expense-ratio WARN:acct.mgmt-zero WARN:acct.occupancy-vs-vacancy WARN:model.defaults-unconfirmed WARN:tax.costseg-payback"
  },
  "HARVARD:credit": {
   "beOcc": 0.599361529,
@@ -598,7 +598,7 @@
   "y1NOI": 683241.98
  },
  "REAL-1:conflicts": {
-  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "REAL-1:credit": {
   "beOcc": 0.893304825,
@@ -643,7 +643,7 @@
   "y1NOI": 247108.67
  },
  "REAL-2:conflicts": {
-  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "REAL-2:credit": {
   "beOcc": 0.911246147,
@@ -688,7 +688,7 @@
   "y1NOI": 445267.35
  },
  "REAL-3:conflicts": {
-  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "REAL-3:credit": {
   "beOcc": 0.88092537,
@@ -733,7 +733,7 @@
   "y1NOI": 328916.55
  },
  "REAL-4:conflicts": {
-  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "REAL-4:credit": {
   "beOcc": 0.895911756,
@@ -778,7 +778,7 @@
   "y1NOI": 302606.24
  },
  "REAL-5:conflicts": {
-  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "REAL-5:credit": {
   "beOcc": 0.878761654,
@@ -823,7 +823,7 @@
   "y1NOI": 76429.95
  },
  "REAL-6:conflicts": {
-  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:acct.reserves-zero WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "REAL-6:credit": {
   "beOcc": 0.876234991,
@@ -868,7 +868,7 @@
   "y1NOI": 1270349.16
  },
  "REF-1:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "REF-1:credit": {
   "beOcc": 0.851255797,
@@ -913,7 +913,7 @@
   "y1NOI": 1270349.16
  },
  "TAX-1:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "TAX-1:credit": {
   "beOcc": 0.851255797,
@@ -967,7 +967,7 @@
   "y1NOI": 1270349.16
  },
  "TAX-2:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "TAX-2:credit": {
   "beOcc": 0.851255797,
@@ -1021,7 +1021,7 @@
   "y1NOI": 1270349.16
  },
  "TAX-3:conflicts": {
-  "ids": "INFO:dep.bonus-elect-above-statutory WARN:debt.sizing-looser-than-policy"
+  "ids": "INFO:dep.bonus-elect-above-statutory WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "TAX-3:credit": {
   "beOcc": 0.851255797,
@@ -1075,7 +1075,7 @@
   "y1NOI": 1270349.16
  },
  "TAX-4:conflicts": {
-  "ids": "INFO:dep.bonus-elect-above-statutory WARN:debt.sizing-looser-than-policy"
+  "ids": "INFO:dep.bonus-elect-above-statutory WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed"
  },
  "TAX-4:credit": {
   "beOcc": 0.851255797,
@@ -1129,7 +1129,7 @@
   "y1NOI": 1270349.16
  },
  "TAX-5:conflicts": {
-  "ids": "WARN:debt.sizing-looser-than-policy WARN:dep.simplified-costseg"
+  "ids": "WARN:debt.sizing-looser-than-policy WARN:dep.simplified-costseg WARN:model.defaults-unconfirmed"
  },
  "TAX-5:credit": {
   "beOcc": 0.851255797,
@@ -1174,7 +1174,7 @@
   "y1NOI": 1270349.16
  },
  "TAX-6:conflicts": {
-  "ids": "INFO:tax.losses-usable WARN:debt.sizing-looser-than-policy WARN:tax.costseg-payback"
+  "ids": "INFO:tax.losses-usable WARN:debt.sizing-looser-than-policy WARN:model.defaults-unconfirmed WARN:tax.costseg-payback"
  },
  "TAX-6:credit": {
   "beOcc": 0.851255797,
