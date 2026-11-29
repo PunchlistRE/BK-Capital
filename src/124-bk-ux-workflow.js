@@ -143,10 +143,10 @@ function flowBar(sheet){
   var caseCtl = hasDeal() ? '<span class="bk-case" title="The case the output pages show: Operating Underwrite, Property CF, Debt, Debt Schedule, Covenant Monitor, Returns, Equity Waterfall, After-Tax, the Cash Flow Report and the Valuation Report. It is a view; the deal itself never changes. Hover a button for what it does; edit the deltas on Sensitivity or Deal Underwrite.">Case <span class="bk-seg">'
     + ['Downside','Base','Upside'].map(function(n){ var tip = typeof window.bkCaseSummary === 'function' ? window.bkCaseSummary(s, n) : ''; return '<button type="button" data-bk-case="' + n + '" aria-pressed="' + (c === n) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + n + '</button>'; }).join('') + '</span></span>' : '';
   var sv = saveStatus(), changed = changedCount();
-  var undo = (hasDeal() || U.stack.length || U.redo.length) ? '<button type="button" class="bk-btn" data-bk-undo="1" title="' + esc(U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo') + '"' + (U.stack.length ? '' : ' disabled') + '>&#8630; Undo</button>'
+  var undo = (hasDeal() || U.stack.length || U.redo.length) ? '<button type="button" class="bk-btn" data-bk-undo="1" title="' + esc(U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo') + '"' + (U.stack.length ? '' : ' disabled') + '>&#8630;<span class="bk-undo-w"> Undo</span></button>'
     + '<button type="button" class="bk-btn" data-bk-redo="1" title="' + esc(U.redo.length ? 'Redo: ' + U.redo[U.redo.length - 1].label + ' (Ctrl+Shift+Z)' : 'Nothing to redo') + '"' + (U.redo.length ? '' : ' disabled') + '>&#8631;</button>' : '';
   return '<div class="bk-flow"><button type="button" class="bk-btn bk-menu-btn" data-bk-menu="1">&#9776; Sheets</button><div class="bk-steps" role="navigation" aria-label="Underwriting workflow">' + steps + '</div>'
-    + '<div class="bk-flow-right">' + caseCtl + '<span class="bk-save ' + sv[0] + '" title="' + (changed ? changed + ' field' + (changed > 1 ? 's' : '') + ' changed this session' : 'No changes this session') + '">' + esc(sv[1]) + (changed ? ' · ' + changed + ' changed' : '') + '</span>' + undo + '</div></div>';
+    + '<div class="bk-flow-right">' + caseCtl + '<span class="bk-save ' + sv[0] + '" title="' + (changed ? changed + ' field' + (changed > 1 ? 's' : '') + ' changed this session' : 'No changes this session') + '" data-bk-txt="' + esc(sv[1] + (changed ? ' · ' + changed + ' changed' : '')) + '">' + saveHtml(sv[1] + (changed ? ' · ' + changed + ' changed' : '')) + '</span>' + undo + '</div></div>';
 }
 function stepNav(sheet){
   var si = stepOf(sheet); if(si < 0) return '';
@@ -225,7 +225,7 @@ function snapshotCard(){
   return head + '<div class="metric-list">'
     + row('Levered IRR', pct(h.levIRR), 'big') + row('Equity Multiple', mult(h.levMOIC))
     + row('Unlevered IRR', pct(h.unlevIRR)) + row('LP / GP IRR', pct(h.lpIRR) + ' / ' + (Number(bkLoad().gpShare) > 0 ? pct(h.gpIRR) : 'N/A'))
-    + row('Loan', money(h.loan) + (h.binding ? ' <span style="color:var(--ink-500);font-weight:400">' + esc(bkBindingName(h.binding)) + '</span>' : ''))
+    + row('Loan', money(h.loan) + (h.binding ? ' <span style="color:var(--ink-500);font-weight:400">sized by ' + esc(bkBindingName(h.binding)) + '</span>' : ''))   /* the constraint that sized the loan, said as such */
     + row(capName('totalContributedEquity'), money(h.tce)) + row(dscrTitle(), isFinite(h.dscr) && h.dscr ? h.dscr.toFixed(2) + 'x' : '—')
     + (function(){ if(isDev(s) || typeof window.bkPriceCaps !== 'function') return ''; var c; try { c = window.bkPriceCaps(s); } catch(e){ return ''; }
         var P2 = function(v){ return v == null ? '—' : (v * 100).toFixed(2) + '%'; }, dim = function(t){ return ' <span style="color:var(--ink-500);font-weight:400">' + t + '</span>'; };
@@ -687,11 +687,13 @@ document.addEventListener('keydown', function(e){
   if(editing || !(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 'z') return;
   e.preventDefault(); if(e.shiftKey) redo(); else undo();
 });
+/* the chip's words: the status, then (after its dash) the rest, which a phone may hide (src/235); the whole sentence is always in the tooltip */
+function saveHtml(txt){ var m = String(txt).match(/^(.+?)(\s+[\u2014-]\s+.+)$/); return m ? '<span>' + esc(m[1]) + '<span class="bk-save-more">' + esc(m[2]) + '</span></span>' : esc(txt); }   /* one inline run of text, so the chip's own spacing is unchanged */
 /* live save status: repaint the chip whenever the sync layer repaints its own status */
 setInterval(function(){
   var chip = document.querySelector('#viewport .bk-save'); if(!chip) return;
   var sv = saveStatus(), n = changedCount(), txt = sv[1] + (n ? ' · ' + n + ' changed' : '');
-  if(chip.textContent !== txt){ chip.textContent = txt; chip.className = 'bk-save ' + sv[0]; }
+  if(chip.getAttribute('data-bk-txt') !== txt){ chip.setAttribute('data-bk-txt', txt); chip.innerHTML = saveHtml(txt); chip.className = 'bk-save ' + sv[0]; }   /* compared on the status itself, not the drawn text */
   var ub = document.querySelector('#viewport [data-bk-undo]'), rb = document.querySelector('#viewport [data-bk-redo]');
   if(ub){ ub.disabled = !U.stack.length; ub.title = U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo'; } if(rb){ rb.disabled = !U.redo.length; rb.title = U.redo.length ? 'Redo: ' + U.redo[U.redo.length - 1].label + ' (Ctrl+Shift+Z)' : 'Nothing to redo'; }
 }, 1000);

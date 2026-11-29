@@ -1175,6 +1175,16 @@
 "close": "</script>"
 },
 {
+"file": "234-bk-page-polish.js",
+"open": "\n<script id=\"bk-page-polish\">",
+"close": "</script>"
+},
+{
+"file": "235-bk-page-polish.css",
+"open": "\n<style id=\"bk-page-polish-css\">",
+"close": "</style>"
+},
+{
 "file": "237-bk-assumptions-inventory.js",
 "open": "\n<script id=\"bk-assumptions-inventory\">",
 "close": "</script>"
