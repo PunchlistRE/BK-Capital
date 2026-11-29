@@ -8,7 +8,9 @@ const A = require(path.join(__dirname, 'deal.js'));
   let checks = 0, fails = 0; const check = (n, ok, d) => { checks++; if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + n + (d !== undefined ? '  [' + String(d).slice(0, 500) + ']' : '')); };
   const open = async (deal) => { const ctx = await b.newContext({ viewport: { width: 1300, height: 1000 } }), p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.route(/supabase\.co|vercel\.app|fonts\.g|cdn\.jsdelivr|newyorkfed/, r => r.abort()); await p.goto('file://' + path.resolve(process.argv[2])); await p.waitForTimeout(700);
-    await p.evaluate((d) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(d); }, deal); return p; };
+    await p.evaluate((d) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(d);
+      /* the loan-to-value the deal is created with is the model's default and is flagged Expected since November 2026 (src/236); confirm it here so this test sees the tax rates alone */
+      if (typeof bkModelDefaultConfirm === 'function') bkModelDefaultConfirm(['acqLTV']); }, deal); return p; };
   const patch = (p, x) => p.evaluate((x) => { const s = bkLoad(); Object.assign(s, x); bkSave(s); }, x);
   const st = (p) => p.evaluate(() => { const o = {}; ['taxRate', 'depRecaptureRate', 'capGainsRate'].forEach(k => { const t = bkTaxRateStatus(k); o[k] = t.state + '|' + t.source; }); return o; });
   const p = await open(A);

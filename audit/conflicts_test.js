@@ -82,6 +82,7 @@ const T = [
   ['debt.prepay-terms-incomplete', 'WARN', set({ debtTerm: 10, holdYears: 5, prepayType: 'Yield maintenance', prepayTreasury: 0 }), 'A', set({ prepayTreasury: 0.04 })],
   ['lease.rollover-provisional', 'WARN', "var s = bkLoad(); delete s.rolloverAssumptions; delete s._rolloverConfirmed; s.commLeaseModel = true; s.commercialArea = 5000; s.leases = [{ tenant: 'Clinic', suite: 'G2', sf: 5000, status: 'Occupied', start: '2026-06-01', end: '2029-05-31', rent: 36, bump: 0.03, mkt: 40, recType: 'NNN', recFixed: 0 }]; bkSave(s);", 'A', "bkRolloverConfirm()"],
   ['debt.covenant-dy-default', 'WARN', "var s = bkLoad(); s.minDebtYield = 0.08; delete s._defaultsConfirmed; bkSave(s);", 'A', "bkCovDYConfirm()"],
+  ['model.defaults-unconfirmed', 'WARN', "var s = bkLoad(); delete s._defaultsConfirmed; bkSave(s);", 'A', "bkModelDefaultConfirm()"],
   ['debt.sale-in-lockout', 'ERROR', set({ debtTerm: 10, holdYears: 3, prepayLockoutMonths: 36 }), 'A', set({ prepayLockoutMonths: 0 })]
 ];
 (async () => {
@@ -100,7 +101,7 @@ const T = [
   // a clean base deal has no ERROR and nothing but the policy-sizing note
   await mk('A'); let list = await p.evaluate(() => bkConflicts().map(c => c.level + ' ' + c.id));
   check('clean base deal has no ERROR', !list.some(x => x.startsWith('ERROR')), list.join(', '));
-  check('clean base deal raises only the policy-sizing warning', list.length === 1 && list[0] === 'WARN debt.sizing-looser-than-policy', list.join(', '));
+  check('clean base deal raises only the policy-sizing warning, and the unconfirmed model defaults it was created with (owner decision, November 2026: a populated field is not an approved assumption)', list.length === 2 && list.includes('WARN debt.sizing-looser-than-policy') && list.includes('WARN model.defaults-unconfirmed'), list.join(', '));
   for (const [id, level, setup, base, fix] of T) {
     await mk(base);
     if (setup) await run(setup);
