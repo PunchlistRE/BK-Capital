@@ -121,25 +121,30 @@ function page(inner, n, N, D, cover){
 }
 
 /* DISTRIBUTION WATERFALL page: the deal's promote structure, then the engine's monthly waterfall rolled up by year. Each hurdle
-   account is rebuilt with the engine's own rule (monthly accrual on the opening balance plus that month's contribution, reduced
-   by what counts against the hurdle, floored at zero), so its ending balance is the engine's b1 / b2 / b3 to the cent. */
+   account is rebuilt with the engine's own rule, so every row is the engine's figure and the account foots: the accrual is the engine's
+   (the opening balance plus the part of the equity dated at closing, grown by actual days / 365 at the hurdle rate, the basis the XIRR
+   is tested on), the distributions applied are what the engine took off the account (the LP's receipts, capped at the balance in the
+   period it clears), and beginning + return accrued + contributions - applied = ending, to the cent, in every tier and year. */
 var ONLY = null;   /* 'wf': build only the one-page waterfall summary */
 function waterfallPages(D, n, N, one, sep){
   var w = safe(function(){ return window.bkInCase(function(){ return bkWaterfallV07(); }); }, null); if(!w || !w.rows || !w.rows.length) return [];
   var s = w.s || D.s, x = w.x, R = w.rows, gs = Number(s.gpShare) || 0, lpS = 1 - gs, irrBasis = !(typeof window.bkWfBasis === 'function' && /^(EM|BOTH)$/.test(window.bkWfBasis(s))), bothBasis = typeof window.bkWfBasis === 'function' && window.bkWfBasis(s) === 'BOTH', bothWord = String(s.hurdleBoth) === 'either' ? ' or ' : ' and ';
   var lpMode = safe(function(){ return bkConventions(s).cvHurdleBasis === 'lp'; }, false), mr = function(a){ return Math.pow(1 + (Number(a) || 0), 1 / 12) - 1; };
-  var rate = [mr(s.pref), mr(s.hurdle2), mr(s.hurdle3)], yOf = function(i){ var r = x.rows[i]; return r && r.y ? r.y : Math.ceil((i + 1) / 12); };
+  var rate = [Number(s.pref) || 0, Number(s.hurdle2) || 0, Number(s.hurdle3) || 0], TM = window.bkWfTiming(x), yOf = function(i){ var r = x.rows[i]; return r && r.y ? r.y : Math.ceil((i + 1) / 12); };
+  var lpOnly = Number(s.prefLPOnly) === 1, cuRate = (s.gpCatchupRate === undefined || s.gpCatchupRate === null || s.gpCatchupRate === '') ? 1 : Math.min(1, Math.max(0, Number(s.gpCatchupRate))), t2S = Number(s.t2LP) || 0;
   var H = 0; R.forEach(function(r, i){ H = Math.max(H, yOf(i)); });
   var z = function(){ return new Array(H + 1).fill(0); };   /* column 0 = close, 1..H = years */
-  var A = { con:z(), dist:z(), t1:z(), cu:z(), t2:z(), t3:z(), t4:z(), lpCon:z(), gpCon:z(), lpDist:z(), gpDist:z(), prom:z() }, acct = [0, 1, 2].map(function(){ return { beg:z(), acc:z(), con:z(), app:z(), end:z() }; });
+  var A = { lp1:z(), lpcu:z(), lp2:z(), con:z(), dist:z(), t1:z(), cu:z(), t2:z(), t3:z(), t4:z(), lpCon:z(), gpCon:z(), lpDist:z(), gpDist:z(), prom:z() }, acct = [0, 1, 2].map(function(){ return { beg:z(), acc:z(), con:z(), app:z(), end:z() }; });
   var bal = [0, 0, 0];
   R.forEach(function(r, i){
     var y = yOf(i), c0 = i === 0 ? r.con : 0, cY = r.con - c0, hc = lpMode ? lpS : 1;
     /* the equity at closing goes in the Close column; everything else in the month's year */
     A.con[0] += c0; A.con[y] += cY; A.dist[y] += r.dist; A.t1[y] += r.t1; A.cu[y] += r.catchup; A.t2[y] += r.t2; A.t3[y] += r.t3; A.t4[y] += r.t4;
     A.lpCon[0] += c0 * lpS; A.gpCon[0] += c0 * gs; A.lpCon[y] += cY * lpS; A.gpCon[y] += cY * gs; A.lpDist[y] += r.lpDist; A.gpDist[y] += r.gpDist; A.prom[y] += r.promote;
+    A.lp1[y] += lpOnly ? r.t1 : r.t1 * lpS; A.lpcu[y] += (1 - cuRate) * r.catchup; A.lp2[y] += r.t2 * t2S;   /* the LP's own share of each earlier tier (the engine's lp1, lpCU, lp2) */
     if(!irrBasis) return;
-    [r.b1, r.b2, r.b3].forEach(function(end, k){ var a = acct[k], beg = bal[k], c = r.con * hc, acc = (beg + c) * rate[k];
+    var clc = TM.closing(r.con, i) * hc;   /* the part of the equity dated at closing accrues from the first period; the rest is dated at the month-end */
+    [r.b1, r.b2, r.b3].forEach(function(end, k){ var a = acct[k], beg = bal[k], c = r.con * hc, acc = (beg + clc) * (TM.f(rate[k], i) - 1);
       if(i === 0){ a.con[0] += c0 * hc; a.end[0] = c0 * hc; beg = c0 * hc; c = cY * hc; }
       a.acc[y] += acc; a.con[y] += c; a.app[y] += beg + c + acc - end; a.end[y] = end; bal[k] = end; });
   });
@@ -153,11 +158,12 @@ function waterfallPages(D, n, N, one, sep){
   var t2LP = Number(s.t2LP) || 0, t3LP = Number(s.t3LP) || 0, t4LP = Number(s.t4LP) || 0, cat = Number(s.gpCatchup) && Number(s.gpCatchupTarget) > 0;
   var hl = irrBasis ? [P(Number(s.pref), 1) + ' preferred return', P(Number(s.hurdle2), 1) + ' IRR', P(Number(s.hurdle3), 1) + ' IRR'] : bothBasis ? [P(Number(s.pref), 1) + ' IRR' + bothWord + X(Number(s.em1)), P(Number(s.hurdle2), 1) + ' IRR' + bothWord + X(Number(s.em2)), P(Number(s.hurdle3), 1) + ' IRR' + bothWord + X(Number(s.em3))] : [X(Number(s.em1)) + ' multiple', X(Number(s.em2)) + ' multiple', X(Number(s.em3)) + ' multiple'];
   var hs = irrBasis ? [P(Number(s.pref), 1) + ' pref', P(Number(s.hurdle2), 1) + ' IRR', P(Number(s.hurdle3), 1) + ' IRR'] : hl;
-  function prior(k){ var o = A.t1.slice(); if(k >= 1) o = add(o, A.cu); if(k >= 2) o = add(o, A.t2); return o; }
+  function prior(k){ if(lpMode && irrBasis){ var q = A.lp1.slice(); if(k >= 1) q = add(q, A.lpcu); if(k >= 2) q = add(q, A.lp2); return q; }   /* the LP-basis accounts are reduced only by what the LP receives */
+    var o = A.t1.slice(); if(k >= 1) o = add(o, A.cu); if(k >= 2) o = add(o, A.t2); return o; }
   function tier(k, title, tArr, lpShare, remArr){ var a = acct[k];
     /* contributions are shown once (tier 1) unless equity also comes in after closing */
     var later = a.con.slice(1).some(function(v){ return Math.abs(v) >= 0.5; });
-    return sec(title) + (irrBasis ? cr('Beginning balance', a.beg) + cr((k ? 'Return accrued at ' + hs[k] : 'Preferred return accrued'), a.acc) + (k === 0 || later ? cr('Contributions', a.con) : '') + (k ? cr('Prior distributions (earlier tiers)', prior(k)) : '') + cr('Distributions applied', a.app, '', -1) + cr('Ending balance', a.end, 'sub') : '')
+    return sec(title) + (irrBasis ? cr('Beginning balance', a.beg) + cr((k ? 'Return accrued at ' + hs[k] : 'Preferred return accrued'), a.acc) + (k === 0 || later ? cr('Contributions', a.con) : '') + (k ? cr((lpMode ? 'LP distributions in earlier tiers' : 'Prior distributions (earlier tiers)'), prior(k)) : '') + cr('Distributions applied', a.app, '', -1) + cr('Ending balance', a.end, 'sub') : '')
       + cr('&nbsp;&nbsp;Distributed to LP (' + P(lpShare, 0) + ')', mul(tArr, lpShare)) + cr('&nbsp;&nbsp;Distributed to GP (' + P(1 - lpShare, 0) + ')', mul(tArr, 1 - lpShare)) + (sep ? cr('Total distributions (tier ' + (k + 1) + ')', tArr, 'sub') + (remArr ? cr('Cash flow remaining', remArr) : '') : ''); }
   var avail = A.dist.map(function(v, j){ return v - A.con[j]; });
   var rem1 = add(avail, mul(A.t1, -1)), remC = add(rem1, mul(A.cu, -1)), rem2 = add(remC, mul(A.t2, -1)), rem3 = add(rem2, mul(A.t3, -1)), rem4 = add(rem3, mul(A.t4, -1));
@@ -202,11 +208,11 @@ function waterfallPages(D, n, N, one, sep){
       + tierRows('Tier 2 · to ' + hl[1], A.t2, t2LP, rem2) + tierRows('Tier 3 · to ' + hl[2], A.t3, t3LP, rem3) + tierRows('Tier 4 · above ' + hl[2], A.t4, t4LP, rem4)
       + row1('LP cash flow', add(A.lpDist, mul(A.lpCon, -1)), 'sub') + row1('GP cash flow', add(A.gpDist, mul(A.gpCon, -1)), 'sub') + row1('GP promote (above pro rata)', A.prom) + '</tbody></table>';
     return [page('<h2>Distribution waterfall summary</h2><div class="g3 wfh"><div class="bx">' + struct + '</div><div class="bx">' + promo + '</div><div class="bx">' + res + '</div></div><h2 style="margin-top:14px">Tier by tier</h2>' + tierTbl + '<h2 style="margin-top:14px">Partner cash flow by year</h2>' + cashT
-      + '<div class="note" style="margin-top:8px">' + (big ? 'Figures in thousands of dollars. ' : '') + (irrBasis ? 'Hurdle accounts accrue monthly at each hurdle rate on ' + (lpMode ? 'the LP\'s own contributions and are reduced only by what the LP receives' : 'total equity and are reduced by total distributions') + '. ' : 'Hurdles are equity multiples on the LP\'s contributions. ') + 'Close is the equity contributed at closing. Every figure is the engine\'s monthly waterfall rolled up by year; the tier-by-tier balances are in the investor summary.</div>', n, N, D)]; }
+      + '<div class="note" style="margin-top:8px">' + (big ? 'Figures in thousands of dollars. ' : '') + (irrBasis ? 'Hurdle accounts accrue monthly at each hurdle rate (actual days, the basis the IRR is tested on) on ' + (lpMode ? 'the LP\'s own contributions and are reduced only by what the LP receives; distributions applied are the LP\'s receipts, no more than the balance in the period an account clears' : 'total equity and are reduced by total distributions') + '. ' : 'Hurdles are equity multiples on the LP\'s contributions. ') + 'Close is the equity contributed at closing. Every figure is the engine\'s monthly waterfall rolled up by year; the tier-by-tier balances are in the investor summary.</div>', n, N, D)]; }
   var ranges = yrChunks(H);
   return lead.concat(ranges.map(function(rg, ri){ IDX = (ri === 0 ? [0] : []); for(var y = rg[0]; y <= rg[1]; y++) IDX.push(y);
     return page('<h2>Distribution waterfall' + (ranges.length > 1 ? ' · years ' + rg[0] + '–' + rg[1] + (ri ? ' (continued)' : '') : '') + '</h2>' + (ri === 0 && !sep ? '<div class="g3 wfh"><div class="bx">' + struct + '</div><div class="bx">' + promo + '</div><div class="bx">' + res + '</div></div>' : '') + tblFor()
-    + '<div class="note" style="margin-top:6px">' + (big ? 'Figures in thousands of dollars. ' : '') + (irrBasis ? 'Hurdle accounts accrue monthly at each hurdle rate on ' + (lpMode ? 'the LP\'s own contributions and are reduced only by what the LP receives, so a tier opens once the LP has reached that return' : 'total equity and are reduced by total distributions (deal-level hurdles)') + '. ' : 'Hurdles are equity multiples on the LP\'s contributions. ') + 'Close is the equity contributed at closing. Every figure is the engine\'s monthly waterfall rolled up by year.</div>', n + ri, N, D); }));
+    + '<div class="note" style="margin-top:6px">' + (big ? 'Figures in thousands of dollars. ' : '') + (irrBasis ? 'Hurdle accounts accrue monthly at each hurdle rate (actual days, the basis the IRR is tested on) on ' + (lpMode ? 'the LP\'s own contributions and are reduced only by what the LP receives (no more than the balance in the period an account clears), so a tier opens once the LP has reached that return' : 'total equity and are reduced by total distributions (deal-level hurdles)') + '. ' : 'Hurdles are equity multiples on the LP\'s contributions. ') + 'Close is the equity contributed at closing. Every figure is the engine\'s monthly waterfall rolled up by year.</div>', n + ri, N, D); }));
 }
 
 /* CONSTRUCTION FUNDING page (development): the funding engine's monthly draw schedule rolled up by quarter, from closing to
