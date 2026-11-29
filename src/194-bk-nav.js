@@ -32,7 +32,7 @@ window.BK_NAV = [
   { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
   { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio Analysis', 'Portfolio', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
   { id:'model', label:'Model & Data', q:'Can we trust the model? Admin', color:'#A93B2C', groups:[
-      { label:'Checks', sheets:['Model Checks', 'QA', 'Version History', 'Source Lineage', 'Storage Lifecycle'] },
+      { label:'Checks', sheets:['Model Checks', 'Assumptions Inventory', 'QA', 'Version History', 'Source Lineage', 'Storage Lifecycle'] },
       { label:'Data', sheets:['Portfolio Import', 'Data Export', 'Cloud Sync'] },
       { label:'Monthly detail', sheets:['Deal Vectors (M)', 'Ledger (M)', 'Lease Cohort CF'] } ] }
 ];

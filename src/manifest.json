@@ -1160,6 +1160,11 @@
 "close": "</script>"
 },
 {
+"file": "237-bk-assumptions-inventory.js",
+"open": "\n<script id=\"bk-assumptions-inventory\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"
