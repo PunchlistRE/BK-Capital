@@ -9,7 +9,7 @@ var NUM = /^[\s(−\-+]*[$€£]?\s*[\d][\d,]*(\.\d+)?\s*(%|x|bps|mo|yrs?|k|m|mm
 function isDoc(sheet){ return /Report$/.test(String(sheet || '')) || /^(Lease Schedule|IC Memo)$/.test(String(sheet || '')); }
 function polish(){ var v = document.getElementById('viewport'); if(!v) return; var sheet = typeof currentSheet !== 'undefined' ? currentSheet : ''; if(isDoc(sheet)) return;
   [].forEach.call(v.querySelectorAll('table'), function(t){ if(t.classList.contains('fin') || t.closest('.page, .rp-doc, .bk-ox, .gd, #bk-kpibar')) return; t.classList.add('bk-pt');
-    [].forEach.call(t.rows, function(tr){ [].forEach.call(tr.cells, function(c, i){ if(i === 0 || c.tagName !== 'TD' || c.querySelector('input,select,button,textarea')) return; var tx = c.textContent.trim(); if(tx && NUM.test(tx)) c.classList.add('bk-pt-n'); }); }); }); }
+    [].forEach.call(t.rows, function(tr){ [].forEach.call(tr.cells, function(c, i){ if(i === 0 || c.tagName !== 'TD' || c.classList.contains('bk-col-chip') || c.querySelector('input,select,button,textarea')) return;   /* a chip column stays centred */ var tx = c.textContent.trim(); if(tx && NUM.test(tx)) c.classList.add('bk-pt-n'); }); }); }); }
 /* every page says what it is under its title, as most already do: the ones that did not get one line here (the editor's sections and the report documents) */
 var DESC = {
   'Property':'Who and what the deal is: description, location, area measures, the analysis it runs and templates.',

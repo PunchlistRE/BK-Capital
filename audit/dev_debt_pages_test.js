@@ -9,7 +9,8 @@ const A = require(path.join(__dirname, 'deal.js')), V = require(path.join(__dirn
   let checks = 0, fails = 0; const check = (n, ok, d) => { checks++; if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + n + (d !== undefined ? '  [' + String(d).slice(0, 420) + ']' : '')); };
   const open = async (deal, over, w) => { const p = await (await b.newContext({ viewport: { width: w || 1440, height: 1000 } })).newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.route(/supabase\.co|vercel\.app|fonts\.g|cdn\.jsdelivr/, r => r.abort()); await p.goto('file://' + path.resolve(process.argv[2])); await p.waitForTimeout(700);
-    await p.evaluate(([d, o]) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(d); const s = bkLoad(); Object.assign(s, d, o || {}); bkSave(s); }, [deal, over]); return p; };
+    /* owner decision (November 2026, option B): a blank minimum debt yield is no covenant, so these scenarios enter their 8% covenant deliberately (the page used to save it) and the PASS / FAIL logic is tested as before */
+    await p.evaluate(([d, o]) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(d); const s = bkLoad(); Object.assign(s, { minDebtYield: 0.08 }, d, o || {}); bkSave(s); }, [deal, over]); return p; };
   const T = (o) => Object.assign({ tenant: 'Clinic', suite: 'G2', sf: 5000, status: 'Occupied', start: '2028-06-01', end: '2038-05-31', rent: 36, bump: 0.03, mkt: 40, recType: 'NNN', recFixed: 0 }, o);
   const OR = [{ name: 'Operating reserve', amount: 200000, at: 'close', use: 'operating' }], IR = [{ name: 'Interest reserve', amount: 1000000, at: 'close', use: 'interest' }];
   const DECKS = { 'base development': [V, {}], 'no takeout (refinance off, construction loan held to the sale)': [V, { refiAtStab: 0 }], 'a sale before the takeout (3-year hold)': [V, { holdYears: 3 }], 'a seven-year hold': [V, { holdYears: 7 }], '30% vacancy and an operating reserve': [V, { vacancy: 0.3, initReserves: OR }],
@@ -104,5 +105,8 @@ const A = require(path.join(__dirname, 'deal.js')), V = require(path.join(__dirn
   p = await open(V, {}, 390); const ph = await p.evaluate(async () => { const o = []; for (const sh of ['Covenant Monitor', 'Debt Schedule', 'Deal Vectors (M)', 'Ledger (M)']) { showSheet(sh); await new Promise(r => setTimeout(r, 450)); o.push(document.documentElement.scrollWidth - document.documentElement.clientWidth); } return o; });
   check('phone: none of the four pages scrolls the page sideways', ph.every(x => x <= 1), JSON.stringify(ph)); const errs = p.errs.concat(berrs); await p.close();
   check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
+  { const q = await open(V, { minDebtYield: undefined }); await q.evaluate(() => { const s = bkLoad(); delete s.minDebtYield; bkSave(s); });
+    const nt = await q.evaluate(async () => { showSheet('Covenant Monitor'); await new Promise(r => setTimeout(r, 700)); const rows = [...document.querySelectorAll('#viewport tr')].map(tr => [...tr.children].map(c => c.textContent.trim())); const dy = rows.find(r => /^Debt Yield Test/.test(r[0])) || []; return { saved: bkLoad().minDebtYield, test: dy.slice(1) }; });
+    check('with no debt-yield covenant entered (blank) the development Covenant Monitor saves none and tests none: each tested year reads "Not tested", never PASS or FAIL', nt.saved === undefined && nt.test.length > 0 && nt.test.every(x => /Not tested|N\/A/i.test(x)) && nt.test.some(x => /Not tested/i.test(x)), JSON.stringify(nt)); }
   console.log(checks + ' checks, ' + fails + ' failures'); await b.close(); process.exit(fails ? 1 : 0);
 })();

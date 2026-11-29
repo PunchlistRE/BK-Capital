@@ -3720,24 +3720,30 @@ function bkRefreshRailStatus(){ bkBuildRail(); }
 // (acqDSCR -- already used to size the loan at close) and a minimum Debt Yield covenant
 // (new field, minDebtYield, defaulted to 8% -- typical of a lender's ongoing covenant,
 // distinct from the LTV/LTC/DSCR constraints used only at origination).
-function bkEnsureV17(){
-  const s = bkLoad(); let dirty=false;
-  if(s.minDebtYield===undefined){ s.minDebtYield=0.08; dirty=true; }
-  if(dirty) bkSave(s);
-  return s;
-}
+/* OWNER DECISION (November 2026, option B): a blank minimum debt yield means NO debt-yield covenant, everywhere. The page used to save 8% into the deal the first time it opened, after which the
+   covenant tests elsewhere (src/082, src/086) applied it; nothing is saved now. A covenant is entered deliberately. A deal that already carries the 8% this page saved keeps it applied (no figure changes
+   behind the user's back), labelled the model's old default until the user confirms it or clears it. */
+function bkEnsureV17(){ return bkLoad(); }
+window.bkCovDY = function(s){ s = s || bkLoad(); var v = s.minDebtYield, has = v !== undefined && v !== null && v !== '' && Number(v) > 0, conf = !!(s._defaultsConfirmed && s._defaultsConfirmed.minDebtYield);
+  return { has:has, v:has ? Number(v) : 0, savedDefault:has && Math.abs(Number(v) - 0.08) < 1e-12 && !conf }; };
+window.bkCovDYConfirm = function(){ var s = bkLoad(); s._defaultsConfirmed = Object.assign({}, s._defaultsConfirmed || {}, { minDebtYield:true }); bkSave(s); if(typeof showSheet === 'function') showSheet(currentSheet); };
+window.bkCovDYClear = function(){ var s = bkLoad(); delete s.minDebtYield; if(s._defaultsConfirmed) delete s._defaultsConfirmed.minDebtYield; bkSave(s); if(typeof showSheet === 'function') showSheet(currentSheet); };
+window.bkCovDYNote = function(s){ var c = window.bkCovDY(s); if(!c.savedDefault) return ''; return '<div class="note-flag bk-covdy-note"><span>&#9888;</span><div><b>8.00% is the model\'s old default, not a covenant you entered.</b> An earlier version of the model saved it into this deal when this page was first opened. It is still applied to the covenant tests until you confirm it or clear it; with none, there is no debt-yield covenant. <button type="button" class="bk-btn" onclick="bkCovDYConfirm()">Confirm 8.00%</button> <button type="button" class="bk-btn" onclick="bkCovDYClear()">Clear: no covenant</button></div></div>'; };
+(function regCovDY(){ if(typeof window.bkAddConflictRule !== 'function'){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', regCovDY); return; }   /* the Model Checks registry (src/129) loads after this part */
+  window.bkAddConflictRule('debt.covenant-dy-default', 'WARN', 'Debt', 'Covenant Monitor', function(s){ if(s.debtEnabled === false || !window.bkCovDY(s).savedDefault) return null;
+  return { msg:'Minimum debt yield covenant of 8.00% is the model\'s old default, not a covenant you entered.', why:'An earlier version of the model saved it into this deal when Covenant Monitor was first opened. The covenant tests apply it until you confirm it or clear it. A blank minimum debt yield means no debt-yield covenant; enter one only if the loan has one.', fields:['minDebtYield'] }; }); })();
 RENDERERS['Covenant Monitor'] = function(){
   const s = bkEnsureV17(), u = bkAnnualCF(), d = bkDebt();
   /* a development deal is tested against the permanent loan from its takeout (N/A before it), not the acquisition loan sized off the land price */
   const dv = (typeof bkDevDebtView==='function') ? bkDevDebtView() : null; if(dv) return bkDevCovenantSheet(s, dv);
   const money = n => n<0?'($'+bkFmt(-n)+')':'$'+bkFmt(n);
-  const minDSCR = Number(s.acqDSCR)||0, minDY = Number(s.minDebtYield)||0;
+  const minDSCR = Number(s.acqDSCR)||0, cov = bkCovDY(s), minDY = cov.v;
   const rows = u.arr.map((a,i)=>{
     const ds = d.annual[i] || {payment:0, ending:d.debtAtSale};
     const ln = bkLenderNoi(a, s);   /* the NOI the lender tests use (the deal's basis), as the loan sizing */
     const dscr = ds.payment ? ln/ds.payment : Infinity;
     const dy = ds.ending ? ln/ds.ending : Infinity;
-    const dscrPass = dscr>=minDSCR-0.0001, dyPass = dy>=minDY-0.0001;
+    const dscrPass = dscr>=minDSCR-0.0001, dyPass = !cov.has || dy>=minDY-0.0001;   /* no covenant entered: nothing to test */
     return {y:a.y, noi:ln, ds:ds.payment, ending:ds.ending, dscr, dy, dscrPass, dyPass};
   });
   const heads = rows.map(r=>`<th>Year ${r.y}</th>`).join('');
@@ -3749,9 +3755,9 @@ RENDERERS['Covenant Monitor'] = function(){
     <tr><td class="rowlabel">Ending Loan Balance</td>${rows.map(r=>`<td>${money(r.ending)}</td>`).join('')}</tr>
     <tr class="grandtotal"><td class="rowlabel">Lender DSCR (min ${minDSCR.toFixed(2)}x)</td>${rows.map(r=>`<td>${isFinite(r.dscr)?r.dscr.toFixed(2)+'x':'-'}</td>`).join('')}</tr>
     <tr>${(()=>`<td class="rowlabel">Lender DSCR Test</td>`)()}${rows.map(r=>cell(r,r.dscrPass)).join('')}</tr>
-    <tr class="grandtotal"><td class="rowlabel">Debt Yield (min ${bkPct(minDY)})</td>${rows.map(r=>`<td>${isFinite(r.dy)?bkPct(r.dy):'-'}</td>`).join('')}</tr>
-    <tr><td class="rowlabel">Debt Yield Test</td>${rows.map(r=>cell(r,r.dyPass)).join('')}</tr>
-    </tbody></table></div>
+    <tr class="grandtotal"><td class="rowlabel">Debt Yield (${cov.has?'min '+bkPct(minDY):'no covenant entered'})</td>${rows.map(r=>`<td>${isFinite(r.dy)?bkPct(r.dy):'-'}</td>`).join('')}</tr>
+    <tr><td class="rowlabel">Debt Yield Test</td>${rows.map(r=>cov.has?cell(r,r.dyPass):'<td><span class="status-chip na">Not tested</span></td>').join('')}</tr>
+    </tbody></table></div>${bkCovDYNote(s)}
     <div class="tbl-wrap" style="margin-top:16px;"><table class="fin"><caption>Covenant Inputs</caption><thead><tr><th class="rowlabel-h">Field</th><th>Value</th><th style="text-align:left">Units</th><th>Status</th></tr></thead><tbody>
     ${bkInput('Minimum Debt Yield Covenant','minDebtYield','%','pct')}
     </tbody></table></div>
@@ -3760,7 +3766,7 @@ RENDERERS['Covenant Monitor'] = function(){
   const sidebar = sidebarShell(`<div class="card"><div class="card-head">Covenant Status</div><div class="metric-list">
     <div class="metric-row"><span class="k">Overall</span><span class="v"><span class="status-chip ${allPass?'pass':'fail'}">${allPass?'All Years Pass':'Breach Detected'}</span></span></div>
     <div class="metric-row"><span class="k">Lender min DSCR</span><span class="v">${minDSCR.toFixed(2)}x</span></div>
-    <div class="metric-row"><span class="k">Min Debt Yield</span><span class="v">${bkPct(minDY)}</span></div>
+    <div class="metric-row"><span class="k">Min Debt Yield</span><span class="v">${cov.has?bkPct(minDY):'None entered'}</span></div>
   </div></div>${modelInfoCard(`<div class="metric-row"><span class="k">Tab Group</span><span class="v">Debt</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>`)}${colorKeyCard()}`);
   return {title:'Covenant Monitor', crumbs:'Debt', desc:'Annual lender DSCR and Debt Yield covenant tests against the acquisition loan.', meta:{Property:s.name,Loan:money(d.loan),Rate:bkPct(s.acqRate),Amort:s.acqAmort+' yrs',Currency:'USD'}, main, sidebar};
 };
@@ -19998,7 +20004,7 @@ function kpiBar(sheet){
       + cell('Net Profit', money(h.profit)) + cell('Case', esc(String(h.s.scenarioCase || 'Base')).toUpperCase()) : ''; }
   /* expected inputs still blank: the figures show, and the bar says they may be overstated (a blank line is counted as zero, never silently assumed) */
   if(html && r && r.canCalculate && r.expectedMissing && r.expectedMissing.length){ var en = r.expectedMissing.slice(0, 3).map(function(x){ return String(x.label).replace(/,.*$/, '').toLowerCase(); }).join(', ') + (r.expectedMissing.length > 3 ? ' and ' + (r.expectedMissing.length - 3) + ' more' : '');
-    html += cell('Underwriting', 'INCOMPLETE', esc(en) + ' not entered: results may be overstated'); }
+    html += cell('<span class="kb-st-l">Underwriting</span><span class="kb-st-s">Status</span>', '<span class="kb-status" title="Underwriting incomplete: ' + esc(en) + ' not entered; results may be overstated"><span class="kb-st-l">INCOMPLETE</span><span class="kb-st-s" aria-hidden="true">&#9888;</span></span>', esc(en) + ' not entered: results may be overstated').replace('<div class="kb-c', '<div class="kb-c kb-status-c'); }   /* a status, not a figure: a narrower cell, its word scaled to the cell, a warning sign when the cell is too narrow for the word (the full wording in its tooltip and the line under it) */
   el.innerHTML = html; el.hidden = !html; document.body.classList.toggle('bk-has-kpibar', !!html);
   /* the inputs-tie chip sits to the right of the last top tab */
   try { var hx = document.getElementById('bk-tie-hdr'), tc = html ? tieChip() : '', tn = document.querySelector('.tabnav-primary'); if(!tc || !tn){ if(hx) hx.remove(); } else { if(hx && hx.parentNode !== tn){ hx.remove(); hx = null; } if(!hx){ hx = document.createElement('span'); hx.id = 'bk-tie-hdr'; tn.appendChild(hx); } if(hx.innerHTML !== tc) hx.innerHTML = tc; } } catch(e){}
@@ -23430,7 +23436,7 @@ if(typeof window.bkDealReadiness === 'function' && !window.bkDealReadiness.__reg
 var EXPECTED_ORDER = ['taxes', 'vacancy', 'insurance', 'rm', 'mgmtPct', 'acqLTV', 'conLTC', 'closingCostsPct', 'taxRate', 'capGainsRate', 'depRecaptureRate', 'landValuePct'];
 var AFTER_TAX = { taxRate:1, capGainsRate:1, depRecaptureRate:1, landValuePct:1 };   /* these affect the after-tax figures only, never NOI or the pre-tax returns */
 var EXPECTED_EFFECT = { taxes:'counted as $0, so NOI and returns are overstated', insurance:'counted as $0, so NOI and returns are overstated', rm:'counted as $0, so NOI and returns are overstated', mgmtPct:'counted as 0%, so NOI and returns are overstated',
-  vacancy:'counted as 0% (a full building), so income and returns are overstated', acqLTV:'no loan-to-value limit entered, so the loan size and the returns rest on the model\'s fallback', conLTC:'no loan-to-cost limit entered, so the construction loan and the returns rest on the model\'s fallback',
+  vacancy:'counted as 0% (a full building), so income and returns are overstated', acqLTV:'not confirmed: the model\'s default (65%) is used until you confirm it or enter the loan\'s own limit, so the loan size and the returns rest on it', conLTC:'no loan-to-cost limit entered, so the construction loan and the returns rest on the model\'s fallback',
   closingCostsPct:'counted as 0%, so the cash needed at closing is understated',
   taxRate:'the model\'s default (37%) is used and has not been confirmed, so the after-tax figures are provisional', depRecaptureRate:'the model\'s default (25%) is used and has not been confirmed, so the tax at the sale is provisional', capGainsRate:'the model\'s default (20%) is used and has not been confirmed, so the tax at the sale is provisional',
   landValuePct:'the model\'s default (20% of the basis as land) is used and has not been confirmed: land is generally not depreciable, so the allocation sets the depreciable basis and the after-tax returns are provisional' };
@@ -23612,7 +23618,7 @@ var st = document.createElement('style'); st.id = 'pl-nav2-css'; st.textContent 
 document.querySelectorAll('.pl-kbd').forEach(function(k){ k.textContent = mac ? '⌘K' : 'Ctrl K'; });
 
 /* ---- what the palette can open */
-function sheets(){ var out = []; GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(s){ if(typeof RENDERERS !== 'undefined' && !RENDERERS[s]) return; out.push({ kind:'sheet', label:s, group:g.label, color:g.color, run:function(){ showSheet(s); } }); }); }); return out; }
+function sheets(){ var out = []; GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(s){ if(typeof RENDERERS !== 'undefined' && !RENDERERS[s]) return; out.push({ kind:'sheet', label:s, group:g.label, color:g.color, alias:typeof window.bkOutputWords === 'function' ? window.bkOutputWords(s) : '', run:function(){ showSheet(s); } });   /* an output's words from the output directory (src/232): "dscr" finds Debt */ }); }); return out; }
 function actions(){
   var A = [{ kind:'act', label:'Start a new deal', group:'Action', run:function(){ showSheet('Home'); setTimeout(function(){ if(window.bkNewDealDialog) bkNewDealDialog(); }, 50); } },
     { kind:'act', label:'Clear inputs on this deal', group:'Action', run:function(){ showSheet('Home'); setTimeout(function(){ if(window.bkClearInputsDialog) bkClearInputsDialog(); }, 50); } },
@@ -23628,11 +23634,11 @@ function actions(){
   return A;
 }
 function setCase(c){ try { var s = bkLoad(); if(s && String(s.scenarioCase || 'Base') !== c){ s.scenarioCase = c; bkSave(s); } showSheet(currentSheet); } catch(e){} }
-function score(it, q){ var l = it.label.toLowerCase(), g = (it.group || '').toLowerCase(); if(!q) return 1; var toks = q.toLowerCase().split(/\s+/).filter(Boolean), sc = 0;
-  for(var i = 0; i < toks.length; i++){ var t = toks[i]; if(l.indexOf(t) === 0) sc += 6; else if(l.indexOf(' ' + t) >= 0) sc += 4; else if(l.indexOf(t) >= 0) sc += 3; else if(g.indexOf(t) >= 0) sc += 1; else return 0; } return sc; }
+function score(it, q){ var l = it.label.toLowerCase(), g = (it.group || '').toLowerCase(), al = ' ' + String(it.alias || '').toLowerCase(); if(!q) return 1; var toks = q.toLowerCase().split(/\s+/).filter(Boolean), sc = 0;
+  for(var i = 0; i < toks.length; i++){ var t = toks[i]; if(l.indexOf(t) === 0) sc += 6; else if(l.indexOf(' ' + t) >= 0) sc += 4; else if(l.indexOf(t) >= 0) sc += 3; else if(al.indexOf(' ' + t) >= 0) sc += 4; else if(g.indexOf(t) >= 0) sc += 1; else return 0; } if(it.kind === 'input' && toks.length > 1 && (l + al).indexOf(q.toLowerCase().trim()) >= 0) sc += 8; return sc; }   /* an input's aliases (src/230) count as its words, and a whole phrase it matches scores higher; sheets and actions score as before */
 var P = { items:[], sel:0 };
-function el(){ var e = document.getElementById('pl-palette'); if(e) return e; e = document.createElement('div'); e.id = 'pl-palette'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Search sheets and actions');
-  e.innerHTML = '<div class="box"><input type="text" id="pl-pq" placeholder="Search sheets and actions…" autocomplete="off" spellcheck="false"><div class="list" id="pl-pl" role="listbox"></div><div class="hint"><span>↑↓ move</span><span>Enter open</span><span>Esc close</span></div></div>';
+function el(){ var e = document.getElementById('pl-palette'); if(e) return e; e = document.createElement('div'); e.id = 'pl-palette'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Search sheets, inputs and actions');
+  e.innerHTML = '<div class="box"><input type="text" id="pl-pq" placeholder="Search sheets, inputs and actions…" autocomplete="off" spellcheck="false"><div class="list" id="pl-pl" role="listbox"></div><div class="hint"><span>↑↓ move</span><span>Enter open</span><span>Esc close</span></div></div>';
   document.body.appendChild(e); e.addEventListener('mousedown', function(ev){ if(ev.target === e) close(); });
   e.querySelector('#pl-pq').addEventListener('input', function(){ P.sel = 0; draw(); });
   e.querySelector('#pl-pl').addEventListener('click', function(ev){ var it = ev.target.closest('.it'); if(it) choose(+it.dataset.i); });
@@ -23643,7 +23649,9 @@ function draw(){
   var q = (document.getElementById('pl-pq').value || '').trim(), all = sheets().concat(actions()), rec = store(RKEY) || [], items;
   if(!q){ var byName = {}; all.forEach(function(x){ if(x.kind === 'sheet') byName[x.label] = x; }); var r = rec.map(function(n){ return byName[n]; }).filter(Boolean).slice(0, 6); r.forEach(function(x){ x.sec = 'Recent'; });
     var acts = actions().slice(0, 4); acts.forEach(function(x){ x.sec = 'Actions'; }); items = r.concat(acts); if(!r.length){ items = sheets().slice(0, 8).map(function(x){ x.sec = 'Sheets'; return x; }).concat(acts); } }
-  else { items = all.map(function(x){ return { x:x, s:score(x, q) }; }).filter(function(z){ return z.s > 0; }).sort(function(a, b){ return b.s - a.s; }).slice(0, 40).map(function(z){ var it = z.x; it.sec = it.kind === 'sheet' ? 'Sheets' : (it.kind === 'term' ? 'Glossary' : 'Actions'); return it; }); }
+  else { all = all.concat(typeof window.bkFieldSearchItems === 'function' ? window.bkFieldSearchItems() : []);   /* the deal's own inputs (src/230), only once something is typed */
+    items = all.map(function(x){ return { x:x, s:score(x, q) }; }).filter(function(z){ return z.s > 0; }).sort(function(a, b){ return b.s - a.s; }).slice(0, 40).map(function(z){ var it = z.x; it.sec = it.kind === 'sheet' ? 'Sheets' : it.kind === 'input' ? 'Inputs' : (it.kind === 'term' ? 'Glossary' : 'Actions'); return it; });
+    var secs = []; items.forEach(function(it){ if(secs.indexOf(it.sec) < 0) secs.push(it.sec); }); items = [].concat.apply([], secs.map(function(sc){ return items.filter(function(it){ return it.sec === sc; }); })); }   /* one heading per kind, in the order of the best match */
   P.items = items; var html = '', last = null;
   items.forEach(function(it, i){ if(it.sec !== last){ html += '<div class="sec">' + it.sec + '</div>'; last = it.sec; }
     html += '<div class="it" role="option" data-i="' + i + '">' + (it.color ? '<span class="sw" style="background:' + it.color + '"></span>' : '') + '<span>' + esc(it.label) + '</span><span class="g">' + esc(it.group || '') + '</span></div>'; });
@@ -27574,10 +27582,17 @@ function stepScreen(secs, sec, s, g){
   body += fromNote + advBox + '<div id="gd-imp"></div>' + (inner || strip ? '<div class="gd-card">' + inner + '<div id="gd-resw">' + strip + '</div></div>' : '') + (sec.id === 'debt' && !/develop/i.test(String(s.dealType || '')) ? '<div id="gd-dbt"></div>' : '');
   body += (sec.id === 'sources' ? '<div id="gd-su">' + suInner(s) + '</div>' : '') + '<div id="gd-chg"></div>';
   body += '<div class="gd-act"><button type="button" class="gd-btn" id="gd-confirm" onclick="bkGuideConfirm()">Confirm this step and continue</button><button type="button" class="gd-btn ghost" id="gd-next" onclick="bkGuideNext()">Continue without confirming</button><button type="button" class="gd-btn ghost" onclick="bkGuideSkip()">Skip for now</button>' + (i > 0 ? '<button type="button" class="gd-btn link" onclick="bkGuideBack()">Back</button>' : '') + '<button type="button" class="gd-btn link" style="margin-left:auto" onclick="bkGuideDetail(\'' + sec.sheet + '\')">Add more detail on the full sheet</button></div><div style="margin-top:6px"><button type="button" class="gd-btn link" onclick="bkGuideNew()">Start a different deal</button></div>';
+  body += resultLink(sec);
   body += '<p class="sub" id="gd-still" style="margin-top:10px">' + stillHtml(miss, expectedBlank(sec, s)) + '</p></div>';
   return body;
 }
 /* the review's findings for this step: the same engine as the review (src/223), limited to the step's own inputs; each has its class (warning, recommendation, observation) and, where there is one, a proposal that goes through the confirm step */
+/* WHERE THE STEP'S ANSWER SHOWS: the output in the output directory (src/232) that this step's inputs feed, opened where it lives (the guide steps aside with the way back). Only outputs this deal produces. */
+var STEP_OUT = { property:'Property CF', price:'Sources & Uses', land:'Development', income:'Property CF', expenses:'Property CF', debt:'Debt', partners:'Equity Waterfall', exit:'Returns', tax:'After-Tax' };
+function resultLink(sec){ var sh = STEP_OUT[sec.id]; if(!sh || typeof window.bkOutputsIndex !== 'function') return ''; var it = null;
+  safe(function(){ window.bkOutputsIndex().forEach(function(g){ g.items.forEach(function(x){ if(x.sheet === sh) it = x; }); }); }, 0); if(!it) return '';
+  return '<div class="gd-out" id="gd-out" style="margin-top:10px;font-size:13px">Where this shows: <button type="button" class="gd-btn link" style="padding:0" onclick="bkGuideResult(\'' + esc(sh).replace(/'/g, "\\'") + '\')">' + esc(it.label) + '</button> (' + esc(it.purpose.toLowerCase()) + '): ' + esc(it.answers) + ' <button type="button" class="gd-btn link" style="padding:0" onclick="bkGuideResult(\'Outputs Index\')">All outputs</button></div>'; }
+window.bkGuideStepOutput = function(id){ return STEP_OUT[id] || null; };
 function stepFindings(s, sec){ var keys = sec.fields.map(function(fl){ return fl.k; }), q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, null); if(!q) return [];
   return q.findings.filter(function(f){ if(f.kind === 'consequential') return false; return (f.field && keys.indexOf(f.field) > -1) || (f.fieldsOf && f.fieldsOf.some(function(k){ return keys.indexOf(k) > -1; })) || (f.advSec === sec.id && !f.field); }).slice(0, 5); }
 function findingsBox(list){ return list.length && typeof window.bkFindingsHtml === 'function' ? '<div class="gd-adv"><b>From the review of this deal, for this step</b>' + window.bkFindingsHtml(list, { noOpen:true }) + '</div>' : ''; }
@@ -27656,6 +27671,7 @@ function reviewScreen(secs, s, g){
       : pk('Investor PDF', 'The investor summary: dashboard, sources and uses, annual cash flow, waterfall, returns by exit year, risk, credit and market.', 'Build investor PDF', 'bkReportOpen()', !nOpen))
     + pk('Full property report', 'Every page of the model in navigation order: cover, contents, summaries and the detail behind them.', 'Compile full report', "bkPackOpen('full')", false)
     + (hasWf ? pk('Waterfall summary', 'One page: who contributes, what each tier pays, and what the LP and the GP receive by year.', 'Waterfall summary', 'bkWaterfallSummaryOpen()', false) : '')
+    + (typeof window.bkOutputsIndex === 'function' ? pk('Every output, by what it answers', 'The output directory: operating performance, valuation, financing, returns, tax and investor reporting, each opening where it lives.', 'Open the output directory', "bkGuideResult('Outputs Index')", false) : '')
     + (rets ? pk('Send to the committee', 'Add a note and submit the deal for IC approval; comments and the approval history are kept with the deal.', 'Open Deal Review', "bkGuideDetail('Deal Review')", false) : '') + '</div>';
   h += '<div class="gd-act">' + (rets ? '<button type="button" class="gd-btn ghost" onclick="bkGuideDetail(\'Returns\')">Open Returns</button>' : '<button type="button" class="gd-btn ghost" onclick="bkGuideDetail(\'' + (own ? own.sheet : 'Home') + '\')">Open the report</button>') + '<button type="button" class="gd-btn link" onclick="bkGuideBack()">Back</button><button type="button" class="gd-btn link" style="margin-left:auto" onclick="bkGuideOff()">Turn the guide off</button></div></div>';
   return h;
@@ -27779,6 +27795,7 @@ window.bkGuideSkip = function(){ var s = bkLoad(), secs = sections(s), sec = sec
 window.bkGuideBack = function(){ var s = bkLoad(), secs = sections(s), i = st.step === 'review' ? secs.length : secs.findIndex(function(x){ return x.id === st.step; }); st.draft = {}; st.step = i > 0 ? secs[i - 1].id : secs[0].id; show(); };
 /* open an input's real box from the review: the guide steps aside (with the way back) and the box is highlighted on its own page */
 window.bkGuideField = function(k){ document.documentElement.classList.remove('bk-guide'); backPill(); if(typeof window.bkInputsGo === 'function') window.bkInputsGo(k); };
+window.bkGuideResult = function(sheet){ document.documentElement.classList.remove('bk-guide'); backPill(); if(typeof window.bkOutputGo === 'function') window.bkOutputGo(sheet); else if(typeof showSheet === 'function') showSheet(sheet); };   /* an output from the directory, with the way back to the guide */
 window.bkGuideDetail = function(sheet){ document.documentElement.classList.remove('bk-guide'); if(typeof showSheet === 'function') showSheet(sheet); };
 /* start the guide on the deal just created (from the new-analysis dialog): no second deal is made */
 window.bkGuideBegin = function(){ setPref(true); st.screen = ''; st.step = null; st.draft = {}; st.checked = {}; var s = bkLoad(); s._guide = { done:{}, skipped:{}, from:null, assumed:[], confirmed:{} }; bkSave(s); show(); paintToggle(); };
@@ -30910,7 +30927,8 @@ function generated(){
           return '<b>' + esc(m.label) + '</b>' + (v ? ' is <b>' + esc(v) + '</b> on this deal.' : '.') + (m.note ? ' ' + esc(m.note) : ''); } }); });
   }
   if(typeof GROUPS !== 'undefined'){ GROUPS.forEach(function(g){ if(g.hidden) return; g.sheets.forEach(function(sh){
-    GEN.push({ gen:true, title:sh, k:[sh], go:P(sh, null, [g.label, sh]), a:function(){ var w = typeof window.bkSectionWhat === 'function' ? window.bkSectionWhat(sh) : ''; return '<b>' + esc(sh) + '</b> is on ' + esc(g.label) + (w ? '. ' + esc(w) : '.'); } }); }); }); }
+    var ow = typeof window.bkOutputWords === 'function' ? window.bkOutputWords(sh) : '', oa = typeof window.bkOutputAnswers === 'function' ? window.bkOutputAnswers(sh) : '';   /* the output directory (src/232): what the page answers and the words people ask with */
+    GEN.push({ gen:true, title:sh, k:[sh].concat(ow ? ow.split(',').map(function(x){ return x.trim(); }).filter(Boolean) : []), go:P(sh, null, [g.label, sh]), a:function(){ var w = oa || (typeof window.bkSectionWhat === 'function' ? window.bkSectionWhat(sh) : ''); return '<b>' + esc(sh) + '</b> is on ' + esc(g.label) + (w ? '. ' + esc(w) : '.') + (oa ? ' It is listed in Reports &gt; Output directory with every other output.' : ''); } }); }); }); }
   var seen = {}, nt = function(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }; T.forEach(function(t){ seen[nt(t.title)] = 1; });
   GEN = GEN.filter(function(t){ var k = nt(t.title); if(seen[k]) return false; seen[k] = 1; return true; });   /* one topic per name: a hand-written one first, then a field, a figure, a page */
   return GEN;
@@ -33317,7 +33335,7 @@ window.bkDevDebtView = function(){
 /* Covenant Monitor on a development deal: annual DSCR and Debt Yield tests against the permanent loan from the takeout. Before it the construction facility's interest is capitalized and there is no debt
    service to test, so those years read N/A with no pass or fail. The takeout year is tested on the months the permanent loan has payments, with NOI over the same months; the debt yield annualizes that NOI. */
 window.bkDevCovenantSheet = function(s, dv){
-  var money = function(n){ return n < 0 ? '($' + bkFmt(-n) + ')' : '$' + bkFmt(n); }, minDSCR = dv.covDSCR, minDY = dv.covDY, na = '<span class="status-chip na">N/A</span>';
+  var money = function(n){ return n < 0 ? '($' + bkFmt(-n) + ')' : '$' + bkFmt(n); }, minDSCR = dv.covDSCR, cov = typeof window.bkCovDY === 'function' ? window.bkCovDY(s) : { has:dv.covDY > 0, v:dv.covDY }, minDY = cov.v, na = '<span class="status-chip na">N/A</span>';   /* a blank covenant is no covenant (src/026) */
   var meta = { Property:s.name, Loan:dv.takeout ? money(dv.permLoan) : 'None', Rate:dv.takeout ? bkPct(dv.permRate) : '-', Amort:dv.takeout ? dv.permAmort + ' yrs' : '-', Currency:'USD' };
   var sidebarOf = function(card){ return sidebarShell(card + modelInfoCard('<div class="metric-row"><span class="k">Tab Group</span><span class="v">Debt</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>') + colorKeyCard()); };
   var inputs = '<div class="tbl-wrap" style="margin-top:16px;"><table class="fin"><caption>Covenant Inputs</caption><thead><tr><th class="rowlabel-h">Field</th><th>Value</th><th style="text-align:left">Units</th><th>Status</th></tr></thead><tbody>' + bkInput('Minimum Debt Yield Covenant', 'minDebtYield', '%', 'pct') + '</tbody></table></div>';
@@ -33327,7 +33345,7 @@ window.bkDevCovenantSheet = function(s, dv){
     sidebar:sidebarOf('<div class="card"><div class="card-head">Covenant Status</div><div class="metric-list"><div class="metric-row"><span class="k">Overall</span><span class="v">' + na + '</span></div></div></div>') };
   var rows = dv.years.map(function(a){
     var dscr = a.tested ? a.noi / a.ds : NaN, dy = a.tested && a.ending > 0 ? (a.noi * 12 / a.months) / a.ending : NaN;
-    return { y:a.y, n:a.months, noi:a.noi, ds:a.ds, ending:a.ending, tested:a.tested, dscr:dscr, dy:dy, dscrPass:!a.tested || dscr >= minDSCR - 0.0001, dyPass:!a.tested || !isFinite(dy) || dy >= minDY - 0.0001 };
+    return { y:a.y, n:a.months, noi:a.noi, ds:a.ds, ending:a.ending, tested:a.tested, dscr:dscr, dy:dy, dscrPass:!a.tested || dscr >= minDSCR - 0.0001, dyPass:!a.tested || !cov.has || !isFinite(dy) || dy >= minDY - 0.0001 };
   });
   var cell = function(r, ok){ return '<td class="' + (r.tested && !ok ? 'fail-cell' : '') + '">' + (!r.tested ? na : ok ? '<span class="status-chip pass">PASS</span>' : '<span class="status-chip fail">FAIL</span>') + '</td>'; };
   var v = function(r, x){ return '<td>' + (r.tested ? x : '-') + '</td>'; };
@@ -33339,13 +33357,13 @@ window.bkDevCovenantSheet = function(s, dv){
     + '<tr><td class="rowlabel">Ending Loan Balance</td>' + rows.map(function(r){ return v(r, money(r.ending)); }).join('') + '</tr>'
     + '<tr class="grandtotal"><td class="rowlabel">Lender DSCR (min ' + minDSCR.toFixed(2) + 'x)</td>' + rows.map(function(r){ return v(r, isFinite(r.dscr) ? r.dscr.toFixed(2) + 'x' : '-'); }).join('') + '</tr>'
     + '<tr><td class="rowlabel">Lender DSCR Test</td>' + rows.map(function(r){ return cell(r, r.dscrPass); }).join('') + '</tr>'
-    + '<tr class="grandtotal"><td class="rowlabel">Debt Yield (min ' + bkPct(minDY) + ')</td>' + rows.map(function(r){ return v(r, isFinite(r.dy) ? bkPct(r.dy) : '-'); }).join('') + '</tr>'
-    + '<tr><td class="rowlabel">Debt Yield Test</td>' + rows.map(function(r){ return cell(r, r.dyPass); }).join('') + '</tr></tbody></table></div>' + inputs
+    + '<tr class="grandtotal"><td class="rowlabel">Debt Yield (' + (cov.has ? 'min ' + bkPct(minDY) : 'no covenant entered') + ')</td>' + rows.map(function(r){ return v(r, isFinite(r.dy) ? bkPct(r.dy) : '-'); }).join('') + '</tr>'
+    + '<tr><td class="rowlabel">Debt Yield Test</td>' + rows.map(function(r){ return cov.has ? cell(r, r.dyPass) : '<td>' + (r.tested ? '<span class="status-chip na">Not tested</span>' : na) + '</td>'; }).join('') + '</tr></tbody></table></div>' + (typeof window.bkCovDYNote === 'function' ? window.bkCovDYNote(s) : '') + inputs
     + '<div class="note-flag"><span>&#9432;</span><div><b>Tested against the permanent loan.</b> The permanent loan funds at the takeout (month ' + dv.takeoutMo + '). Before it the construction facility&rsquo;s interest is capitalized and there is no debt service to test, so those years read N/A, with no pass or fail. '
     + 'The takeout year is tested on the months the permanent loan has payments, with NOI over the same months; the debt yield annualizes that NOI over the ending balance. The lender minimum DSCR is the permanent loan&rsquo;s underwriting minimum. Debt service and NOI are the monthly cash-flow figures (<code>bkMonthlyReturns</code>) and the takeout schedule (<code>bkDevTakeoutV11</code>), the same ones the Debt Schedule and Returns pages use.</div></div>';
   var tested = rows.filter(function(r){ return r.tested; }), allPass = tested.every(function(r){ return r.dscrPass && r.dyPass; });
   var sidebar = sidebarOf('<div class="card"><div class="card-head">Covenant Status</div><div class="metric-list"><div class="metric-row"><span class="k">Overall</span><span class="v">' + (!tested.length ? na : '<span class="status-chip ' + (allPass ? 'pass' : 'fail') + '">' + (allPass ? 'All Tested Years Pass' : 'Breach Detected') + '</span>') + '</span></div>'
-    + '<div class="metric-row"><span class="k">Lender min DSCR</span><span class="v">' + minDSCR.toFixed(2) + 'x</span></div><div class="metric-row"><span class="k">Min Debt Yield</span><span class="v">' + bkPct(minDY) + '</span></div></div></div>');
+    + '<div class="metric-row"><span class="k">Lender min DSCR</span><span class="v">' + minDSCR.toFixed(2) + 'x</span></div><div class="metric-row"><span class="k">Min Debt Yield</span><span class="v">' + (cov.has ? bkPct(minDY) : 'None entered') + '</span></div></div></div>');
   return { title:'Covenant Monitor', crumbs:'Debt', desc:desc, meta:meta, main:main, sidebar:sidebar };
 };
 })();
@@ -33614,7 +33632,7 @@ document.addEventListener('DOMContentLoaded', function(){ var vp = document.getE
 /* no second "Start new deal" button on the Portfolio Dashboard: the ribbon's New analysis is the one way to start */
 var css = document.createElement('style'); css.id = 'bk-kpibar-motion-css';
 var tabCss = document.createElement('style'); tabCss.id = 'bk-kpitab-css'; tabCss.textContent = '#bk-kpitab{position:fixed;bottom:0;left:calc(var(--bk-kpi-left,0px) + (100vw - var(--bk-kpi-left,0px)) / 2);transform:translateX(-50%);z-index:41;height:24px;padding:0 14px;border:0;border-radius:4px 4px 0 0;background:var(--bk-navy,#0E2A4A);color:#E3ECF7;font:600 10.5px/24px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:0 -2px 8px rgba(14,42,74,.18);opacity:.92}#bk-kpitab:hover,#bk-kpitab:focus-visible{opacity:1}#bk-kpitab[hidden]{display:none}#bk-kpitab::after{content:"\\25B2";margin-left:6px;font-size:8px}@media (max-width:900px),print{#bk-kpitab{display:none !important}}'; (document.head || document.documentElement).appendChild(tabCss);
-css.textContent = '@media (min-width:761px){html body #viewport .gd-f{grid-template-columns:minmax(0,1fr) 240px}}html body #viewport .gd .gd-f.gd-f > select,html body .gd .gd-f.gd-f select{width:190px !important;max-width:none !important;min-width:0 !important;margin-left:22px;box-sizing:border-box;justify-self:start}@media (max-width:760px){html body #viewport .gd .gd-f.gd-f > select,html body .gd .gd-f.gd-f select{width:calc(100% - 44px) !important}html body #viewport .gd .gd-iw:not(.pre):not(.suf){grid-template-columns:minmax(0,1fr) !important}html body #viewport .gd .gd-iw:not(.pre):not(.suf) > input{grid-column:1 !important;width:100% !important}}html body #viewport table#rp-aud,html body #viewport table#rp-chg{table-layout:fixed;width:100% !important;min-width:0 !important}html body #viewport table#rp-aud td,html body #viewport table#rp-aud th,html body #viewport table#rp-chg td,html body #viewport table#rp-chg th{white-space:normal !important;overflow-wrap:anywhere;word-break:normal;vertical-align:top}html body #viewport table#rp-aud th:nth-child(1),html body #viewport table#rp-aud td:nth-child(1){width:24%}html body #viewport table#rp-aud th:nth-child(2),html body #viewport table#rp-aud td:nth-child(2){width:16%}html body #viewport table#rp-aud th:nth-child(3),html body #viewport table#rp-aud td:nth-child(3){width:16%}html body #viewport table#rp-aud th:nth-child(4),html body #viewport table#rp-aud td:nth-child(4){width:44%}@media (max-width:760px){html body #viewport table#rp-aud th:nth-child(1),html body #viewport table#rp-aud td:nth-child(1){width:34%}html body #viewport table#rp-aud th:nth-child(2),html body #viewport table#rp-aud td:nth-child(2){width:32%}html body #viewport table#rp-aud th:nth-child(3),html body #viewport table#rp-aud td:nth-child(3){width:17%}html body #viewport table#rp-aud th:nth-child(4),html body #viewport table#rp-aud td:nth-child(4){width:17%}html body #viewport table#rp-aud th{overflow-wrap:normal !important;word-break:keep-all;font-size:11px}html body #viewport table#rp-aud td:nth-child(2){overflow-wrap:break-word;word-break:normal}}html body #bk-kpibar{background:var(--bk-navy) !important;color:#EAF0F7 !important;-webkit-backdrop-filter:none;backdrop-filter:none}html body #bk-kpibar .kb-c{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1 1 0 !important;min-width:0;min-height:58px}html body #bk-kpibar .kb-k,html body #bk-kpibar .kb-v,html body #bk-kpibar .kb-s{text-align:center;width:100%}html body #bk-kpibar .kb-v{font-size:clamp(13px,1.45vw,21px)}html body #bk-kpibar .kb-k{font-size:clamp(9px,.78vw,10.5px);line-height:1.2}@media (max-width:1180px){html body #bk-kpibar .kb-c{padding-left:5px;padding-right:5px}}@media (max-width:1060px){body.bk-has-kpibar{padding-bottom:84px}}@media (min-width:761px){html body #viewport .pl-hero:has(>img){display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:22px;align-items:end;grid-template-rows:1fr auto auto auto;margin-bottom:18px}html body #viewport .pl-hero:has(>img)>img{grid-column:1;grid-row:1 / span 4;margin:0 !important}html body #viewport .pl-hero:has(>img)>:not(img){grid-column:2;margin-top:0;margin-bottom:6px}html body #viewport .pl-hero:has(>img)>h2{grid-row:2}html body #viewport .pl-hero:has(>img)>p{grid-row:3}html body #viewport .pl-hero:has(>img)>div{grid-row:4}}html[data-theme=dark] .gd div[style*="#12609f"]{color:#8fc0ff !important}html[data-theme=dark] #viewport span[style*="#3F6B52"]{color:#7fd1a0 !important}html[data-theme=dark] #viewport span[style*="#8C3B34"]{color:#ff9b92 !important}html[data-theme=dark] .gd-btn.link{color:#8fc0ff !important}html body #viewport .ae-sum table.ae-grid{table-layout:fixed}html body #viewport .ae-sum table.ae-grid td:nth-child(1){width:34%}html body #viewport .ae-sum table.ae-grid td:nth-child(2){width:18%}#bk-kpibar{left:var(--bk-kpi-left,0px) !important;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}#bk-kpibar.bk-away{transform:translateY(105%);opacity:.0}@media (min-width:901px){html body.bk-has-kpibar .rail{max-height:100vh !important;height:100vh !important;top:0 !important}}#bk-kpibar{overflow:hidden}#bk-kpibar .kb-c,#bk-kpibar .kb-c.kb-long{flex:1 1 0 !important;width:auto;min-width:0;box-sizing:border-box;padding-left:10px;padding-right:8px}#bk-tie-hdr{display:inline-flex;align-items:center;flex:0 0 auto;margin:0 0 0 4px;white-space:nowrap;align-self:center}#bk-tie-hdr .status-chip{font-size:9px !important;letter-spacing:0 !important;padding:3px 6px !important}#pl-user .who{display:none !important}#viewport table.fin tbody tr td{height:28px;vertical-align:middle}#viewport table.fin tbody tr.grandtotal td,#viewport table.fin tbody tr.subtotal td{height:28px}/* ONE MARGIN: the tabs, sub-tabs, titles, content and side column all start and end 22 px in from the page edges, so the data lines up with the header tabs */:root{--bk-gutter:22px}@media print{:root{--bk-gutter:0px}}/* on paper the page margin is the gutter: content starts where the page header and deal strip start */html body #viewport .pl-home{max-width:none !important;width:100%}html body #viewport .main-col{padding-left:var(--bk-gutter) !important;padding-right:var(--bk-gutter) !important}html body #viewport .side-col{padding-right:var(--bk-gutter) !important}html body #viewport .title-block,html body #viewport .bk-flow{padding-left:var(--bk-gutter) !important;padding-right:var(--bk-gutter) !important}html body .tabnav-primary{padding-left:var(--bk-gutter) !important}html body #viewport .bk-ribbon{padding-left:calc(var(--bk-gutter) + 0px) !important;padding-right:var(--bk-gutter) !important}@media (max-width:760px){html body #viewport table.fin tr:has(input.rf-in) td.v,html body #viewport table.fin tr:has(input.rf-in) td.u{display:inline-block !important;vertical-align:middle;width:auto !important;padding:4px 6px !important;border:0 !important}html body #viewport table.fin tr:has(input.rf-in) td.v input{width:150px !important;max-width:55vw !important}html body #viewport table.fin tr:has(input.rf-in) td.u{font-size:12px;color:#566a80;white-space:normal;max-width:48vw}}#bk-tie-hdr .status-chip{font-size:8.5px !important;padding:3px 4px !important}/* the Deal Underwrite group tabs (Setup, Income & costs, ...) look like the sub-tabs of the other pages: boxed, the open one raised with a top accent */html body #viewport .bk-dui.bk-tabs{background:var(--ae-bg) !important;border-bottom:1px solid var(--ae-line) !important;padding:6px 4px 0 !important;gap:1px !important}html body #viewport .pf{max-width:none !important}html body #viewport .pf-card{max-width:none}.pg-body table[style*="font-size"] td,.pg-body table[style*="font-size"] th{font-size:inherit !important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #viewport [style*="color:#1a7f37"]{color:#5fd08a !important}:root:not([data-theme="light"]) #viewport [style*="color:#b42318"]{color:#ff8a7a !important}:root:not([data-theme="light"]) #viewport .gd .gd-btn.link,:root:not([data-theme="light"]) #viewport .gd a{color:#8fc4f2 !important}}:root[data-theme="dark"] #viewport [style*="color:#1a7f37"]{color:#5fd08a !important}:root[data-theme="dark"] #viewport [style*="color:#b42318"]{color:#ff8a7a !important}:root[data-theme="dark"] #viewport .gd .gd-btn.link,:root[data-theme="dark"] #viewport .gd a{color:#8fc4f2 !important}html body #viewport .main-col{min-width:0;overflow-x:clip}.bk-ask{border:1px solid var(--ae-line,#c9d1dc) !important;border-left:1px solid var(--ae-line,#c9d1dc) !important;border-top:3px solid #3E9AE6 !important;border-radius:10px !important;padding:14px 16px 12px !important;background:var(--surface,#fff) !important;box-shadow:0 1px 3px rgba(14,42,74,.08)}.bk-ask-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.bk-ask-ic{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#163a62;color:#fff;font:700 15px/28px Inter,system-ui,sans-serif;text-align:center}.bk-ask-l{font:700 15px/1.2 Inter,system-ui,sans-serif !important;margin:0 !important}.bk-ask-sub{display:block;font:400 12px/1.3 Inter,system-ui,sans-serif;color:var(--ae-dim,#566a80);margin-top:2px}.bk-ask-r{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:8px;align-items:stretch}.bk-ask-q{background:var(--ae-cell,#fff) !important;width:auto !important}.bk-ask-q{flex:1;min-width:0;height:40px !important;border-radius:20px !important;padding:0 16px !important;font-size:14px !important;border:1px solid var(--ae-line,#b9c3ce) !important}.bk-ask-b{flex:0 0 auto;width:auto !important;height:40px !important;border-radius:20px !important;padding:0 22px !important;font-weight:700 !important;background:#163a62 !important;color:#fff !important;border:0 !important;cursor:pointer}.bk-ask-ex{align-items:center;gap:6px !important;margin-top:10px !important}.bk-ask-try{font:700 10.5px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ae-dim,#566a80);margin-right:2px}.bk-ask-ex a{text-decoration:none !important;border:1px solid var(--ae-line,#c9d1dc);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--ae-ink,#163a62) !important;background:var(--ae-head2,#f3f6fa)}.bk-ask-ex a:hover{border-color:#3E9AE6}html.bk-guide #viewport .bk-ask{max-width:744px;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box}@media (max-width:760px){html.bk-guide #viewport .bk-ask{margin-left:18px !important;margin-right:18px !important;max-width:none}}html body #viewport .ae-form span.ae-ro{justify-content:flex-end !important;text-align:right}html body #viewport table.ae-grid:not([data-bk-fit]){width:100% !important;min-width:0}html body #viewport .ae-panel,html body #viewport .ae-body{max-width:none !important}@media (prefers-reduced-motion:reduce){#bk-kpibar{transition:none}}';
+css.textContent = '@media (min-width:761px){html body #viewport .gd-f{grid-template-columns:minmax(0,1fr) 240px}}html body #viewport .gd .gd-f.gd-f > select,html body .gd .gd-f.gd-f select{width:190px !important;max-width:none !important;min-width:0 !important;margin-left:22px;box-sizing:border-box;justify-self:start}@media (max-width:760px){html body #viewport .gd .gd-f.gd-f > select,html body .gd .gd-f.gd-f select{width:calc(100% - 44px) !important}html body #viewport .gd .gd-iw:not(.pre):not(.suf){grid-template-columns:minmax(0,1fr) !important}html body #viewport .gd .gd-iw:not(.pre):not(.suf) > input{grid-column:1 !important;width:100% !important}}html body #viewport table#rp-aud,html body #viewport table#rp-chg{table-layout:fixed;width:100% !important;min-width:0 !important}html body #viewport table#rp-aud td,html body #viewport table#rp-aud th,html body #viewport table#rp-chg td,html body #viewport table#rp-chg th{white-space:normal !important;overflow-wrap:anywhere;word-break:normal;vertical-align:top}html body #viewport table#rp-aud th:nth-child(1),html body #viewport table#rp-aud td:nth-child(1){width:24%}html body #viewport table#rp-aud th:nth-child(2),html body #viewport table#rp-aud td:nth-child(2){width:16%}html body #viewport table#rp-aud th:nth-child(3),html body #viewport table#rp-aud td:nth-child(3){width:16%}html body #viewport table#rp-aud th:nth-child(4),html body #viewport table#rp-aud td:nth-child(4){width:44%}@media (max-width:760px){html body #viewport table#rp-aud th:nth-child(1),html body #viewport table#rp-aud td:nth-child(1){width:34%}html body #viewport table#rp-aud th:nth-child(2),html body #viewport table#rp-aud td:nth-child(2){width:32%}html body #viewport table#rp-aud th:nth-child(3),html body #viewport table#rp-aud td:nth-child(3){width:17%}html body #viewport table#rp-aud th:nth-child(4),html body #viewport table#rp-aud td:nth-child(4){width:17%}html body #viewport table#rp-aud th{overflow-wrap:normal !important;word-break:keep-all;font-size:11px}html body #viewport table#rp-aud td:nth-child(2){overflow-wrap:break-word;word-break:normal}}html body #bk-kpibar{background:color-mix(in srgb, var(--bk-navy) 88%, transparent) !important;color:#EAF0F7 !important;-webkit-backdrop-filter:none;backdrop-filter:none}html body #bk-kpibar .kb-c{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1 1 0 !important;min-width:0;min-height:58px}html body #bk-kpibar .kb-k,html body #bk-kpibar .kb-v,html body #bk-kpibar .kb-s{text-align:center;width:100%}html body #bk-kpibar .kb-v{font-size:clamp(13px,1.45vw,21px)}html body #bk-kpibar .kb-k{font-size:clamp(9px,.78vw,10.5px);line-height:1.2}@media (max-width:1180px){html body #bk-kpibar .kb-c{padding-left:5px;padding-right:5px}}@media (max-width:1060px){body.bk-has-kpibar{padding-bottom:84px}}@media (min-width:761px){html body #viewport .pl-hero:has(>img){display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:22px;align-items:end;grid-template-rows:1fr auto auto auto;margin-bottom:18px}html body #viewport .pl-hero:has(>img)>img{grid-column:1;grid-row:1 / span 4;margin:0 !important}html body #viewport .pl-hero:has(>img)>:not(img){grid-column:2;margin-top:0;margin-bottom:6px}html body #viewport .pl-hero:has(>img)>h2{grid-row:2}html body #viewport .pl-hero:has(>img)>p{grid-row:3}html body #viewport .pl-hero:has(>img)>div{grid-row:4}}html[data-theme=dark] .gd div[style*="#12609f"]{color:#8fc0ff !important}html[data-theme=dark] #viewport span[style*="#3F6B52"]{color:#7fd1a0 !important}html[data-theme=dark] #viewport span[style*="#8C3B34"]{color:#ff9b92 !important}html[data-theme=dark] .gd-btn.link{color:#8fc0ff !important}html body #viewport .ae-sum table.ae-grid{table-layout:fixed}html body #viewport .ae-sum table.ae-grid td:nth-child(1){width:34%}html body #viewport .ae-sum table.ae-grid td:nth-child(2){width:18%}#bk-kpibar{left:var(--bk-kpi-left,0px) !important;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}#bk-kpibar.bk-away{transform:translateY(105%);opacity:.0}@media (min-width:901px){html body.bk-has-kpibar .rail{max-height:100vh !important;height:100vh !important;top:0 !important}}#bk-kpibar{overflow:hidden}#bk-kpibar .kb-c,#bk-kpibar .kb-c.kb-long{flex:1 1 0 !important;width:auto;min-width:0;box-sizing:border-box;padding-left:10px;padding-right:8px}#bk-tie-hdr{display:inline-flex;align-items:center;flex:0 0 auto;margin:0 0 0 4px;white-space:nowrap;align-self:center}#bk-tie-hdr .status-chip{font-size:9px !important;letter-spacing:0 !important;padding:3px 6px !important}#pl-user .who{display:none !important}#viewport table.fin tbody tr td{height:28px;vertical-align:middle}#viewport table.fin tbody tr.grandtotal td,#viewport table.fin tbody tr.subtotal td{height:28px}/* ONE MARGIN: the tabs, sub-tabs, titles, content and side column all start and end 22 px in from the page edges, so the data lines up with the header tabs */:root{--bk-gutter:22px}@media print{:root{--bk-gutter:0px}}/* on paper the page margin is the gutter: content starts where the page header and deal strip start */html body #viewport .pl-home{max-width:none !important;width:100%}html body #viewport .main-col{padding-left:var(--bk-gutter) !important;padding-right:var(--bk-gutter) !important}html body #viewport .side-col{padding-right:var(--bk-gutter) !important}html body #viewport .title-block,html body #viewport .bk-flow{padding-left:var(--bk-gutter) !important;padding-right:var(--bk-gutter) !important}html body .tabnav-primary{padding-left:var(--bk-gutter) !important}html body #viewport .bk-ribbon{padding-left:calc(var(--bk-gutter) + 0px) !important;padding-right:var(--bk-gutter) !important}@media (max-width:760px){html body #viewport table.fin tr:has(input.rf-in) td.v,html body #viewport table.fin tr:has(input.rf-in) td.u{display:inline-block !important;vertical-align:middle;width:auto !important;padding:4px 6px !important;border:0 !important}html body #viewport table.fin tr:has(input.rf-in) td.v input{width:150px !important;max-width:55vw !important}html body #viewport table.fin tr:has(input.rf-in) td.u{font-size:12px;color:#566a80;white-space:normal;max-width:48vw}}#bk-tie-hdr .status-chip{font-size:8.5px !important;padding:3px 4px !important}/* the Deal Underwrite group tabs (Setup, Income & costs, ...) look like the sub-tabs of the other pages: boxed, the open one raised with a top accent */html body #viewport .bk-dui.bk-tabs{background:var(--ae-bg) !important;border-bottom:1px solid var(--ae-line) !important;padding:6px 4px 0 !important;gap:1px !important}html body #viewport .pf{max-width:none !important}html body #viewport .pf-card{max-width:none}.pg-body table[style*="font-size"] td,.pg-body table[style*="font-size"] th{font-size:inherit !important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #viewport [style*="color:#1a7f37"]{color:#5fd08a !important}:root:not([data-theme="light"]) #viewport [style*="color:#b42318"]{color:#ff8a7a !important}:root:not([data-theme="light"]) #viewport .gd .gd-btn.link,:root:not([data-theme="light"]) #viewport .gd a{color:#8fc4f2 !important}}:root[data-theme="dark"] #viewport [style*="color:#1a7f37"]{color:#5fd08a !important}:root[data-theme="dark"] #viewport [style*="color:#b42318"]{color:#ff8a7a !important}:root[data-theme="dark"] #viewport .gd .gd-btn.link,:root[data-theme="dark"] #viewport .gd a{color:#8fc4f2 !important}html body #viewport .main-col{min-width:0;overflow-x:clip}.bk-ask{border:1px solid var(--ae-line,#c9d1dc) !important;border-left:1px solid var(--ae-line,#c9d1dc) !important;border-top:3px solid #3E9AE6 !important;border-radius:10px !important;padding:14px 16px 12px !important;background:var(--surface,#fff) !important;box-shadow:0 1px 3px rgba(14,42,74,.08)}.bk-ask-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.bk-ask-ic{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#163a62;color:#fff;font:700 15px/28px Inter,system-ui,sans-serif;text-align:center}.bk-ask-l{font:700 15px/1.2 Inter,system-ui,sans-serif !important;margin:0 !important}.bk-ask-sub{display:block;font:400 12px/1.3 Inter,system-ui,sans-serif;color:var(--ae-dim,#566a80);margin-top:2px}.bk-ask-r{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:8px;align-items:stretch}.bk-ask-q{background:var(--ae-cell,#fff) !important;width:auto !important}.bk-ask-q{flex:1;min-width:0;height:40px !important;border-radius:20px !important;padding:0 16px !important;font-size:14px !important;border:1px solid var(--ae-line,#b9c3ce) !important}.bk-ask-b{flex:0 0 auto;width:auto !important;height:40px !important;border-radius:20px !important;padding:0 22px !important;font-weight:700 !important;background:#163a62 !important;color:#fff !important;border:0 !important;cursor:pointer}.bk-ask-ex{align-items:center;gap:6px !important;margin-top:10px !important}.bk-ask-try{font:700 10.5px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ae-dim,#566a80);margin-right:2px}.bk-ask-ex a{text-decoration:none !important;border:1px solid var(--ae-line,#c9d1dc);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--ae-ink,#163a62) !important;background:var(--ae-head2,#f3f6fa)}.bk-ask-ex a:hover{border-color:#3E9AE6}html.bk-guide #viewport .bk-ask{max-width:744px;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box}@media (max-width:760px){html.bk-guide #viewport .bk-ask{margin-left:18px !important;margin-right:18px !important;max-width:none}}html body #viewport .ae-form span.ae-ro{justify-content:flex-end !important;text-align:right}html body #viewport table.ae-grid:not([data-bk-fit]){width:100% !important;min-width:0}html body #viewport .ae-panel,html body #viewport .ae-body{max-width:none !important}@media (prefers-reduced-motion:reduce){#bk-kpibar{transition:none}}';
 document.head.appendChild(css);
 })();
 </script>
@@ -34691,6 +34709,8 @@ function collect(s){
   list.forEach(function(r){
     r.present = window.BKReg.present(r.k, s); r.value = window.bkKindFmt ? window.bkKindFmt(r.f, s[r.k]) : null;
     r.status = r.req === 'na' ? 'na' : r.present ? 'entered' : r.req === 'required' ? 'missing' : r.req === 'needed' ? 'needed' : r.req === 'expected' ? 'expected' : 'optional';   /* a value saved for something this deal does not use is listed as not needed, with its value */
+    /* a value the model filled in (src/236) is listed as the model's default, not as the user's */
+    var md = typeof window.bkModelDefaultStatus === 'function' ? window.bkModelDefaultStatus(r.k, s) : null; if(md && md.applies && md.state === 'unconfirmed' && r.status !== 'na'){ r.note = 'Model default ' + window.bkModelDefaultFmt(r.k, md.value) + ', not confirmed'; r.modelDefault = true; }
     /* a unit-by-unit rent roll with fewer residential rows than units is entered but not finished */
     if(r.k === 'rentRoll' && r.present){ var u = Number(s.units) || 0, n = (s.rentRoll || []).filter(function(x){ return x && x.tenantType !== 'Commercial'; }).length;
       if(u > 0 && n > 0 && n < u){ r.status = 'incomplete'; r.note = n + ' of ' + u + ' units listed'; } }
@@ -35168,7 +35188,17 @@ function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(
 function hash(str){ var h = 2166136261; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ('00000000' + (h >>> 0).toString(16)).slice(-8); }
 
 /* ---- the switch and the provider ---- */
-window.bkAiRegisterProvider = function(p){ if(!p || typeof p.explain !== 'function' || !p.id) return false; PROVIDERS = PROVIDERS.filter(function(x){ return x.id !== p.id; }); PROVIDERS.push({ id:String(p.id), label:String(p.label || p.id), explain:p.explain, scripted:!!p.scripted }); return true; };
+/* LOCAL ONLY. Owner's rule (November 2026), stated so it cannot be misread:
+     1. Only providers marked local can run. A provider must declare local:true and external:false when it is registered, and the flag is checked again before every run.
+     2. Any external provider is rejected by default: registration refuses it and logs the refusal.
+     3. No deal figures leave the browser: this part has no network call of any kind, and only a local provider (which runs here, in the browser) is ever given the payload.
+     4. The scripted provider is local and keeps working.
+     5. Changing this restriction requires a separate code change AND the owner's explicit approval, which must first be shown the exact payload, the provider, its retention policy and its data-use terms.
+        It is not a setting: the policy object is frozen, and there is no switch, preference or deal field that lifts it. audit/ai_explain_test.js proves an external provider cannot be connected by accident. */
+var POLICY = Object.freeze({ external:false, reason:'Local only: no external AI provider, and no deal figures sent off this machine, until the owner approves the payload, provider, retention and data-use terms.' });
+window.BK_AI_POLICY = POLICY;
+window.bkAiRegisterProvider = function(p){ if(!p || typeof p.explain !== 'function' || !p.id) return false;
+  if(p.local !== true || p.external !== false){ note({ finding:'*', rule:'', provider:String(p.id).slice(0, 40), payload:'', status:'refused', why:'not a local provider: ' + POLICY.reason }); return false; } PROVIDERS = PROVIDERS.filter(function(x){ return x.id !== p.id; }); PROVIDERS.push({ id:String(p.id), label:String(p.label || p.id), explain:p.explain, scripted:!!p.scripted, local:true }); return true; };   /* the flags are read once, here: changing the object afterwards changes nothing */
 window.bkAiUnregisterAll = function(){ PROVIDERS = []; CACHE = {}; PENDING = {}; };
 window.bkAiProvider = function(){ return PROVIDERS[0] || null; };
 window.bkAiEnabled = function(){ return !!PROVIDERS.length && safe(function(){ return localStorage.getItem(ON_KEY) === '1'; }, false); };   /* both: a provider exists AND the user turned it on */
@@ -35203,7 +35233,7 @@ function check(item, sent){ if(!item || typeof item !== 'object' || Array.isArra
 /* ---- asking, validating, remembering (memory only) ---- */
 function note(e){ AUDIT.push(Object.assign({ at:new Date().toISOString() }, e)); if(AUDIT.length > 200) AUDIT.shift(); }
 window.bkAiAudit = function(){ return AUDIT.slice(); };
-window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !window.bkAiEnabled()) return Promise.resolve(false); var s = bkLoad(), dk = dealKey(s), payload = window.bkAiPayload(s); if(!payload.findings.length) return Promise.resolve(false);
+window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !window.bkAiEnabled()) return Promise.resolve(false); if(prov.local !== true || POLICY.external !== false) return Promise.resolve(false);   /* checked again before every run */ var s = bkLoad(), dk = dealKey(s), payload = window.bkAiPayload(s); if(!payload.findings.length) return Promise.resolve(false);
   var todo = payload.findings.filter(function(p){ return !CACHE[dk + p.id]; }); if(!todo.length || PENDING[dk]) return Promise.resolve(false);
   PENDING[dk] = 1; var sent = {}; todo.forEach(function(p){ sent[p.id] = p; }); var out = Object.assign({}, payload, { findings:todo }), ph = hash(JSON.stringify(out));
   var asked = new Promise(function(res, rej){ var done = false, tm = setTimeout(function(){ if(!done){ done = true; rej(new Error('no answer in time')); } }, Number(window.BK_AI_TIMEOUT_MS) || TIMEOUT); Promise.resolve().then(function(){ return prov.explain(JSON.parse(JSON.stringify(out))); }).then(function(r){ if(!done){ done = true; clearTimeout(tm); res(r); } }, function(e){ if(!done){ done = true; clearTimeout(tm); rej(e); } }); });
@@ -35217,7 +35247,7 @@ window.bkAiRun = function(){ var prov = window.bkAiProvider(); if(!prov || !wind
 
 /* the scripted provider (for tests and demonstrations): no model, no network, only what its script says. script = function(payload) -> reply, or { findingId: text }. It records every payload it is given. */
 window.bkAiScriptedProvider = function(script, label){ var calls = [];
-  return { id:'scripted', label:label || 'Scripted test provider', scripted:true, calls:calls, explain:function(payload){ calls.push(payload);
+  return { id:'scripted', label:label || 'Scripted test provider', scripted:true, local:true, external:false, calls:calls, explain:function(payload){ calls.push(payload);
     return Promise.resolve(typeof script === 'function' ? script(payload) : { explanations:payload.findings.filter(function(f){ return script && script[f.id]; }).map(function(f){ return { id:f.id, text:script[f.id] }; }) }); } }; };
 
 /* ---- the page: a switch above the findings (only when a provider exists) and the explanation under each finding ---- */
@@ -35242,6 +35272,277 @@ function repaint(){ safe(function(){ window.bkAiPaint(); }); }
 .bk-ai-x > span, .bk-ai-x > small{ display:block; }
 .bk-ai-tag{ display:inline-block; font-style:normal; font-weight:700; font-size:var(--ds-t-s); text-transform:uppercase; letter-spacing:.06em; margin-right:var(--ds-s2); }
 </style>
+<script id="bk-rollover-assumptions">/* LEASE ROLLOVER ASSUMPTIONS (owner-approved, November 2026), treated like the tax-rate and land defaults. When a deal has no rollover assumptions the lease engine (src/025) uses its own: 65% renewal probability,
+   6 months of downtime, TI of $20 / $5 per SF (new / renewal) and leasing commissions of 6% / 3% (new / renewal). Opening the Tenants page (bkEnsureV16, src/024) saves those same values into the deal, after which
+   they look as if the user had entered them.
+   This part labels them: each is the MODEL'S DEFAULT and unconfirmed until the user confirms it or enters their own; the commercial lease cash flows that roll over are PROVISIONAL meanwhile. It applies only when
+   the deal has commercial tenant leases (the only leases these assumptions touch).
+   It does not change a calculation (the engine already used these values whether or not they were saved), overwrite an entered value, or stop the engine running. */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+var RA = {
+  renewalProbability:{ short:'renewal probability', label:'Renewal probability', def:0.65, fmt:'pct', affects:'The share of expiring leases expected to renew. The rest are re-let after downtime, at new-lease TI and commission cost.' },
+  downtimeMonths:{ short:'downtime', label:'Downtime on non-renewal, months', def:6, fmt:'mo', affects:'Months a suite earns nothing between a tenant leaving and a new one paying.' },
+  tiNewPerSF:{ short:'new-lease TI', label:'Tenant improvements, new lease ($/SF)', def:20, fmt:'usd', affects:'Capital spent to re-let a suite to a new tenant.' },
+  tiRenewalPerSF:{ short:'renewal TI', label:'Tenant improvements, renewal ($/SF)', def:5, fmt:'usd', affects:'Capital spent when a tenant renews.' },
+  lcNewPct:{ short:'new-lease commission', label:'Leasing commission, new lease', def:0.06, fmt:'pct', affects:'Broker commission on a new lease, as a share of the lease\'s rent.' },
+  lcRenewalPct:{ short:'renewal commission', label:'Leasing commission, renewal', def:0.03, fmt:'pct', affects:'Broker commission on a renewal, as a share of the lease\'s rent.' }
+};
+var KEYS = Object.keys(RA);
+var CAUTION = 'Rollover assumptions depend on the market, the property, the suite and the tenant. The model\'s defaults are a starting point, not a market study; confirm them against leasing comparables, broker opinions or the business plan.';
+window.BK_ROLLOVER_DEFAULTS = RA;
+function fmt(k, v){ var f = RA[k].fmt; return f === 'pct' ? (v * 100).toFixed(2) + '%' : f === 'mo' ? String(v) + ' months' : '$' + Number(v).toFixed(2) + ' / SF'; }
+function brief(k, v){ var f = RA[k].fmt; return f === 'pct' ? Math.round(v * 1000) / 10 + '%' : f === 'mo' ? String(v) + ' months' : '$' + Number(v) + '/SF'; }
+
+/* does this deal have leases the rollover assumptions touch: the commercial lease model with leases, or commercial rows on the rent roll */
+window.bkRolloverApplies = function(s){ s = s || bkLoad(); return safe(function(){ return window.bkLeaseOn(s); }, false) || (Array.isArray(s.rentRoll) && s.rentRoll.some(function(u){ return u && u.tenantType === 'Commercial'; })); };
+/* where an assumption stands: { state:'confirmed'|'provisional', value, source } */
+window.bkRolloverStatus = function(k, s){ s = s || bkLoad(); var R = RA[k]; if(!R) return null; var o = s.rolloverAssumptions && typeof s.rolloverAssumptions === 'object' ? s.rolloverAssumptions : null, conf = !!(s._rolloverConfirmed && s._rolloverConfirmed[k]);
+  var has = !!o && o[k] !== undefined && o[k] !== null && o[k] !== '' && isFinite(Number(o[k]));
+  if(o && !has) return { key:k, label:R.label, state:'confirmed', value:0, def:R.def, affects:R.affects, source:'Left blank by you: none assumed' };   /* a blank the user left (or a deal started blank): the engine assumes nothing, and says so */
+  var state = conf ? 'confirmed' : has && Math.abs(Number(o[k]) - R.def) > 1e-12 ? 'confirmed' : 'provisional';
+  return { key:k, label:R.label, state:state, value:has ? Number(o[k]) : R.def, def:R.def, affects:R.affects,
+    source:conf ? 'Confirmed by you' : state === 'confirmed' ? 'Entered by you' : has ? 'Model default (saved earlier), not yet confirmed by you' : 'Model default, not entered' }; };
+window.bkRolloverProvisional = function(s){ s = s || bkLoad(); if(!window.bkRolloverApplies(s)) return []; return KEYS.filter(function(k){ return window.bkRolloverStatus(k, s).state === 'provisional'; }); };
+/* the user adopts the model's value as their own: the same value is saved (no calculation changes) and marked confirmed */
+window.bkRolloverConfirm = function(k){ var s = bkLoad(), todo = (k ? [k] : KEYS).filter(function(x){ return RA[x] && window.bkRolloverStatus(x, s).state === 'provisional'; });   /* only what is provisional now, judged before anything is saved */
+  if(!todo.length) return; var had = s.rolloverAssumptions && typeof s.rolloverAssumptions === 'object';
+  /* with none saved the engine was using all six defaults; saving only one would turn the other five into blanks (none assumed) and change the cash flow, so all six are saved as they were used and only the chosen ones are marked confirmed */
+  s.rolloverAssumptions = had ? Object.assign({}, s.rolloverAssumptions) : KEYS.reduce(function(o, x){ o[x] = RA[x].def; return o; }, {}); s._rolloverConfirmed = Object.assign({}, s._rolloverConfirmed || {});
+  todo.forEach(function(x){ var v = s.rolloverAssumptions[x]; if(v === undefined || v === null || v === '') s.rolloverAssumptions[x] = RA[x].def; s._rolloverConfirmed[x] = true; });
+  bkSave(s); if(typeof showSheet === 'function' && typeof currentSheet !== 'undefined') showSheet(currentSheet); };
+
+/* the Model Check: flagged, never blocking */
+if(typeof window.bkAddConflictRule === 'function') window.bkAddConflictRule('lease.rollover-provisional', 'WARN', 'Leasing', 'Tenants', function(s){ var p = window.bkRolloverProvisional(s); if(!p.length) return null;
+  return { msg:'Lease rollover assumptions are the model\'s defaults, not confirmed: ' + p.map(function(k){ return RA[k].short + ' ' + brief(k, RA[k].def); }).join(', ') + '.',
+    why:'They set what happens when a commercial lease expires: whether it renews, how long the suite sits empty, and the tenant improvements and commissions paid to re-let it. The commercial cash flow, NOI, capital costs and returns after the first expiry are provisional until they are confirmed or replaced. ' + CAUTION + ' Confirm or change them on Property > Tenants.' }; });
+
+/* the panel on the Tenants page */
+function panel(s){ if(!window.bkRolloverApplies(s)) return ''; var rows = KEYS.map(function(k){ return window.bkRolloverStatus(k, s); }), prov = rows.filter(function(r){ return r.state === 'provisional'; });
+  return '<div class="tbl-wrap bk-ro-panel" style="margin:0 0 16px"><table class="fin"><caption>Lease rollover assumptions: where each comes from</caption><thead><tr><th class="rowlabel-h">Assumption</th><th>Value</th><th>Status</th><th></th></tr></thead><tbody>'
+    + rows.map(function(r){ return '<tr data-bk-ro="' + r.key + '"><td class="rowlabel" data-bk-align="text">' + esc(r.label) + '<span class="bk-sub">' + esc(r.affects) + '</span></td><td class="v">' + esc(fmt(r.key, r.value)) + '</td><td data-bk-align="text"><span class="status-chip ' + (r.state === 'provisional' ? 'warn' : 'ok') + '">' + (r.state === 'provisional' ? 'Provisional' : 'Confirmed') + '</span><span class="bk-sub">' + esc(r.source) + '</span></td><td data-bk-align="text">' + (r.state === 'provisional' ? '<button type="button" class="bk-btn" onclick="bkRolloverConfirm(\'' + r.key + '\')">Confirm</button>' : '') + '</td></tr>'; }).join('')
+    + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>' + esc(CAUTION) + (prov.length ? ' Until they are confirmed, the commercial cash flow after the first lease expiry is provisional. <button type="button" class="bk-btn" onclick="bkRolloverConfirm()">Confirm all ' + prov.length + '</button>' : '') + '</div></div>'; }
+var orig = typeof RENDERERS !== 'undefined' ? RENDERERS['Tenants'] : null;
+if(typeof orig === 'function' && !orig.__bkRollover){ var w = function(){ var o = orig.apply(this, arguments); try { var s = bkLoad(), h = panel(s); if(h){ if(o && typeof o.main === 'string') o.main = h + o.main; else if(typeof o === 'string') o = h + o; } } catch(e){} return o; };
+  w.__bkRollover = true; w.__bkOriginal = orig.__bkOriginal || orig; if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Tenants', w); else RENDERERS['Tenants'] = w; }
+})();
+</script>
+<script id="bk-field-search">/* FIELD SEARCH. The search box (Ctrl/Cmd+K, or "/") finds individual inputs as well as pages and actions. It is the Inputs index (src/221) made searchable, not another list:
+   the same inputs, filtered to what the open deal uses, with the same status (entered / missing / needed / expected / incomplete / optional) and value. Choosing one opens the real box on its own page
+   through the same jump the Inputs index and the review use (bkInputsGo). Nothing is written. Inputs that do not apply to this deal are not offered. */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function') return;
+/* the words people use for an input that its label does not contain */
+var ALIAS = {
+  acqLTV:'ltv leverage loan to value', acqLTC:'ltc loan to cost', conLTC:'ltc loan to cost construction', exitCap:'cap rate exit cap terminal cap reversion cap', acqRate:'coupon interest rate fixed rate',
+  debtIndexName:'sofr index floating benchmark', debtIndexTenor:'sofr term sofr tenor', debtIndexRate:'sofr index rate benchmark', debtSpread:'spread margin sofr plus', debtRateType:'floating fixed sofr rate type',
+  acqIO:'io interest only', acqAmort:'amortization amortisation', debtTerm:'maturity term', acqOrigFee:'points origination lender fee', prepayLockoutMonths:'lockout prepayment penalty defeasance yield maintenance',
+  rm:'r&m r and m repairs maintenance', mgmtPct:'management fee mgmt', vacancy:'vacancy occupancy credit loss economic vacancy', taxes:'property tax real estate tax re taxes', insurance:'insurance premium',
+  closingCostsPct:'closing costs acquisition costs transaction costs', avgRent:'rent average rent monthly rent', purchasePrice:'price acquisition price purchase', holdYears:'hold period exit year sale year',
+  gsf:'gba gross square feet sf building size', gla:'nra gla rentable square feet leasable', saleCostPct:'disposition broker commission sale costs', rentGrowth:'rent growth escalation', opexGrowth:'expense growth opex growth inflation',
+  reserves:'capex reserves replacement reserves', pref:'preferred return pref hurdle', gpShare:'gp co-invest sponsor equity', t2LP:'promote split waterfall', t3LP:'promote split waterfall', t4LP:'promote split waterfall',
+  taxRate:'income tax ordinary tax', depRecaptureRate:'recapture section 1250', capGainsRate:'capital gains ltcg', landValuePct:'land allocation land value depreciable basis', closing:'closing date acquisition date', dealId:'deal id',
+  units:'unit count doors', otherIncomePerUnit:'other income', utilities:'utilities water electric gas', payroll:'payroll staff salaries', ga:'g&a general administrative', contract:'contract services landscaping'
+};
+var STATUS = { entered:'Entered', missing:'Missing, required', needed:'Needed', expected:'Expected, not entered', incomplete:'Incomplete', optional:'Optional, blank' };
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+/* the inputs the search offers: every input the open deal uses, as the Inputs index lists it */
+window.bkFieldSearchItems = function(){ var ix = safe(function(){ return window.bkInputsIndex(); }, null); if(!ix || !ix.rows) return [];
+  return ix.rows.filter(function(r){ return r.status !== 'na'; }).map(function(r){ var st = STATUS[r.status] || r.status, val = r.present && r.value != null && r.value !== '' ? String(r.value) : '';
+    return { kind:'input', key:r.k, label:String(r.label), alias:ALIAS[r.k] || '', status:r.status, value:val, group:r.group + ' · ' + (r.status === 'entered' && val ? val : st) + (r.note ? ' (' + r.note + ')' : ''),
+      run:function(){ if(typeof window.bkInputsGo === 'function') window.bkInputsGo(r.k); } }; }); };
+window.BK_FIELD_ALIASES = ALIAS;
+})();
+</script>
+<script id="bk-outputs-index">/* OUTPUT DIRECTORY. One page listing the model's outputs by what they answer: operating performance, valuation, financing, returns, tax, development and investor reporting. It is an index, not a new set of pages:
+   every entry opens the page or report where it already lives (showSheet), nothing is moved, and only the outputs this deal's analysis produces are listed (the same rules the menus use: bkNavVisible and the tab and
+   group conditions in src/194). The words people ask with are kept with each entry, so the search box and Ask the guide can send a question to the output that answers it. Nothing is calculated or written here. */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function' || typeof RENDERERS === 'undefined') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+/* purpose -> [sheet, what it answers, the phrases people ask with (comma-separated)] */
+var OUT = [
+  { id:'operating', label:'Operating performance', q:'What does the property earn?', items:[
+    ['Property CF', 'Year-by-year income, expenses, NOI and cash flow before debt.', 'noi, net operating income, cash flow, operating statement, pro forma, income and expenses'],
+    ['Operating Underwrite', 'Year-one operating underwrite: income, vacancy, expenses and NOI line by line.', 'year one underwrite, t-12, operating budget, expense ratio'],
+    ['Cash Flow Report', 'The annual cash flow report to send: property cash flow through debt to cash to equity.', 'cash flow report, annual cash flow, levered cash flow, unlevered cash flow'],
+    ['Budget vs Actual', 'Actual results against the budget, by month, with variances.', 'actuals, variance, budget vs actual, reforecast'],
+    ['Rent Roll Report', 'The rent roll as a report: units, tenants, rents and lease dates.', 'rent roll, unit mix, rent roll report'],
+    ['Lease Schedule', 'Tenant-by-tenant rent over the hold for commercial leases.', 'lease schedule, tenant schedule, rent by tenant'],
+    ['Lease Audit Report', 'Each commercial lease\'s terms, rollover assumptions, rent and recoveries.', 'lease audit, lease terms, rollover terms, recoveries'] ] },
+  { id:'valuation', label:'Valuation', q:'What is it worth?', items:[
+    ['Property Valuation', 'Value by direct capitalization, discounted cash flow and comparables.', 'value, valuation, appraisal, direct cap, dcf, comparables, what is it worth'],
+    ['Valuation Report', 'Return summary: value, returns and the exit, on one page.', 'return summary, valuation summary, exit value'],
+    ['Property Valuation Report', 'The property value report to send.', 'property value report, appraisal report'],
+    ['Present Value Report', 'Present value of the cash flows at the discount rate, year by year.', 'present value, npv, discount rate'],
+    ['Hold vs Sell', 'Whether to keep the asset or sell it, year by year.', 'hold or sell, keep or sell, when to sell, exit timing'],
+    ['Business Valuation', 'Value of the operating business.', 'business value, ebitda multiple'] ] },
+  { id:'financing', label:'Financing', q:'Can we finance it, and is the loan safe?', items:[
+    ['Sources & Uses', 'Where the money comes from and where it goes at closing.', 'sources and uses, capital stack, equity required, closing funds'],
+    ['Sources and Uses Report', 'The sources and uses report to send.', 'sources and uses report'],
+    ['Debt', 'Loan size, rate, payment, Lender DSCR, LTV and debt yield.', 'loan, dscr, ltv, debt yield, debt service coverage, loan payment, interest rate'],
+    ['Debt Schedule', 'The loan balance, interest and principal, period by period, and the payoff.', 'amortization schedule, loan balance, payoff, principal and interest'],
+    ['Covenant Monitor', 'Lender DSCR and debt-yield covenants tested over the hold.', 'covenants, covenant test, cash sweep'],
+    ['Refinancing', 'A refinance at maturity: proceeds, new loan and what it does to returns.', 'refinance, refi, cash out refinance, loan maturity'],
+    ['Refinance Report', 'The refinance report to send.', 'refinance report, refi report'],
+    ['Financing Compare', 'Loan options side by side.', 'compare loans, loan options, financing options'],
+    ['Debt Capacity', 'The largest loan the deal supports under house policy.', 'debt capacity, max loan, loan sizing'] ] },
+  { id:'returns', label:'Returns', q:'What do the investors earn?', items:[
+    ['Returns', 'Levered IRR, multiple, cash-on-cash and returns by exit year.', 'irr, levered irr, equity multiple, moic, cash on cash, returns'],
+    ['Sensitivity', 'How the returns move with rent growth, vacancy, exit cap and the other key assumptions.', 'sensitivity, what if, scenarios, stress test'],
+    ['Deal Optimizer', 'The price, leverage and hold that best meet the targets.', 'optimize, optimizer, best price, target return'],
+    ['Reverse Solve', 'The price or assumption that hits a target return.', 'reverse solve, max price, break even, target irr'],
+    ['Probability-Weighted', 'Returns weighted across Base, Upside and Downside.', 'probability weighted, downside case, upside case'] ] },
+  { id:'tax', label:'Tax', q:'What is left after tax?', items:[
+    ['After-Tax', 'After-tax cash flow, the tax at sale and after-tax returns.', 'after tax, after-tax return, tax on sale, depreciation recapture, capital gains'],
+    ['After-Tax Report', 'The after-tax report to send.', 'after tax report, tax report'],
+    ['Depreciation', 'The depreciation schedule, land allocation and cost segregation.', 'depreciation, land allocation, cost segregation, depreciable basis, macrs'] ] },
+  { id:'development', label:'Development', q:'What does it cost to build, and when?', items:[
+    ['Development', 'The development budget: land, hard and soft costs, contingency and financing.', 'development budget, construction cost, hard costs, soft costs'],
+    ['Dev Schedule', 'The construction and lease-up schedule.', 'construction schedule, timeline, gantt'],
+    ['Dev Lease-Up', 'Lease-up to stabilization.', 'lease up, absorption, stabilization'],
+    ['Dev Draws', 'Monthly draws on equity and the construction loan.', 'draws, draw schedule, construction loan funding'],
+    ['Residual Land', 'What the land is worth given the project.', 'residual land value, land price'] ] },
+  { id:'investor', label:'Investor reporting', q:'What do we send to investors and the committee?', items:[
+    ['Equity Waterfall', 'How cash is split between LP and GP: preferred return, catch-up and promote.', 'waterfall, promote, preferred return, lp gp split, catch up'],
+    ['Waterfall Report', 'The waterfall report to send.', 'waterfall report, distribution report'],
+    ['Investors', 'Each investor\'s commitments, contributions, distributions and returns.', 'investors, investor returns, capital account, contributions, distributions'],
+    ['IC Memo', 'The investment committee memo.', 'ic memo, investment memo, committee memo'],
+    ['Deal Review', 'Send the deal for approval; comments and the approval history.', 'approval, committee review, sign off'],
+    ['Business Report', 'The operating-business report to send.', 'business report'] ] },
+  { id:'portfolio', label:'Portfolio', q:'How do the deals add up?', items:[
+    ['Portfolio Analysis', 'Every saved deal together: combined cash flow, IRR on the combined flows, and exposure.', 'portfolio, all deals, combined irr, portfolio returns'],
+    ['Portfolio Report', 'The portfolio report to send.', 'portfolio report'] ] }
+];
+window.BK_OUTPUTS = OUT;
+var HOSTS = typeof window.bkNavHostOf === 'function' ? window.bkNavHostOf : function(n){ return n; };
+/* is this output part of this deal's analysis: drawn here, and shown by the menus' own rules */
+var LEASE_ONLY = { 'Lease Schedule':1, 'Lease Audit Report':1 };   /* tenant-by-tenant commercial lease reports: empty without commercial leases, so not listed then */
+function hasLeases(s){ return safe(function(){ return window.bkLeaseOn(s); }, false) || (Array.isArray(s.rentRoll) && s.rentRoll.some(function(u){ return u && u.tenantType === 'Commercial'; })); }
+function shown(sheet){ if(!RENDERERS[sheet]) return false; var host = safe(function(){ return window.bkNavHostOf(sheet); }, sheet), s = bkLoad() || {};
+  if(LEASE_ONLY[sheet] && !hasLeases(s)) return false;
+  /* the menus' own rule, exactly: a page they would rename for this analysis (Valuation Report becomes the property value report when there are no returns) is not listed under its old name, so nothing appears twice */
+  if(typeof window.bkNavVisible === 'function'){ var v = safe(function(){ return window.bkNavVisible({ sheets:[host] }); }, [host]); if(!v.length) return false; if(sheet === host && v[0] !== host) return false; }   /* the renamed page itself is dropped; the page it is renamed to, and its views, stay */
+  var nav = window.BK_NAV || [], tab = null, grp = null; nav.forEach(function(t){ t.groups.forEach(function(g){ if(g.sheets.indexOf(host) > -1){ tab = t; grp = g; } }); });
+  if(tab && tab.cond){ if(/^eng:/.test(tab.cond) && typeof window.bkNavEngineShown === 'function' && !window.bkNavEngineShown(tab.cond)) return false; if(tab.cond === 'business' && !safe(function(){ return (!!window.bkBizInputs && !!window.bkBizInputs()) || (typeof window.bkNavEngineShown === 'function' && window.bkNavEngineShown('eng:business')); }, false)) return false; }   /* as the menus: a business analysis shows its tab before a model is loaded */
+  if(grp && grp.cond === 'development' && !/develop/i.test(String((bkLoad() || {}).dealType || ''))) return false;
+  return true; }
+function label(sheet){ return safe(function(){ return window.bkNavLabel(sheet); }, sheet) || sheet; }
+/* the directory for the open deal: purposes with the outputs that apply */
+window.bkOutputsIndex = function(){ return OUT.map(function(g){ return { id:g.id, label:g.label, q:g.q, items:g.items.filter(function(it){ return shown(it[0]); }).map(function(it){ return { sheet:it[0], label:label(it[0]), answers:it[1], words:it[2], purpose:g.label }; }) }; }).filter(function(g){ return g.items.length; }); };
+/* the words for one output (for the search box and Ask the guide) */
+window.bkOutputWords = function(sheet){ var w = ''; OUT.forEach(function(g){ g.items.forEach(function(it){ if(it[0] === sheet) w = it[2]; }); }); return w; };
+window.bkOutputAnswers = function(sheet){ var a = ''; OUT.forEach(function(g){ g.items.forEach(function(it){ if(it[0] === sheet) a = it[1]; }); }); return a; };
+window.bkOutputGo = function(sheet){ if(typeof showSheet === 'function') showSheet(sheet); try { window.scrollTo(0, 0); } catch(e){} };
+
+function page(){ var ix = window.bkOutputsIndex(), n = ix.reduce(function(t, g){ return t + g.items.length; }, 0);
+  var s = bkLoad() || {}, an = safe(function(){ return window.BKReg.of(s); }, null), dev = /develop/i.test(String(s.dealType || '')), kind = (an && an.name ? an.name : dev ? 'Development' : 'Acquisition');
+  var scope = dev ? 'This is a development deal: its construction and lease-up outputs are listed under Development.' : 'Development outputs (budget, schedule, lease-up, draws, residual land) apply to development deals and are not listed for this one.';
+  var h = '<div class="bk-ox"><p class="bk-ox-lead">Every output this deal produces, by the question it answers. Each opens where it already lives; nothing here is a separate copy. <b>' + esc(kind) + '</b>: ' + n + ' outputs apply. ' + esc(scope) + '</p>';
+  h += '<div class="bk-ox-jump">' + ix.map(function(g){ return '<a href="#ox-' + g.id + '" onclick="document.getElementById(\'ox-' + g.id + '\').scrollIntoView();return false">' + esc(g.label) + '</a>'; }).join('') + '</div>';
+  ix.forEach(function(g){ h += '<section class="bk-ox-g" id="ox-' + g.id + '"><h3>' + esc(g.label) + ' <small>' + esc(g.q) + '</small></h3>' + g.items.map(function(it){
+    return '<div class="bk-ox-i" data-bk-out="' + esc(it.sheet) + '"><div><b>' + esc(it.label) + '</b><small>' + esc(it.answers) + '</small></div><button type="button" class="bk-btn" onclick="bkOutputGo(\'' + esc(it.sheet).replace(/'/g, "\\'") + '\')">Open</button></div>'; }).join('') + '</section>'; });
+  return { title:'Output directory', crumbs:'Reports', desc:'Every report and analysis this deal produces, by the question it answers.', meta:{}, sidebar:'', main:h + '</div>' }; }
+if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Outputs Index', page); else RENDERERS['Outputs Index'] = page;
+})();
+</script>
+<style id="bk-outputs-index-css">/* OUTPUT DIRECTORY (src/232). Presentation only, on the design-system tokens. */
+.bk-ox-lead{ margin:0 0 var(--ds-s3); }
+.bk-ox-jump{ display:flex; flex-wrap:wrap; gap:var(--ds-s2); margin-bottom:var(--ds-s4); }
+.bk-ox-jump a{ padding:var(--ds-s1) var(--ds-s3); border:1px solid var(--ds-bar); border-radius:var(--ds-r2); text-decoration:none; }
+.bk-ox-g{ margin-bottom:var(--ds-s4); }
+.bk-ox-g h3{ margin:0 0 var(--ds-s2); font-size:var(--ds-t-l); }
+.bk-ox-g h3 small{ font-weight:400; margin-left:var(--ds-s2); }
+.bk-ox-i{ display:flex; justify-content:space-between; align-items:center; gap:var(--ds-s3); padding:var(--ds-s2) 0; border-top:1px solid var(--ds-bar); }
+.bk-ox-i > div{ flex:1; min-width:0; }
+.bk-ox-i small{ display:block; }
+</style>
+<script id="bk-model-defaults">/* MODEL DEFAULTS IN EVERY NEW DEAL (owner, November 2026: "a populated field is not necessarily an approved assumption"). A new deal is created with loan, refinance, investor, sale and case terms already filled
+   in (BK_BASE, src/013 and src/048; the debt engine re-fills any that go missing). They look entered but nobody chose them. This part labels each one the MODEL'S DEFAULT, unconfirmed until the user confirms it
+   or enters a different value, says where it is used, and restores the loan-to-value Expected flag (a pre-filled 65% must not read as a confirmed assumption).
+   It changes no calculation and overwrites no value: the engines run exactly as before, on the same numbers. Status of a term (bkModelDefaultStatus): CONFIRMED when the user confirmed it or its value differs
+   from the default; otherwise UNCONFIRMED (the model's default, saved into the deal or not). Applies only where the term is used by this deal. */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function' || !window.BKReg) return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+function isDev(s){ return /develop/i.test(String(s.dealType || '')); }
+function debtOn(s){ return !isDev(s) && s.debtEnabled !== false; }
+function eng(s, e){ var a = safe(function(){ return window.BKReg.of(s); }, null); return !a || !a.engines || a.engines.indexOf(e) > -1; }
+function refiUsed(s){ return debtOn(s) && (Number(s.refiAtMaturity) > 0 || s.refiAtMaturity === true || String(s.analysisType || '') === 'refinance'); }
+var P = 'pct', X = 'x', Y = 'yrs', D = 'pts';
+/* key: [group, label, default, kind, where it is used, applies(s)] */
+var T = {
+  acqLTV:['Acquisition loan', 'Loan-to-value, max', 0.65, P, 'sizes the acquisition loan (Debt, Sources & Uses, every levered return)', debtOn],
+  acqRate:['Acquisition loan', 'Interest rate', 0.0675, P, 'the loan payment, the Lender DSCR and every levered return', function(s){ return debtOn(s) && String(s.debtRateType || 'Fixed') !== 'Floating'; }],
+  acqAmort:['Acquisition loan', 'Amortization', 30, Y, 'the loan payment, the balance at sale and every levered return', debtOn],
+  acqDSCR:['Acquisition loan', 'Minimum lender DSCR', 1.25, X, 'the Lender DSCR test that can cap the loan size', debtOn],
+  acqLTC:['Acquisition loan', 'Loan-to-cost, max', 0.60, P, 'the loan-to-cost test that can cap the loan size', debtOn],
+  acqOrigFee:['Acquisition loan', 'Origination fee', 0.01, P, 'a closing cost on the loan (Sources & Uses, equity required)', debtOn],
+  debtTerm:['Acquisition loan', 'Loan term (maturity)', 10, Y, 'when the loan matures, and whether a sale or refinance falls inside it', debtOn],
+  refiRate:['Refinance', 'Refinance rate', 0.065, P, 'the refinance loan (Refinance Analysis, debt risk)', refiUsed],
+  refiAmort:['Refinance', 'Refinance amortization', 30, Y, 'the refinance loan payment', refiUsed],
+  refiLTV:['Refinance', 'Refinance loan-to-value', 0.65, P, 'the refinance loan size', refiUsed],
+  refiDSCR:['Refinance', 'Refinance minimum DSCR', 1.25, X, 'the refinance loan size', refiUsed],
+  refiOrigFee:['Refinance', 'Refinance origination fee', 0.01, P, 'the cost of the refinance', refiUsed],
+  pref:['Investors', 'Preferred return', 0.07, P, 'the LP / GP waterfall', function(s){ return eng(s, 'waterfall'); }],
+  gpShare:['Investors', 'GP equity contribution', 0.10, P, 'the LP / GP split of contributions and distributions', function(s){ return eng(s, 'waterfall'); }],
+  saleCostPct:['Sale', 'Cost of sale', 0.02, P, 'the net sale proceeds and every return', function(s){ return !String(s.analysisType || '').match(/^(portfolio|business)$/); }],
+  upExitCapDelta:['Case adjustments', 'Upside: exit cap change', -0.005, D, 'the Upside case', function(){ return true; }],
+  upRentGrowthDelta:['Case adjustments', 'Upside: rent growth change', 0.005, D, 'the Upside case', function(){ return true; }],
+  upDebtRateDelta:['Case adjustments', 'Upside: loan rate change', -0.005, D, 'the Upside case', function(){ return true; }],
+  downExitCapDelta:['Case adjustments', 'Downside: exit cap change', 0.01, D, 'the Downside case', function(){ return true; }],
+  downRentGrowthDelta:['Case adjustments', 'Downside: rent growth change', -0.01, D, 'the Downside case', function(){ return true; }],
+  downDebtRateDelta:['Case adjustments', 'Downside: loan rate change', 0.01, D, 'the Downside case', function(){ return true; }]
+};
+var KEYS = Object.keys(T);
+window.BK_MODEL_DEFAULTS = T;
+function fmt(k, v){ var t = T[k][3]; v = Number(v); return t === Y ? v + ' years' : t === X ? v.toFixed(2) + 'x' : t === D ? (v >= 0 ? '+' : '') + (v * 100).toFixed(2) + ' pts' : (v * 100).toFixed(2) + '%'; }
+window.bkModelDefaultFmt = fmt;
+
+/* where a term stands: { state:'confirmed'|'unconfirmed', source, value, def, applies } */
+window.bkModelDefaultStatus = function(k, s){ s = s || bkLoad(); var R = T[k]; if(!R) return null; var v = s[k], has = v !== undefined && v !== null && v !== '' && isFinite(Number(v)), conf = !!(s._defaultsConfirmed && s._defaultsConfirmed[k]);
+  var state = conf ? 'confirmed' : has && Math.abs(Number(v) - R[2]) > 1e-12 ? 'confirmed' : 'unconfirmed';
+  return { key:k, group:R[0], label:R[1], value:has ? Number(v) : R[2], def:R[2], where:R[4], applies:!!safe(function(){ return R[5](s); }, false), state:state,
+    source:conf ? 'Confirmed by you' : state === 'confirmed' ? 'Entered by you' : 'Model default, not confirmed' }; };
+window.bkModelDefaultsUnconfirmed = function(s){ s = s || bkLoad(); return KEYS.filter(function(k){ var t = window.bkModelDefaultStatus(k, s); return t.applies && t.state === 'unconfirmed'; }); };
+/* the user adopts the default as their own: the same value is saved (no figure changes) and marked confirmed */
+window.bkModelDefaultConfirm = function(keys){ var s = bkLoad(); keys = keys == null ? window.bkModelDefaultsUnconfirmed(s) : [].concat(keys); keys = keys.filter(function(k){ return T[k] && window.bkModelDefaultStatus(k, s).state === 'unconfirmed'; }); if(!keys.length) return;
+  s._defaultsConfirmed = Object.assign({}, s._defaultsConfirmed || {}); keys.forEach(function(k){ if(s[k] === undefined || s[k] === null || s[k] === '') s[k] = T[k][2]; s._defaultsConfirmed[k] = true; }); bkSave(s);
+  if(typeof showSheet === 'function' && typeof currentSheet !== 'undefined') showSheet(currentSheet); };
+
+/* the loan-to-value Expected flag: present only once confirmed or changed (as the tax rates) */
+var lf = window.BKReg.field('acqLTV'); if(lf) lf.has = function(s){ return window.bkModelDefaultStatus('acqLTV', s).state === 'confirmed'; };
+
+/* the Model Check: one warning listing each unconfirmed default by group; never blocking */
+if(typeof window.bkAddConflictRule === 'function') window.bkAddConflictRule('model.defaults-unconfirmed', 'WARN', 'Assumptions', 'Debt', function(s){ var u = window.bkModelDefaultsUnconfirmed(s); if(!u.length) return null;
+  var by = {}; u.forEach(function(k){ var g = T[k][0]; (by[g] = by[g] || []).push((/^[A-Z][a-z]/.test(T[k][1]) ? T[k][1].charAt(0).toLowerCase() + T[k][1].slice(1) : T[k][1]) + ' ' + fmt(k, window.bkModelDefaultStatus(k, s).value)); });
+  return { msg:'Model defaults not confirmed: ' + Object.keys(by).map(function(g){ return g + ' (' + by[g].join(', ') + ')'; }).join('; ') + '.',
+    why:'These terms were filled in by the model when the deal was created; nobody chose them. A populated field is not necessarily an approved assumption. The results use them as they stand, so the loan, the returns and the investor split rest on the model\'s defaults until each is confirmed or replaced with the deal\'s own terms (the loan quote, the partnership terms, the business plan).',
+    fields:u.filter(function(k){ return k !== 'acqLTV'; }) }; });
+
+/* the panel on the pages that use them: each term, its value, where it is used, its status, and a Confirm button */
+function panel(s, groups){ var rows = KEYS.filter(function(k){ return groups.indexOf(T[k][0]) > -1; }).map(function(k){ return window.bkModelDefaultStatus(k, s); }).filter(function(r){ return r.applies && r.state === 'unconfirmed'; }); if(!rows.length) return '';
+  /* a note above the page's panels (not a panel of its own: a sectioned page would make it a tab) */
+  return '<div class="note-flag bk-md-panel"><span>&#9432;</span><div><b>Model defaults on this page, not confirmed.</b> The model filled these in when the deal was created; a populated field is not an approved assumption. Confirm each one, or change it to the deal\'s own term where it is entered.'
+    + '<ul class="bk-md-list">' + rows.map(function(r){ return '<li data-bk-md="' + r.key + '"><b>' + esc(r.label) + ' ' + esc(fmt(r.key, r.value)) + '</b> <span class="status-chip warn">Unconfirmed</span> ' + esc(r.source) + '. Used for ' + esc(r.where) + '. <button type="button" class="bk-btn" onclick="bkModelDefaultConfirm(\'' + r.key + '\')">Confirm</button></li>'; }).join('') + '</ul>'
+    + (rows.length > 1 ? '<button type="button" class="bk-btn" onclick="bkModelDefaultConfirm([' + rows.map(function(r){ return '\'' + r.key + '\''; }).join(',') + '])">Confirm all ' + rows.length + ' on this page</button>' : '') + '</div></div>'; }
+window.bkModelDefaultsPanel = panel;
+/* the key-figure bar's status cell (src/124) is a word, not a figure: drawn smaller so a tenth cell fits without clipping */
+(function(){ var st = document.createElement('style'); st.id = 'bk-kb-status-css'; st.textContent = 'html body #bk-kpibar .kb-v .kb-status{ font-size:.62em; letter-spacing:.05em; font-weight:700; white-space:nowrap } html body #bk-kpibar .kb-st-s{ display:none } @container (max-width:72px){ html body #bk-kpibar .kb-st-l{ display:none } html body #bk-kpibar .kb-st-s{ display:inline; font-size:1em; line-height:1 } } @media (max-width:1000px){ html body #bk-kpibar .kb-c.kb-status-c{ flex:.6 1 0 !important } html body #bk-kpibar .kb-c.kb-status-c .kb-s{ display:none } }'; document.head.appendChild(st); })();
+var PAGES = { 'Debt':['Acquisition loan'], 'Refinancing':['Refinance'], 'Equity Waterfall':['Investors'], 'Returns':['Sale'], 'Sensitivity':['Case adjustments'] };
+Object.keys(PAGES).forEach(function(sh){ var orig = typeof RENDERERS !== 'undefined' ? RENDERERS[sh] : null; if(typeof orig !== 'function' || orig.__bkMd) return;
+  var w = function(){ var o = orig.apply(this, arguments); try { var h = panel(bkLoad(), PAGES[sh]); if(h){ if(o && typeof o.main === 'string') o.main = h + o.main; else if(typeof o === 'string') o = h + o; } } catch(e){} return o; };
+  w.__bkMd = true; w.__bkOriginal = orig.__bkOriginal || orig; if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer(sh, w); else RENDERERS[sh] = w; });
+})();
+</script>
 <script id="bk-page-polish">/* PAGE POLISH (owner, November 2026): one look for every analysis page. A survey of every page found the analysis tables that are not the house table (table.fin) drawn at their own sizes (13px on Financing
    Compare, Pre-Offer Bid and the Equity Waterfall; 10.5px upper-case headers on the Financing Lab; 11.5px on Sensitivity; 12.5px on Investment Target) and figures left-aligned in the waterfall. This part brings them
    to the house table's type (12px cells, 12px semibold headers, no capitals) and right-aligns figures, after each page is drawn. Presentation only: no number, label or page changes. Report documents (the
@@ -35253,7 +35554,7 @@ var NUM = /^[\s(−\-+]*[$€£]?\s*[\d][\d,]*(\.\d+)?\s*(%|x|bps|mo|yrs?|k|m|mm
 function isDoc(sheet){ return /Report$/.test(String(sheet || '')) || /^(Lease Schedule|IC Memo)$/.test(String(sheet || '')); }
 function polish(){ var v = document.getElementById('viewport'); if(!v) return; var sheet = typeof currentSheet !== 'undefined' ? currentSheet : ''; if(isDoc(sheet)) return;
   [].forEach.call(v.querySelectorAll('table'), function(t){ if(t.classList.contains('fin') || t.closest('.page, .rp-doc, .bk-ox, .gd, #bk-kpibar')) return; t.classList.add('bk-pt');
-    [].forEach.call(t.rows, function(tr){ [].forEach.call(tr.cells, function(c, i){ if(i === 0 || c.tagName !== 'TD' || c.querySelector('input,select,button,textarea')) return; var tx = c.textContent.trim(); if(tx && NUM.test(tx)) c.classList.add('bk-pt-n'); }); }); }); }
+    [].forEach.call(t.rows, function(tr){ [].forEach.call(tr.cells, function(c, i){ if(i === 0 || c.tagName !== 'TD' || c.classList.contains('bk-col-chip') || c.querySelector('input,select,button,textarea')) return;   /* a chip column stays centred */ var tx = c.textContent.trim(); if(tx && NUM.test(tx)) c.classList.add('bk-pt-n'); }); }); }); }
 /* every page says what it is under its title, as most already do: the ones that did not get one line here (the editor's sections and the report documents) */
 var DESC = {
   'Property':'Who and what the deal is: description, location, area measures, the analysis it runs and templates.',
@@ -35333,7 +35634,7 @@ window.BK_NAV = [
       { label:'Risk & pricing', sheets:['Deal Optimizer', 'Sensitivity', 'Reverse Solve', 'Probability-Weighted', 'Pre-Offer Bid'] } ] },
   { id:'credit', label:'Credit & IC', q:'Does it meet house policy?', color:'#7A3E4D', cond:'eng:returns', groups:[ { label:'Credit & IC', sheets:['IC Memo', 'Credit Policy', 'Debt Capacity', 'Deal Remedies', 'Deal Review'] } ] },
   { id:'business', label:'Business', q:'Operating-business deals only', color:'#6B4E71', cond:'business', groups:[ { label:'Operating business', sheets:['Business Model', 'Business Valuation', 'Sell vs Hold'] } ] },
-  { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
+  { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Outputs Index', 'Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
   { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio Analysis', 'Portfolio', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
   { id:'model', label:'Model & Data', q:'Can we trust the model? Admin', color:'#A93B2C', groups:[
       { label:'Checks', sheets:['Model Checks', 'QA', 'Version History', 'Source Lineage', 'Storage Lifecycle'] },
@@ -35341,7 +35642,7 @@ window.BK_NAV = [
       { label:'Monthly detail', sheets:['Deal Vectors (M)', 'Ledger (M)', 'Lease Cohort CF'] } ] }
 ];
 /* display names (the keys stay) */
-window.BK_NAV_LABELS = { 'Benchmarks':'Deal Targets', 'Refinancing':'Refinance Analysis', 'Valuation Report':'Valuation and Return Summary', 'Property Valuation Report':'Property Value Report', 'Audit Report':'Input Audit Report' };
+window.BK_NAV_LABELS = { 'Outputs Index':'Output directory', 'Benchmarks':'Deal Targets', 'Refinancing':'Refinance Analysis', 'Valuation Report':'Valuation and Return Summary', 'Property Valuation Report':'Property Value Report', 'Audit Report':'Input Audit Report' };
 /* PAGES FOLDED INTO ONE (2.1, about 50 visible pages). A family is one page with its views as tabs: the host is the page named in the menus, the others are views of it (a strip of view tabs under the title).
    Presentation only: every view keeps its own sheet key and renderer (links, search, Print / PDF and the audit reach them as before); the menus, sub-tab row and counts show the host once. Each family stays inside one group. */
 window.BK_NAV_FOLD = {
@@ -35381,7 +35682,7 @@ window.bkNavVisible = function(g){ var noRet = !engOk('eng:returns|development')
   return g.sheets.filter(function(n){ return !FOLDED[n] && (!REPORT_NEEDS[n] || engOk(REPORT_NEEDS[n])); }).map(function(n){ return noRet && n === 'Valuation Report' ? 'Property Valuation Report' : n; }); };
 window.bkNavHostOf = function(n){ return FOLDED[n] || n; };
 /* the sub-tab row: at most two words a tab (the full name stays in the page title, the menus and the tooltip) */
-window.BK_NAV_SHORT = { 'Investment Target':'Target', 'Sources & Uses':'Sources/Uses', 'Refi / Recap':'Refi/Recap', 'Valuation Report':'Summary', 'Property Valuation Report':'Property Value', 'Sources and Uses Report':'S&U Report', 'Cash Flow Report':'Cash Flow', 'Waterfall Report':'Waterfall',
+window.BK_NAV_SHORT = { 'Outputs Index':'Directory', 'Investment Target':'Target', 'Sources & Uses':'Sources/Uses', 'Refi / Recap':'Refi/Recap', 'Valuation Report':'Summary', 'Property Valuation Report':'Property Value', 'Sources and Uses Report':'S&U Report', 'Cash Flow Report':'Cash Flow', 'Waterfall Report':'Waterfall',
   'Present Value Report':'Present Value', 'Lease Audit Report':'Lease Audit', 'Audit Report':'Input Audit', 'Budget vs Actual':'Budget/Actual', 'Deal Vectors (M)':'Vectors (M)', 'Lease Cohort CF':'Lease Cohorts', 'Sell vs Hold':'Sell/Hold', 'Benchmarks':'Deal Targets', 'Probability-Weighted':'Probability', 'Market Benchmarks':'Benchmarks', 'After-Tax Report':'After-Tax', 'Business Valuation':'Biz Value', 'Refinance Report':'Refi Report', 'Capital Allocation':'Allocation', 'Storage Lifecycle':'Storage', 'Source Ingestion':'Ingestion', 'Investor Schedules':'Schedules', 'Portfolio Dashboard':'Dashboard', 'Portfolio Rollup':'Rollup', 'Financing Compare':'Compare', 'Covenant Monitor':'Covenants', 'Operating Underwrite':'Op. Underwrite', 'Probability-Weighted':'Probability', 'Property Valuation':'Prop. Value', 'Dev Lease-Up':'Lease-Up', 'Refinancing':'Refinance', 'Reserve Accounts':'Reserves' };
 var label = function(s){ return window.BK_NAV_LABELS[s] || s; };
 window.bkNavLabel = label;
@@ -35480,7 +35781,7 @@ function viewStrip(cs){
 var prev = window.showSheet;
 if(typeof prev === 'function'){ window.showSheet = function(sheet){ var r = prev.apply(this, arguments); try { decorate(); } catch(e){} return r; }; try { showSheet = window.showSheet; } catch(e){} }
 var css = document.createElement('style'); css.id = 'bk-nav-css';
-css.textContent = '.tabnav-primary .grp-btn{padding-left:4px !important;padding-right:1px !important;font-size:10.5px !important;gap:2px !important;letter-spacing:0 !important;box-sizing:border-box;flex:0 0 106px;width:106px;min-width:106px;max-width:106px;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:760px){.tabnav-primary .grp-btn{flex-basis:112px;width:112px;min-width:112px;max-width:112px}}'
+css.textContent = '.tabnav-primary .grp-btn{padding-left:4px !important;padding-right:1px !important;font-size:10.5px !important;gap:6px !important;letter-spacing:0 !important;box-sizing:border-box;flex:0 0 106px;width:106px;min-width:106px;max-width:106px;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:760px){.tabnav-primary .grp-btn{flex-basis:112px;width:112px;min-width:112px;max-width:112px}}'
  + '.rb-tabs .rb-t{padding-left:5px !important;padding-right:5px !important;font-size:12px !important;box-sizing:border-box;width:106px;min-width:106px;max-width:106px;flex:0 0 106px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:760px){.rb-tabs .rb-t{width:106px;min-width:106px;max-width:106px;flex-basis:106px}}'
  + '.bk-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 14px;padding:0 22px}.bk-views .bkv-l{font:600 10.5px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ae-dim,#8a98a8);margin-right:2px}@media print{.bk-views{display:none !important}}.rail-sub{font:600 10.5px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ae-dim,#8a98a8);padding:6px 14px 2px 22px;opacity:.85}.rb-t.rb-gs{margin-left:0;box-shadow:none}';
 css.textContent += '.rail-item:focus-visible,.rail-group-label:focus-visible,.bk-rail-close:focus-visible{outline:2px solid #3E9AE6;outline-offset:-2px}'
@@ -37095,7 +37396,7 @@ html body #viewport table.fin td[data-bk-align="num"], html body #viewport table
 html body #viewport table.fin td[data-bk-kind="num"]{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important; padding-left:6px !important; padding-right:8px !important }
 html body #viewport table.fin.bk-yrs{ font-size:12.5px }
 /* bottom figures bar: the same navy, 7% see-through (no blur, no color shift) */
-html body #bk-kpibar.bk-kpibar, html body #bk-kpibar{ background:var(--bk-navy,#0E2A4A) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important }
+html body #bk-kpibar.bk-kpibar, html body #bk-kpibar{ background:color-mix(in srgb, var(--bk-navy,#0E2A4A) 88%, transparent) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important }
 html body #bk-kpibar .kb-k{ color:#E3ECF7 !important }
 html body #bk-kpibar .kb-s{ color:#CFE0F5 !important }
 @media print{ html body #bk-kpibar{ display:none !important } }
