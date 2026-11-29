@@ -1,5 +1,5 @@
 {
- "recordedFrom": "main at 61b71ef (before the sizing rule was extracted); the sheet, report and verdict text re-recorded for the House/Lender DSCR names (November 2026), after checking every number in all 67 scenarios is unchanged from the 61b71ef record",
+ "recordedFrom": "main at 61b71ef (before the sizing rule was extracted); the sheet, report and verdict text re-recorded for the House/Lender DSCR names (November 2026), after checking every number in all 67 scenarios is unchanged from the 61b71ef record; the Refinancing sheets re-recorded again for the model-defaults note (owner decision, November 2026: pre-filled refinance terms are unconfirmed model defaults), with the engine output, key figures and report of all 67 scenarios unchanged; the Refinancing sheets re-recorded once more for the Lender DSCR label rename in that note (#304: Refinance minimum DSCR became Refinance minimum Lender DSCR), the engine output, key figures and report of all 67 scenarios again unchanged and only the 35 Refinancing sheets different",
  "numbers": "engine numbers to 9 significant digits, under 1e-7 as 0; the sheet and the report exactly",
  "old": {
   "default": {
@@ -574,7 +574,7 @@
  "new": {
   "default": {
    "engine": "52da354b5b0f56514afca141",
-   "sheet": "50c658b32ef6dc6d60e8ebe1",
+   "sheet": "073734c27247a6b8bc379620",
    "key": {
     "ok": true,
     "missing": [],
@@ -614,7 +614,7 @@
   },
   "ltv-binds": {
    "engine": "afa3e9d3c9f8bd51f5f10c6c",
-   "sheet": "0c7e9c06f004ddbc9f46ed65",
+   "sheet": "3badd03c3cc9052ce5d0a435",
    "key": {
     "ok": true,
     "missing": [],
@@ -654,7 +654,7 @@
   },
   "dscr-binds-hard": {
    "engine": "72182f2d2f0110eb9bb649b2",
-   "sheet": "af3f93cea49d7200ff73a576",
+   "sheet": "6fd9cd7bb73ee6653e51d868",
    "key": {
     "ok": true,
     "missing": [],
@@ -694,7 +694,7 @@
   },
   "dy-binds": {
    "engine": "a24e3c1f72142ec30da4c1e3",
-   "sheet": "b299b79b45826da51d76a1d5",
+   "sheet": "56e88c67f3236023f7518bf8",
    "key": {
     "ok": true,
     "missing": [],
@@ -734,7 +734,7 @@
   },
   "requested-binds": {
    "engine": "2d9462b64ed9fa8984546fac",
-   "sheet": "a5a492ab0ac055b4c8d0ac1c",
+   "sheet": "5fd9f1cd977d1fcc39f34b1a",
    "key": {
     "ok": true,
     "missing": [],
@@ -778,7 +778,7 @@
   },
   "requested-above-every-test": {
    "engine": "09f90f589ed2503af3352f2d",
-   "sheet": "748e0373a139a7cf97f3e37a",
+   "sheet": "e976e18571bd3984e8d1b680",
    "key": {
     "ok": true,
     "missing": [],
@@ -822,7 +822,7 @@
   },
   "requested-only": {
    "engine": "dcd8190a1e594a00f0fefeb1",
-   "sheet": "637454c95a3016fdec04ac48",
+   "sheet": "6c194976becaa932281f3309",
    "key": {
     "ok": true,
     "missing": [],
@@ -854,7 +854,7 @@
   },
   "three-different-limits-ltv-lowest": {
    "engine": "c6330bf7c1065a44d9f06cd9",
-   "sheet": "e3634d289854c69109d16069",
+   "sheet": "3400b7f8d803d8298d6b3b4c",
    "key": {
     "ok": true,
     "missing": [],
@@ -894,7 +894,7 @@
   },
   "three-different-limits-dy-lowest": {
    "engine": "03e2e3717cce21251f596f3f",
-   "sheet": "34fd709a613860871e7d6487",
+   "sheet": "63190c0ea1a7f1ea6a3e21a2",
    "key": {
     "ok": true,
     "missing": [],
@@ -934,7 +934,7 @@
   },
   "tie-ltv-and-dy": {
    "engine": "5a313cf9caeccde657dcda8c",
-   "sheet": "b233e62d5fda6ace361d6895",
+   "sheet": "7e413779ee75b791d58a25e4",
    "key": {
     "ok": true,
     "missing": [],
@@ -974,7 +974,7 @@
   },
   "tie-dy-and-requested": {
    "engine": "aaa16f18055b38827ce64218",
-   "sheet": "3bc19d78ca9dc152ee068c27",
+   "sheet": "1e51df06359e01251d65c0ab",
    "key": {
     "ok": true,
     "missing": [],
@@ -1010,7 +1010,7 @@
   },
   "interest-only-2-years": {
    "engine": "136ad52e6fcf2149f7abeed2",
-   "sheet": "0a1cde89646ad72baa163a50",
+   "sheet": "a0e2726b288fb4630f621e0f",
    "key": {
     "ok": true,
     "missing": [],
@@ -1050,7 +1050,7 @@
   },
   "interest-only-whole-term": {
    "engine": "8a539125d68f6e1c13d08bee",
-   "sheet": "9c06989290d8b6ab35f52635",
+   "sheet": "3fb7f86c971cb8ebef17f27e",
    "key": {
     "ok": true,
     "missing": [],
@@ -1090,7 +1090,7 @@
   },
   "amortization-blank": {
    "engine": "adeaa40c6c90d25d27c08b22",
-   "sheet": "1958504c109e67157a5ab11f",
+   "sheet": "01c4f3c84589744afb9969f9",
    "key": {
     "ok": true,
     "missing": [],
@@ -1130,7 +1130,7 @@
   },
   "amortization-27.3-not-rounded": {
    "engine": "95db908e0d076b784dbd5c02",
-   "sheet": "8c046d3690b8eb0afa4a3c00",
+   "sheet": "03686e1f09460adb2331aa31",
    "key": {
     "ok": true,
     "missing": [],
@@ -1170,7 +1170,7 @@
   },
   "amortization-27.5": {
    "engine": "8fede06c3a0a121fb88d4aba",
-   "sheet": "cf50c18d5da62506840b855a",
+   "sheet": "6a43a9a62f74ad84946826b6",
    "key": {
     "ok": true,
     "missing": [],
@@ -1210,7 +1210,7 @@
   },
   "amortization-40": {
    "engine": "3d7807eb638609e92936c402",
-   "sheet": "e9f07f0b8111f574dad6eab5",
+   "sheet": "2b2b16a2bf000eae134b90ec",
    "key": {
     "ok": true,
     "missing": [],
@@ -1250,7 +1250,7 @@
   },
   "lender-noi-after-reserves": {
    "engine": "00862f07253b3fb460174676",
-   "sheet": "4e494bbaa949c24828274c12",
+   "sheet": "a646418da556143a5610bf0f",
    "key": {
     "ok": true,
     "missing": [],
@@ -1290,7 +1290,7 @@
   },
   "value-entered": {
    "engine": "adf2e04febb4c4dd369492c9",
-   "sheet": "eff4890b70615f47a2e3250d",
+   "sheet": "1c587e7358104340dadec2d8",
    "key": {
     "ok": true,
     "missing": [],
@@ -1330,7 +1330,7 @@
   },
   "payoff-exceeds-loan": {
    "engine": "2e251e40871af7185c61a7a2",
-   "sheet": "b33fbf0327030a69b15b8249",
+   "sheet": "a39dc89928a519af34004777",
    "key": {
     "ok": true,
     "missing": [],
@@ -1370,7 +1370,7 @@
   },
   "alternatives-each-test-binding": {
    "engine": "d28afd16b479c2e8d1e286b9",
-   "sheet": "759e509b3a7e196723c419c4",
+   "sheet": "1a139c550719bfc71c8bf839",
    "key": {
     "ok": true,
     "missing": [],
@@ -1435,7 +1435,7 @@
   },
   "huge-numbers": {
    "engine": "1c01b0623298f58e52762686",
-   "sheet": "0545a9518a8c9ed42b2948ed",
+   "sheet": "c89c300cc16268a396dd954e",
    "key": {
     "ok": true,
     "missing": [],
@@ -1479,7 +1479,7 @@
   },
   "rate-blank": {
    "engine": "e3793bccbbe7f614e195a61e",
-   "sheet": "88767045eb621361e410684c",
+   "sheet": "abfbb2981821fb91a3261b29",
    "key": {
     "ok": false,
     "missing": [
@@ -1516,7 +1516,7 @@
   },
   "rate-text": {
    "engine": "e3793bccbbe7f614e195a61e",
-   "sheet": "bac1ce271c1daee9fa90fb27",
+   "sheet": "53aa48de914b7c5e17d766d6",
    "key": {
     "ok": false,
     "missing": [
@@ -1553,7 +1553,7 @@
   },
   "rate-zero": {
    "engine": "e3793bccbbe7f614e195a61e",
-   "sheet": "8cac63a9bcc6eeefad9b49c6",
+   "sheet": "40a12b3f51c46beba58ee222",
    "key": {
     "ok": false,
     "missing": [
@@ -1590,7 +1590,7 @@
   },
   "costs-blank": {
    "engine": "dcd5e232431394f4a07d2982",
-   "sheet": "88edaf76f8f90da540d3dd0d",
+   "sheet": "c4a170e2a629c55df989e5d1",
    "key": {
     "ok": false,
     "missing": [
@@ -1627,7 +1627,7 @@
   },
   "no-lender-test-or-amount": {
    "engine": "9ad869f017f1ec432e1e1a8b",
-   "sheet": "691dd232037f5449f39437df",
+   "sheet": "5bca9457a3afa20e51731215",
    "key": {
     "ok": false,
     "missing": [
@@ -1651,7 +1651,7 @@
   },
   "ltv-limit-without-a-value": {
    "engine": "51107d81ddd9f33c02213734",
-   "sheet": "c1aea480bf7cb7cf77dae179",
+   "sheet": "6f75840fe9a4e38545de98d4",
    "key": {
     "ok": false,
     "missing": [
@@ -1684,7 +1684,7 @@
   },
   "no-value-and-no-ltv-limit": {
    "engine": "6d631d1728be0a6b6443ff1e",
-   "sheet": "542bc2cb206c1140a2ebece4",
+   "sheet": "e0bc17cdbf4fa13708607110",
    "key": {
     "ok": true,
     "missing": [],
@@ -1720,7 +1720,7 @@
   },
   "noi-not-positive": {
    "engine": "194b3df56ce7aaa79853647f",
-   "sheet": "79ba9d015f77c6126633d0f2",
+   "sheet": "59c45da992c0025413626ffc",
    "key": {
     "ok": false,
     "missing": [
@@ -1746,7 +1746,7 @@
   },
   "limits-negative": {
    "engine": "9ad869f017f1ec432e1e1a8b",
-   "sheet": "2e25b8a14055b98266455e73",
+   "sheet": "af15de6ff14473fb6d281c61",
    "key": {
     "ok": false,
     "missing": [
@@ -1770,7 +1770,7 @@
   },
   "limits-zero": {
    "engine": "9ad869f017f1ec432e1e1a8b",
-   "sheet": "a3986b1d500bebe0cf4662ae",
+   "sheet": "4ccfd7e2de08513ec6a5e0c0",
    "key": {
     "ok": false,
     "missing": [
@@ -1794,7 +1794,7 @@
   },
   "limits-text": {
    "engine": "9ad869f017f1ec432e1e1a8b",
-   "sheet": "1ba6aeacf7a79567b085038c",
+   "sheet": "8385375e337cb51266df0c7b",
    "key": {
     "ok": false,
     "missing": [
@@ -1818,7 +1818,7 @@
   },
   "dscr-limit-infinity": {
    "engine": "f1d03dc83b8cbc0f034ce9a1",
-   "sheet": "bd859eb290e2c90675b927e8",
+   "sheet": "fa6c1ae92eee2d1a8d51d3c5",
    "key": {
     "ok": true,
     "missing": [],
@@ -1854,7 +1854,7 @@
   },
   "existing-balance-blank": {
    "engine": "c735481525927edb5b1ff0d5",
-   "sheet": "84445edc56de24a7efac7d10",
+   "sheet": "ade3f82ede5a1e99dcfcc0cf",
    "key": {
     "ok": false,
     "missing": [
