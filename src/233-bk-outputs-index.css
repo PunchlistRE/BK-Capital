@@ -1,0 +1,10 @@
+/* OUTPUT DIRECTORY (src/232). Presentation only, on the design-system tokens. */
+.bk-ox-lead{ margin:0 0 var(--ds-s3); }
+.bk-ox-jump{ display:flex; flex-wrap:wrap; gap:var(--ds-s2); margin-bottom:var(--ds-s4); }
+.bk-ox-jump a{ padding:var(--ds-s1) var(--ds-s3); border:1px solid var(--ds-bar); border-radius:var(--ds-r2); text-decoration:none; }
+.bk-ox-g{ margin-bottom:var(--ds-s4); }
+.bk-ox-g h3{ margin:0 0 var(--ds-s2); font-size:var(--ds-t-l); }
+.bk-ox-g h3 small{ font-weight:400; margin-left:var(--ds-s2); }
+.bk-ox-i{ display:flex; justify-content:space-between; align-items:center; gap:var(--ds-s3); padding:var(--ds-s2) 0; border-top:1px solid var(--ds-bar); }
+.bk-ox-i > div{ flex:1; min-width:0; }
+.bk-ox-i small{ display:block; }

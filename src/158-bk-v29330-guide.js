@@ -310,10 +310,17 @@ function stepScreen(secs, sec, s, g){
   body += fromNote + advBox + '<div id="gd-imp"></div>' + (inner || strip ? '<div class="gd-card">' + inner + '<div id="gd-resw">' + strip + '</div></div>' : '') + (sec.id === 'debt' && !/develop/i.test(String(s.dealType || '')) ? '<div id="gd-dbt"></div>' : '');
   body += (sec.id === 'sources' ? '<div id="gd-su">' + suInner(s) + '</div>' : '') + '<div id="gd-chg"></div>';
   body += '<div class="gd-act"><button type="button" class="gd-btn" id="gd-confirm" onclick="bkGuideConfirm()">Confirm this step and continue</button><button type="button" class="gd-btn ghost" id="gd-next" onclick="bkGuideNext()">Continue without confirming</button><button type="button" class="gd-btn ghost" onclick="bkGuideSkip()">Skip for now</button>' + (i > 0 ? '<button type="button" class="gd-btn link" onclick="bkGuideBack()">Back</button>' : '') + '<button type="button" class="gd-btn link" style="margin-left:auto" onclick="bkGuideDetail(\'' + sec.sheet + '\')">Add more detail on the full sheet</button></div><div style="margin-top:6px"><button type="button" class="gd-btn link" onclick="bkGuideNew()">Start a different deal</button></div>';
+  body += resultLink(sec);
   body += '<p class="sub" id="gd-still" style="margin-top:10px">' + stillHtml(miss, expectedBlank(sec, s)) + '</p></div>';
   return body;
 }
 /* the review's findings for this step: the same engine as the review (src/223), limited to the step's own inputs; each has its class (warning, recommendation, observation) and, where there is one, a proposal that goes through the confirm step */
+/* WHERE THE STEP'S ANSWER SHOWS: the output in the output directory (src/232) that this step's inputs feed, opened where it lives (the guide steps aside with the way back). Only outputs this deal produces. */
+var STEP_OUT = { property:'Property CF', price:'Sources & Uses', land:'Development', income:'Property CF', expenses:'Property CF', debt:'Debt', partners:'Equity Waterfall', exit:'Returns', tax:'After-Tax' };
+function resultLink(sec){ var sh = STEP_OUT[sec.id]; if(!sh || typeof window.bkOutputsIndex !== 'function') return ''; var it = null;
+  safe(function(){ window.bkOutputsIndex().forEach(function(g){ g.items.forEach(function(x){ if(x.sheet === sh) it = x; }); }); }, 0); if(!it) return '';
+  return '<div class="gd-out" id="gd-out" style="margin-top:10px;font-size:13px">Where this shows: <button type="button" class="gd-btn link" style="padding:0" onclick="bkGuideResult(\'' + esc(sh).replace(/'/g, "\\'") + '\')">' + esc(it.label) + '</button> (' + esc(it.purpose.toLowerCase()) + '): ' + esc(it.answers) + ' <button type="button" class="gd-btn link" style="padding:0" onclick="bkGuideResult(\'Outputs Index\')">All outputs</button></div>'; }
+window.bkGuideStepOutput = function(id){ return STEP_OUT[id] || null; };
 function stepFindings(s, sec){ var keys = sec.fields.map(function(fl){ return fl.k; }), q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, null); if(!q) return [];
   return q.findings.filter(function(f){ if(f.kind === 'consequential') return false; return (f.field && keys.indexOf(f.field) > -1) || (f.fieldsOf && f.fieldsOf.some(function(k){ return keys.indexOf(k) > -1; })) || (f.advSec === sec.id && !f.field); }).slice(0, 5); }
 function findingsBox(list){ return list.length && typeof window.bkFindingsHtml === 'function' ? '<div class="gd-adv"><b>From the review of this deal, for this step</b>' + window.bkFindingsHtml(list, { noOpen:true }) + '</div>' : ''; }
@@ -392,6 +399,7 @@ function reviewScreen(secs, s, g){
       : pk('Investor PDF', 'The investor summary: dashboard, sources and uses, annual cash flow, waterfall, returns by exit year, risk, credit and market.', 'Build investor PDF', 'bkReportOpen()', !nOpen))
     + pk('Full property report', 'Every page of the model in navigation order: cover, contents, summaries and the detail behind them.', 'Compile full report', "bkPackOpen('full')", false)
     + (hasWf ? pk('Waterfall summary', 'One page: who contributes, what each tier pays, and what the LP and the GP receive by year.', 'Waterfall summary', 'bkWaterfallSummaryOpen()', false) : '')
+    + (typeof window.bkOutputsIndex === 'function' ? pk('Every output, by what it answers', 'The output directory: operating performance, valuation, financing, returns, tax and investor reporting, each opening where it lives.', 'Open the output directory', "bkGuideResult('Outputs Index')", false) : '')
     + (rets ? pk('Send to the committee', 'Add a note and submit the deal for IC approval; comments and the approval history are kept with the deal.', 'Open Deal Review', "bkGuideDetail('Deal Review')", false) : '') + '</div>';
   h += '<div class="gd-act">' + (rets ? '<button type="button" class="gd-btn ghost" onclick="bkGuideDetail(\'Returns\')">Open Returns</button>' : '<button type="button" class="gd-btn ghost" onclick="bkGuideDetail(\'' + (own ? own.sheet : 'Home') + '\')">Open the report</button>') + '<button type="button" class="gd-btn link" onclick="bkGuideBack()">Back</button><button type="button" class="gd-btn link" style="margin-left:auto" onclick="bkGuideOff()">Turn the guide off</button></div></div>';
   return h;
@@ -515,6 +523,7 @@ window.bkGuideSkip = function(){ var s = bkLoad(), secs = sections(s), sec = sec
 window.bkGuideBack = function(){ var s = bkLoad(), secs = sections(s), i = st.step === 'review' ? secs.length : secs.findIndex(function(x){ return x.id === st.step; }); st.draft = {}; st.step = i > 0 ? secs[i - 1].id : secs[0].id; show(); };
 /* open an input's real box from the review: the guide steps aside (with the way back) and the box is highlighted on its own page */
 window.bkGuideField = function(k){ document.documentElement.classList.remove('bk-guide'); backPill(); if(typeof window.bkInputsGo === 'function') window.bkInputsGo(k); };
+window.bkGuideResult = function(sheet){ document.documentElement.classList.remove('bk-guide'); backPill(); if(typeof window.bkOutputGo === 'function') window.bkOutputGo(sheet); else if(typeof showSheet === 'function') showSheet(sheet); };   /* an output from the directory, with the way back to the guide */
 window.bkGuideDetail = function(sheet){ document.documentElement.classList.remove('bk-guide'); if(typeof showSheet === 'function') showSheet(sheet); };
 /* start the guide on the deal just created (from the new-analysis dialog): no second deal is made */
 window.bkGuideBegin = function(){ setPref(true); st.screen = ''; st.step = null; st.draft = {}; st.checked = {}; var s = bkLoad(); s._guide = { done:{}, skipped:{}, from:null, assumed:[], confirmed:{} }; bkSave(s); show(); paintToggle(); };
