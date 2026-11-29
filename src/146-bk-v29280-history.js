@@ -49,6 +49,7 @@ var queue = [], timer = null;
 /* the log is written just after the edit, off the path that redraws the page and restores focus */
 function flush(){ if(timer){ clearTimeout(timer); timer = null; } var q = queue; queue = []; q.forEach(function(e){ safe(function(){ record(e[0], e[1]); }); }); }
 window.bkHistoryFlush = flush;
+window.bkHistoryPretty = pretty; window.bkHistoryFmt = fmt;   /* the input names and values as the version history writes them, shared with the scenario comparison */
 window.bkSave = wrapper;
 try { bkSave = wrapper; } catch(e){}
 
