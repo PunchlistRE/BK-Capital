@@ -18,13 +18,13 @@ var FB = {
   'finlab-rate':['acqRate', 'Interest rate', 0.0675, pct, ['Financing Lab', 'Deal Optimizer'], 'the loan rate the Financing Lab and the Deal Optimizer start from', function(s){ return debtOn(s) && String(s.debtRateType || 'Fixed') !== 'Floating' && blank(s, 'acqRate'); }],
   'stress-amort':['acqAmort', 'Amortization', 30, yrs, ['Credit Policy', 'Debt Capacity'], 'the stressed-rate debt service in the credit tests', function(s){ return debtOn(s) && blank(s, 'acqAmort'); }],
   'refi-amort':['acqAmort', 'Amortization', 30, yrs, ['Refi / Recap', 'Refinancing'], 'the acquisition loan balance at the refinance', function(s){ return debtOn(s) && blank(s, 'acqAmort'); }],
-  'sizing-dscr':['acqDSCR', 'Minimum lender DSCR', 1.25, x, ['Home', 'Debt'], 'the "Size the loan to policy" helper', function(s){ return debtOn(s) && blank(s, 'acqDSCR'); }],
+  'sizing-dscr':['acqDSCR', 'Minimum Lender DSCR', 1.25, x, ['Home', 'Debt'], 'the "Size the loan to policy" helper', function(s){ return debtOn(s) && blank(s, 'acqDSCR'); }],
   'refi-rate':['refiRate', 'Refinance rate', 0.065, pct, ['Refi / Recap', 'Refinancing'], 'the refinance loan on the refinance pages', function(s){ return debtOn(s) && blank(s, 'refiRate'); }],
   'refi-amort-new':['refiAmort', 'Refinance amortization', 30, yrs, ['Refi / Recap', 'Refinancing', 'Debt'], 'the refinance loan payment', function(s){ return debtOn(s) && blank(s, 'refiAmort'); }],
   'biz-salecost':['saleCostPct', 'Cost of sale', 0.02, pct, ['Business Valuation', 'Sell vs Hold'], 'the property sale in the business valuation', function(s){ return blank(s, 'saleCostPct'); }],
   'dev-stab-cap':['exitCap', 'Cap rate for the stabilized value', 0.06, pct, ['Development', 'Dev Schedule'], 'the stabilized value that sizes the permanent loan', function(s){ return dev(s) && blank(s, 'exitCap'); }],
   'dev-perm-amort':['permAmort', 'Permanent loan amortization', 30, yrs, ['Development', 'Dev Schedule', 'Debt Schedule'], 'the permanent loan payment after the takeout', function(s){ return dev(s) && blank(s, 'permAmort'); }],
-  'dev-perm-dscr':['permDSCR', 'Permanent loan minimum DSCR', 1.25, x, ['Cash Flow Report'], 'the note on what a DSCR-tested lender would lend', function(s){ return dev(s) && blank(s, 'permDSCR'); }],
+  'dev-perm-dscr':['permDSCR', 'Permanent loan minimum Lender DSCR', 1.25, x, ['Cash Flow Report'], 'the note on what a lender testing Lender DSCR would lend', function(s){ return dev(s) && blank(s, 'permDSCR'); }],
   'hold-disc':['holdDiscRate', 'Discount rate', 0.08, pct, ['Hold vs Sell'], 'the hold-or-sell present values (the page already says "8% when none is entered")', function(s){ return blank(s, 'holdDiscRate') && blank(s, 'reverseSolveTargetIRR'); }]
 };
 window.BK_FALLBACKS = FB;

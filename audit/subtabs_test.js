@@ -52,7 +52,7 @@ const A = require(path.join(__dirname, 'deal.js'));
     check('one row at ' + w + ' px: all ' + m.n + ' pages of Property sit on a single line (never wrapped), the row is one tab high, and the page does not scroll sideways', m.n === 11 && m.strip.rows === 1 && m.strip.wrap === 'nowrap' && m.strip.h <= 46 && m.strip.over <= 1, JSON.stringify(m.strip));
     check('at ' + w + ' px the pages that do not fit are reachable: the strip slides, the arrows show, and a fade marks the hidden side', m.strip.scrolls && m.strip.can && m.strip.navShown === 2 && m.strip.fade, JSON.stringify(m.strip)); await p.close(); }
   p = await open(1440, 'light', 'Portfolio Import'); m = await p.evaluate(MEASURE);
-  check('a section whose pages fit (Portfolio Import\'s section, 7 pages) shows no arrows and no fade, and the same one-tab-high row', m.n === 7 && m.strip.rows === 1 && !m.strip.can && m.strip.navShown === 0 && !m.strip.fade && m.strip.h <= 46, JSON.stringify(m.strip)); await p.close();
+  check('a section whose pages fit (Portfolio Import\'s section, 8 pages since the Assumptions Inventory joined it, November 2026) shows no arrows and no fade, and the same one-tab-high row', m.n === 8 && m.strip.rows === 1 && !m.strip.can && m.strip.navShown === 0 && !m.strip.fade && m.strip.h <= 46, JSON.stringify(m.strip)); await p.close();
   /* the open page is brought into view, however far along the strip it is */
   p = await open(1440, 'light', 'Market Benchmarks'); m = await p.evaluate(MEASURE);
   check('opening the last page of Property (Benchmarks) brings its tab into view: the strip is slid along and the tab is whole inside it', m.on.text === 'Benchmarks' && m.strip.onIn && m.strip.sl > 0, JSON.stringify([m.on.text, m.strip]));
