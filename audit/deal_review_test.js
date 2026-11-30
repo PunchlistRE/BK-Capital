@@ -55,8 +55,8 @@ const A = require(path.join(__dirname, 'deal.js')), D = require(path.join(__dirn
   check('the review makes no network request (no AI, no service): everything is computed in the page', p.reqs.length === 0, p.reqs.join(' '));
 
   /* ---- the guide shows it first ---- */
-  const g = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 600)); const t = document.querySelector('.gd').innerText; const rv = document.getElementById('bk-rv'); const i = t.indexOf('Review of the deal'), j = t.indexOf('Entered, not yet reviewed'); return { has: !!rv, order: i > -1 && (j < 0 || i < j), secs: ['What deserves attention first', 'What is known', 'What is missing', 'What is inconsistent', 'Assumptions that matter most'].every(x => t.includes(x)), meas: /Moved by/.test(t) && /fixed step shown/.test(t), steps: /Where this deal stands/i.test(t) }; });
-  check('the guide\'s start screen opens with the review (attention, known, missing, inconsistent, assumptions) above the step list', g.has && g.order && g.secs && g.steps, JSON.stringify(g));
+  const g = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 600)); { const a = document.getElementById('bk-rs-all'); if (a) a.open = true; } const t = document.querySelector('.gd').innerText; const rv = document.getElementById('bk-rv'); const i = t.indexOf('Review of the deal'), j = t.indexOf('Entered, not yet reviewed'); return { has: !!rv, order: i > -1 && j > -1 && j < i, secs: ['What deserves attention first', 'What is known', 'What is missing', 'What is inconsistent', 'Assumptions that matter most'].every(x => t.includes(x)), meas: /Moved by/.test(t) && /fixed step shown/.test(t), steps: /Where this deal stands/i.test(t) }; });
+  check('the guide\'s start screen carries the review (attention, known, missing, inconsistent, assumptions) below the step list, behind a closed Full review', g.has && g.order && g.secs && g.steps, JSON.stringify(g));
   check('the measured table states the fixed steps and that nothing in the deal changes', g.meas);
   await p.evaluate(() => bkGuideField('exitCap')); await p.waitForTimeout(1500);
   const o = await p.evaluate(() => ({ guide: document.documentElement.classList.contains('bk-guide'), back: !!document.getElementById('bk-guide-back'), box: !!document.getElementById('ae-exitCap') || !!document.querySelector('#viewport [data-bk-key="exitCap"]'), flash: !!document.querySelector('.bk-ask-flash'), cur: currentSheet }));
@@ -68,7 +68,7 @@ const A = require(path.join(__dirname, 'deal.js')), D = require(path.join(__dirn
 
   /* ---- a deal the model is withholding results on ---- */
   await patch(p, { exitCap: '', holdYears: '' });
-  const w = await p.evaluate(async () => { const q = bkDealFindings(bkLoad(), { measure: true }); bkGuideOn(); bkGuideWhere(); await new Promise(r => setTimeout(r, 800)); return { can: q.can, measured: q.measuredRun && !!q.measured, top: q.attention.slice(0, 2).map(f => f.tier + ':' + f.field), txt: document.querySelector('.gd').innerText }; });
+  const w = await p.evaluate(async () => { const q = bkDealFindings(bkLoad(), { measure: true }); bkGuideOn(); bkGuideWhere(); await new Promise(r => setTimeout(r, 800)); { const x = document.getElementById('bk-rs-all'); if (x) x.open = true; } return { can: q.can, measured: q.measuredRun && !!q.measured, top: q.attention.slice(0, 2).map(f => f.tier + ':' + f.field), txt: document.querySelector('.gd').innerText }; });
   check('while the model withholds results, required inputs lead, and no measured effect is shown (the model would be measuring a deal it will not calculate)', !w.can && !w.measured && w.top.every(x => x.startsWith('0:')) && /withholding results/.test(w.txt), JSON.stringify(w.top));
   await p.context().close();
 

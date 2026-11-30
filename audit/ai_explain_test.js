@@ -14,7 +14,7 @@ const A = require(path.join(__dirname, 'deal.js'));
   /* wait for the page to settle rather than a fixed pause (a slow runner can still be drawing the measured part of the review): the measured table has replaced "Measuring", and, when the layer is on, every explanation slot is painted */
   const settle = async (p, ai) => { await p.waitForTimeout(150); await p.waitForFunction(() => { const m = document.getElementById('bk-rv-meas'); return !m || !/Measuring/.test(m.innerText); }, null, { timeout: 30000 }).catch(() => {});
     if (ai) await p.waitForFunction(() => document.querySelectorAll('.bk-ai-x').length > 0, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(150); };
-  const review = async (p) => { await p.evaluate(() => { bkGuideOn(); }); await settle(p); };
+  const review = async (p) => { await p.evaluate(() => { bkGuideOn(); }); await settle(p); await p.evaluate(() => { const a = document.getElementById('bk-rs-all'); if (a) a.open = true; }); };
   const p = await open();
 
   /* ---- 1. off by default: no provider, nothing on the page, nothing asked ---- */
