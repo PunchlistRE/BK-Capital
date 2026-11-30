@@ -16,8 +16,10 @@ function num(v){ var n = Number(v); return isFinite(n) ? n : NaN; }
 function eq(a, b){ return a === b || JSON.stringify(a) === JSON.stringify(b); }
 function active(){ return typeof window.bkHasActiveDeal !== 'function' || window.bkHasActiveDeal(); }
 function isDev(s){ return /develop|redevelop/i.test(String((s || {}).dealType || '')); }
-function pretty(k){ return typeof window.bkHistoryPretty === 'function' ? window.bkHistoryPretty(k) : String(k); }
-function fmt(k, v){ return typeof window.bkHistoryFmt === 'function' ? window.bkHistoryFmt(k, v) : String(v); }
+/* curveShiftRent is the case drivers' shift to rent growth, in percentage points; unset means no shift. The shared history formatter would print it as a bare decimal and an unset one as "(blank)". */
+var NAMES = { curveShiftRent:'Rent growth shift (points)' };
+function pretty(k){ return NAMES[k] || (typeof window.bkHistoryPretty === 'function' ? window.bkHistoryPretty(k) : String(k)); }
+function fmt(k, v){ if(k === 'curveShiftRent'){ var n = Number(v) || 0; return (n > 0 ? '+' : '') + (n * 100).toFixed(2).replace(/\.?0+$/, '') + '%'; } return typeof window.bkHistoryFmt === 'function' ? window.bkHistoryFmt(k, v) : String(v); }
 
 /* ------------------------------------------------------------------ the nine measures (and the detail) */
 var M = [   /* id, label, kind (money | pct | x), where it comes from */
