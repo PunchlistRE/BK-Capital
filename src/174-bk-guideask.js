@@ -157,6 +157,7 @@ add('Print or save as PDF', ['print', 'pdf', 'save as pdf', 'export pdf', 'full 
 add('Bottom band: key figures', ['bottom band', 'footer', 'bottom bar', 'key figures', 'total equity', 'loan amount'], 'The bar at the bottom shows Total Equity, Loan Amount, Lender DSCR, Yield on Cost, Levered and Unlevered IRR, Equity Multiple, Net Profit and the Case, for the deal and case in view.', P('Home', null, ['Overview', 'Home']));
 
 T.slice(-12).forEach(function(t){ t.boost = 3; });   /* the newer, more specific topics win a tie with an older general one */
+T.forEach(function(t){ if(t.title === 'Scenarios and comparison') t.boost = 3; });   /* the comparison page ranks above the older "Save a valuation scenario" for the words they share (compare scenarios) */
 var GEN = null;
 window.bkKindFmt = function(f, v){ return kindFmt(f, v); };   /* the Inputs index shows each value as Ask the guide does */
 function kindFmt(f, v){
