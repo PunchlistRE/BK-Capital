@@ -30854,6 +30854,9 @@ add('Preferred equity shortfalls', ['preferred equity', 'preferred redemption', 
 add('Scenarios and comparison', ['scenario', 'scenarios', 'save as scenario', 'compare scenarios', 'what changed', 'attribution', 'interaction', 'upside vs downside', 'compare versions'], function(s){ var n = safe(function(){ return window.bkScenarioList().length; }, 0);
   return 'Scenarios are saved copies of the deal\'s inputs; saving one never changes the deal, and a comparison saves nothing. Compare the current inputs, the Upside or Downside case, any saved scenario or any saved version, two at a time. The page shows what changed (the inputs that differ), what it did (nine measures: property value, NOI, cash flow, equity, LTV, lender DSCR, debt yield, IRR and equity multiple, with profit, exit, and capital required and released in the detail), and why. To say why, each changed input is applied alone to the first scenario and the model is run: that is its own effect, and it does not depend on order. The interaction line is what the changes do together beyond their separate effects, so the pieces add exactly to the total change. Inputs that are one structure and cannot be applied alone (rate type and its index terms, repayment structure, prepayment terms, preferred equity, a mezzanine loan) are attributed together as a group, with the reason, and you are asked to confirm that method; nothing is approximated. Every figure is the same underwriting engine the pages use.'
     + now('Scenarios saved on this deal', n ? String(n) : ''); }, P('Scenarios', null, ['Analysis', 'Scenarios']));
+add('Portfolio comparison', ['portfolio comparison', 'compare portfolio', 'compare the portfolio', 'portfolio upside downside', 'portfolio without a holding', 'what moved the portfolio', 'which holding moved'], function(s){ var n = safe(function(){ return window.bkPortfolioLoad().length; }, 0);
+  return 'Portfolio > Portfolio Compare sets the portfolio under any two states side by side: as saved, every holding in its Upside or Downside case, or without one holding. It shows which holdings differ, nine portfolio measures (value, debt, equity in the value, NOI, LTV, cap rate, portfolio IRR, multiple and the debt maturing within 24 months, with profit and equity contributed in the detail), and what moved the result holding by holding: each differing holding is swapped alone into the first state and the portfolio is run again. The interaction line is what they do together (a portfolio IRR is not the sum of its holdings\' IRRs), so the pieces add exactly to the total change. Every figure is the Portfolio Analysis page\'s own; nothing is saved and no deal is changed.'
+    + now('Holdings saved to the portfolio', n ? String(n) : ''); }, P('Portfolio Compare', null, ['Portfolio', 'Portfolio Compare']));
 add('Covenants', ['covenant', 'covenants', 'lender test', 'cash sweep'], 'Covenant tests over the hold are on Debt > Covenant Monitor.', P('Covenant Monitor', null, ['Debt', 'Covenant Monitor']));
 add('Debt capacity and credit policy', ['debt capacity', 'credit policy', 'house policy', 'credit box', 'policy test'], 'The house credit box and what debt the deal can carry are on Credit & IC > Debt Capacity and Credit Policy.', P('Debt Capacity', null, ['Credit & IC', 'Debt Capacity']));
 
@@ -34551,8 +34554,8 @@ var P = function(v, d){ return v === null || v === undefined || !isFinite(v) ? '
 var X = function(v){ return v === null || v === undefined || !isFinite(v) ? '-' : v.toFixed(2) + 'x'; };
 function parseDate(t){ return safe(function(){ return bkParseDealDate(t, null); }, null); }
 
-window.bkPortfolioAnalysis = function(){
-  var saved = safe(function(){ return bkPortfolioLoad(); }, []) || [], today = new Date(), horizon = new Date(today.getFullYear(), today.getMonth() + 24, today.getDate());
+window.bkPortfolioAnalysis = function(list){   /* a list of saved-deal snapshots may be passed (the portfolio comparison, src/239); with none, the saved portfolio */
+  var saved = Array.isArray(list) ? list : (safe(function(){ return bkPortfolioLoad(); }, []) || []), today = new Date(), horizon = new Date(today.getFullYear(), today.getMonth() + 24, today.getDate());
   var C = safe(function(){ return bkPortfolioConsolidated(saved); }, null);
   var H = saved.map(function(snap){ var m = safe(function(){ return bkPortfolioMetricsFor(snap); }, { ok:false }) || { ok:false };
     var noi = n(m.y1noi), cap = n(snap.exitCap) || n(m.exitCap), price = n(m.purchasePrice) || n(snap.purchasePrice), value = noi > 0 && cap > 0 ? noi / cap : price;
@@ -34915,7 +34918,8 @@ window.bkDealFindings = function(s, o){ s = s || bkLoad(); o = o || {}; var key 
     if(r.status === 'missing') add({ kind:'missing', tier:0, group:g, field:r.k, title:lab + ' is not entered', detail:'The model withholds results until it is in.', rule:'bkModelNeeds: required' });
     else if(r.status === 'needed') add({ kind:'missing', tier:2, group:g, field:r.k, title:lab + ' is needed for the deal to be investment-ready', detail:'Results show without it, but the deal is not investment-ready.', rule:'bkModelNeeds: investment' });
     else if(r.status === 'expected'){ var eff = o.measure ? blankEffect(r.k, s, base) : null, ex = window.BKReg.expectedMissing ? (window.BKReg.expectedMissing(s, true).filter(function(x){ return x.key === r.k; })[0] || {}) : {};
-      add({ kind:'missing', tier:3, group:g, field:r.k, title:String(lab).replace(/,.*$/, '') + ' is not entered', detail:ex.effect ? ex.effect.charAt(0).toUpperCase() + ex.effect.slice(1) + '.' : 'Counted as zero or left to the model\'s fallback.', measured:eff, impact:eff ? Math.abs(eff.m.v) : null,
+      var ts = typeof window.bkTaxRateStatus === 'function' ? window.bkTaxRateStatus(r.k, s) : null, dflt = ts && ts.entered && ts.state === 'provisional';   /* an after-tax rate the engine saved when the After-Tax page was opened: shown on the page, but still the model's default */
+      add({ kind:'missing', tier:3, group:g, field:r.k, title:String(lab).replace(/,.*$/, '') + (dflt ? ' is the model\'s default (' + pct(ts.value, ts.value * 100 % 1 ? 1 : 0).replace(/\.0+%$/, '%') + '), not confirmed' : ' is not entered'), detail:ex.effect ? ex.effect.charAt(0).toUpperCase() + ex.effect.slice(1) + '.' : 'Counted as zero or left to the model\'s fallback.', measured:eff, impact:eff ? Math.abs(eff.m.v) : null,
         impactText:eff ? 'with the guide\'s suggestion (' + (eff.sug < 1 ? pct(eff.sug) : '$' + Math.round(eff.sug).toLocaleString('en-US')) + '): ' + show(eff.m) : 'no benchmark to measure it against', rule:'BKReg.requirement: expected' }); }
     else if(r.status === 'incomplete') add({ kind:'missing', tier:3, group:g, field:r.k, title:lab + ' is incomplete', detail:r.note || '', rule:'Inputs index: incomplete' });
   });
@@ -35958,6 +35962,128 @@ function page(){
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Scenarios', page); else RENDERERS['Scenarios'] = page;
 })();
 </script>
+<script id="bk-portfolio-compare">/* PORTFOLIO COMPARISON. Compare the portfolio under any two states and see what moved the result, holding by holding. It is the deal-level scenario comparison (src/238) one level up.
+   A state is a list of saved deals: the portfolio as saved, every holding under its Upside or Downside case drivers, or the portfolio without one holding.
+   Every figure is the Portfolio Analysis page's own (bkPortfolioAnalysis on a list of deals, src/219): value, debt, NOI, LTV, cap rate, the combined dated-flow IRR and multiple, the debt maturing. This part
+   contains no IRR, XIRR or discounting code; it runs the existing functions on scratch copies of the saved deals and writes nothing.
+   Attribution, as in src/238: each holding that differs between A and B is swapped alone into A and the portfolio is run again; that is its effect. The interaction line is the combined change less the sum
+   of the separate effects (a portfolio IRR is not a sum of holding IRRs), so the holdings and the interaction add exactly to the total change. */
+(function(){
+'use strict';
+if(typeof RENDERERS === 'undefined' || typeof window.bkPortfolioAnalysis !== 'function' || typeof window.bkPortfolioLoad !== 'function') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+function fin(v){ return v !== null && v !== undefined && isFinite(v) ? Number(v) : null; }
+function eq(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+function keyOf(snap){ return String(typeof window.bkPortfolioKey === 'function' ? window.bkPortfolioKey(snap) : (snap.dealId || snap.name)); }
+function nameOf(snap){ return snap.name || snap.dealId || 'Untitled'; }
+
+var M = [
+  { id:'value',  label:'Gross asset value',              kind:'money', note:'each holding\'s year-1 NOI over its exit cap rate, or its price (as Portfolio Analysis)', get:function(r){ return r.gav; } },
+  { id:'debt',   label:'Debt',                           kind:'money', note:'the loans at origination', get:function(r){ return r.debt; } },
+  { id:'eqv',    label:'Equity in the value',            kind:'money', note:'value less debt', get:function(r){ return r.equity; } },
+  { id:'noi',    label:'NOI, year 1',                    kind:'money', note:'after reserves', get:function(r){ return r.noi; } },
+  { id:'ltv',    label:'Portfolio LTV',                  kind:'pct',   note:'debt over value', get:function(r){ return r.ltv; } },
+  { id:'cap',    label:'Portfolio cap rate',             kind:'pct',   note:'NOI over the value of the holdings with income', get:function(r){ return r.capRate; } },
+  { id:'irr',    label:'Portfolio IRR',                  kind:'pct',   note:'one combined dated equity cash flow (not an average of the deals)', get:function(r){ return r.irr; } },
+  { id:'moic',   label:'Portfolio multiple',             kind:'x',     note:'distributed over contributed', get:function(r){ return r.moic; } },
+  { id:'mat',    label:'Debt maturing within 24 months', kind:'money', note:'the refinancing exposure', get:function(r){ return r.maturing; } }];
+var X = [
+  { id:'profit', label:'Net profit',        kind:'money', note:'distributions less contributions, all holdings', get:function(r){ return r.C ? r.C.profit : null; } },
+  { id:'contrib',label:'Equity contributed',kind:'money', note:'the dated contributions the IRR is computed on', get:function(r){ return r.C ? r.C.contrib : null; } },
+  { id:'count',  label:'Properties',        kind:'int',   note:'holdings the engine could run', get:function(r){ return r.count; } }];
+window.BK_PCOMPARE_MEASURES = M; window.BK_PCOMPARE_DETAIL = X;
+
+/* ---------------------------------------------------------------- the states */
+function saved(){ return safe(function(){ return window.bkPortfolioLoad(); }, []) || []; }
+window.bkPortfolioCompareSources = function(){
+  var out = [{ key:'base', label:'Portfolio as saved' }, { key:'case:Upside', label:'Every holding, Upside case' }, { key:'case:Downside', label:'Every holding, Downside case' }];
+  saved().forEach(function(sn){ out.push({ key:'without:' + keyOf(sn), label:'Without ' + nameOf(sn) }); });
+  return out; };
+/* a state is a list of { key, name, snap }; the case states apply each holding's own case drivers to its saved inputs (the same overrides the header's case control uses), then run it as Base */
+window.bkPortfolioCompareState = function(src){
+  var L = saved(), p = String(src || 'base').split(':'), t = p[0], id = p.slice(1).join(':');
+  var row = function(sn, snap){ return { key:keyOf(sn), name:nameOf(sn), snap:snap }; };
+  if(t === 'base') return L.map(function(sn){ return row(sn, sn); });
+  if(t === 'case') return L.map(function(sn){ var ov = typeof window.bkScenarioOverrides === 'function' ? safe(function(){ return window.bkScenarioOverrides(sn, id); }, {}) : {}; return row(sn, Object.assign({}, sn, ov, { scenarioCase:'Base' })); });
+  if(t === 'without') return L.filter(function(sn){ return keyOf(sn) !== id; }).map(function(sn){ return row(sn, sn); });
+  return null; };
+
+/* ---------------------------------------------------------------- measures of a state */
+var memo = null;
+function withMemo(fn){   /* the same deal is run many times across the swaps: remember each deal's engine answer for the length of one comparison (a pure function of its saved inputs) */
+  var names = ['bkPortfolioMetricsFor', 'bkPortfolioMonthlyFor'], orig = {}, cache = {};
+  names.forEach(function(n){ var f = window[n]; if(typeof f !== 'function') return; orig[n] = f; cache[n] = {};
+    window[n] = function(snap){ var k = JSON.stringify(snap); return k in cache[n] ? cache[n][k] : (cache[n][k] = f.apply(this, arguments)); }; });
+  try { return fn(); } finally { names.forEach(function(n){ if(orig[n]) window[n] = orig[n]; }); }
+}
+function measure(state){
+  var r = safe(function(){ return window.bkPortfolioAnalysis(state.map(function(x){ return x.snap; })); }, null), v = {};
+  M.concat(X).forEach(function(m){ v[m.id] = r && r.ok ? fin(m.get(r)) : null; });
+  return { vals:v, ok:!!(r && r.ok), irrNote:r && r.C ? r.C.reason : '' };
+}
+function sub(a, b){ var o = {}; M.concat(X).forEach(function(m){ o[m.id] = a[m.id] === null || b[m.id] === null ? null : a[m.id] - b[m.id]; }); return o; }
+
+/* the inputs that differ for one holding, named */
+var SKIP = { _history:1, _scenarios:1, scenarioCase:1 };
+function diffKeys(a, b){ var ks = {}, out = []; Object.keys(Object.assign({}, a, b)).forEach(function(k){ if(!SKIP[k] && !eq(a && a[k], b && b[k])) ks[k] = 1; }); Object.keys(ks).forEach(function(k){ out.push(k); }); return out; }
+function pretty(k){ return k === 'curveShiftRent' ? 'Rent growth shift (points)' : typeof window.bkHistoryPretty === 'function' ? window.bkHistoryPretty(k) : k; }
+
+window.bkPortfolioCompare = function(A, B){
+  if(!A || !B) return { ok:false, errors:['One of the two states could not be found.'] };
+  return withMemo(function(){
+    var mA = measure(A), mB = measure(B);
+    if(!mA.ok || !mB.ok) return { ok:false, errors:['The portfolio engine could not run ' + (!mA.ok && !mB.ok ? 'either state' : !mA.ok ? 'A' : 'B') + '. A state needs at least one saved deal that runs.'] };
+    var ka = A.map(function(x){ return x.key; }), kb = B.map(function(x){ return x.key; }), keys = ka.concat(kb.filter(function(k){ return ka.indexOf(k) < 0; }));
+    var at = function(S, k){ return S.filter(function(x){ return x.key === k; })[0] || null; };
+    var holdings = [], total = sub(mB.vals, mA.vals), sum = {}; M.concat(X).forEach(function(m){ sum[m.id] = 0; });
+    keys.forEach(function(k){
+      var a = at(A, k), b = at(B, k); if(eq(a && a.snap, b && b.snap)) return;
+      var swapped = a ? A.map(function(x){ return x.key === k ? b : x; }).filter(Boolean) : A.concat([b]);   /* B's version of this holding in A (dropped when B leaves it out, appended when only B has it) */
+      var m = measure(swapped), eff = sub(m.vals, mA.vals);
+      M.concat(X).forEach(function(mm){ if(eff[mm.id] !== null && sum[mm.id] !== null) sum[mm.id] += eff[mm.id]; else sum[mm.id] = null; });
+      holdings.push({ key:k, name:(b || a).name, what:!b ? 'left out of B' : !a ? 'only in B' : diffKeys(a.snap, b.snap).length + ' input' + (diffKeys(a.snap, b.snap).length === 1 ? '' : 's') + ' differ', inputs:a && b ? diffKeys(a.snap, b.snap).map(pretty) : [], impact:eff });
+    });
+    var inter = {}, rec = {}; M.concat(X).forEach(function(m){ inter[m.id] = total[m.id] === null || sum[m.id] === null ? null : total[m.id] - sum[m.id]; rec[m.id] = total[m.id] === null || sum[m.id] === null ? null : (sum[m.id] + inter[m.id]) - total[m.id]; });
+    return { ok:true, A:mA.vals, B:mB.vals, holdings:holdings, total:total, interaction:inter, reconcile:rec, runs:holdings.length + 2 };
+  });
+};
+
+/* ---------------------------------------------------------------- the page */
+var selA = 'base', selB = 'case:Downside', selM = 'irr', result = null, busy = false;
+function fv(m, v){ if(v === null || v === undefined || !isFinite(v)) return 'n/a'; if(m.kind === 'money') return (v < 0 ? '($' : '$') + Math.round(Math.abs(v)).toLocaleString('en-US') + (v < 0 ? ')' : ''); if(m.kind === 'pct') return (v * 100).toFixed(2) + '%'; if(m.kind === 'x') return v.toFixed(2) + 'x'; return String(Math.round(v)); }
+function fd(m, v){ if(v === null || v === undefined || !isFinite(v)) return 'n/a'; var s = v > 0 ? '+' : v < 0 ? '−' : '', a = Math.abs(v); if(a < (m.kind === 'money' ? 0.5 : m.kind === 'int' ? 0.5 : 5e-7)) return '–';
+  return m.kind === 'money' ? s + '$' + Math.round(a).toLocaleString('en-US') : m.kind === 'pct' ? s + (a * 100).toFixed(2) + ' pts' : m.kind === 'x' ? s + a.toFixed(2) + 'x' : s + Math.round(a); }
+function tbl(head, body){ return '<div class="tbl-wrap" style="margin-top:12px"><table class="fin"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'; }
+function sel(id, cur){ return '<select id="' + id + '" onchange="bkPortfolioComparePick(\'' + id + '\',this.value)">' + window.bkPortfolioCompareSources().map(function(o){ return '<option value="' + esc(o.key) + '"' + (o.key === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>'; }
+window.bkPortfolioComparePick = function(id, v){ if(id === 'bk-pc-a') selA = v; else if(id === 'bk-pc-b') selB = v; else if(id === 'bk-pc-m') selM = v; if(id !== 'bk-pc-m') result = null; if(typeof showSheet === 'function') showSheet('Portfolio Compare'); };
+window.bkPortfolioCompareRun = function(){ if(busy) return; busy = true; try { result = window.bkPortfolioCompare(window.bkPortfolioCompareState(selA), window.bkPortfolioCompareState(selB)); result.labels = [selA, selB]; } finally { busy = false; } if(typeof showSheet === 'function') showSheet('Portfolio Compare'); };
+function results(){
+  if(!result) return '<div class="bk-ds-note">Choose two states and press Compare. It runs the same portfolio engine on each; nothing is saved and no deal is changed.</div>';
+  if(!result.ok) return '<div class="note-flag"><span>&#9888;</span><div><b>This comparison could not be run.</b> ' + esc((result.errors || []).join(' ')) + '</div></div>';
+  var R = result, nm = function(k){ var S = window.bkPortfolioCompareSources().filter(function(o){ return o.key === k; })[0]; return S ? S.label : k; }, la = nm(R.labels[0]), lb = nm(R.labels[1]);
+  var diff = R.holdings.length ? tbl('<tr><th class="rowlabel-h">Holding</th><th style="text-align:left">What differs between A and B</th></tr>', R.holdings.map(function(h){ return '<tr><td class="rowlabel">' + esc(h.name) + '</td><td style="text-align:left">' + esc(h.what) + (h.inputs.length ? ': ' + esc(h.inputs.slice(0, 6).join(', ') + (h.inputs.length > 6 ? ' and ' + (h.inputs.length - 6) + ' more' : '')) : '') + '</td></tr>'; }).join(''))
+    : '<div class="bk-ds-note">No holding differs between these two states.</div>';
+  var row = function(m){ return '<tr><td class="rowlabel" title="' + esc(m.note) + '">' + esc(m.label) + '</td><td>' + fv(m, R.A[m.id]) + '</td><td>' + fv(m, R.B[m.id]) + '</td><td>' + fd(m, R.total[m.id]) + '</td></tr>'; };
+  var head = '<tr><th class="rowlabel-h">Measure</th><th>' + esc(la) + '</th><th>' + esc(lb) + '</th><th>Change</th></tr>';
+  var nine = tbl(head, M.map(row).join('')) + '<details style="margin-top:8px"><summary>More detail: profit, equity contributed, properties</summary>' + tbl(head, X.map(row).join('')) + '</details>';
+  var mm = M.concat(X).filter(function(m){ return m.id === selM; })[0] || M[6], rows = R.holdings.map(function(h){ return '<tr><td class="rowlabel">' + esc(h.name) + '</td><td style="text-align:left">' + esc(h.what) + '</td><td>' + fd(mm, h.impact[mm.id]) + '</td></tr>'; }).join('');
+  rows += '<tr><td class="rowlabel">Interaction <span class="status-chip">remainder</span></td><td style="text-align:left">the combined result less the sum of the separate effects</td><td>' + fd(mm, R.interaction[mm.id]) + '</td></tr>';
+  rows += '<tr class="grandtotal"><td class="rowlabel">Total change</td><td style="text-align:left">' + esc(lb) + ' less ' + esc(la) + '</td><td>' + fd(mm, R.total[mm.id]) + '</td></tr>';
+  var okRec = R.reconcile[mm.id] === null || Math.abs(R.reconcile[mm.id]) < 1e-9;
+  var attr = '<div class="ae-row" style="margin-top:14px">What moved the result: show the effect on <select id="bk-pc-m" onchange="bkPortfolioComparePick(\'bk-pc-m\',this.value)">' + M.concat(X).map(function(m){ return '<option value="' + m.id + '"' + (m.id === mm.id ? ' selected' : '') + '>' + esc(m.label) + '</option>'; }).join('') + '</select></div>'
+    + tbl('<tr><th class="rowlabel-h">Holding</th><th style="text-align:left">Change</th><th>Effect on ' + esc(mm.label) + '</th></tr>', rows)
+    + '<div class="bk-ds-note">Each holding that differs is swapped alone into <b>' + esc(la) + '</b> and the portfolio is run again: that is its own effect, and it does not depend on the order. The interaction line is what the holdings do together beyond their separate effects (a portfolio return is not the sum of its holdings\' returns). The holdings and the interaction add exactly to the total change' + (okRec ? '' : ' (<b>this one does not tie</b>)') + '. ' + R.runs + ' portfolio runs.</div>';
+  return '<div class="rp-sec" style="margin-top:16px">1. What differs: the holdings that change</div>' + diff + '<div class="rp-sec" style="margin-top:16px">2. What it did: the portfolio results</div>' + nine + '<div class="rp-sec" style="margin-top:16px">3. Why: what moved the result</div>' + attr; }
+function page(){
+  var L = saved();
+  if(!L.length) return { title:'Portfolio Compare', crumbs:'Portfolio', desc:'Compare the portfolio under any two states and see which holding moved the result.', meta:{ Holdings:'0' }, sidebar:'', main:'<div class="ae rp"><div class="note-flag" style="margin-top:14px"><span>&#9888;</span><div><b>No holdings yet.</b> Save each property to the portfolio from its own deal (Portfolio page, Save Active Deal). <a href="#" onclick="showSheet(\'Portfolio\');return false">Open Portfolio</a></div></div></div>' };
+  var cmp = '<div class="ae-row" style="margin:12px 0">Compare <b>A</b> ' + sel('bk-pc-a', selA) + ' with <b>B</b> ' + sel('bk-pc-b', selB) + ' <button type="button" class="pri bk-btn" onclick="bkPortfolioCompareRun()">Compare</button></div>';
+  return { title:'Portfolio Compare', crumbs:'Portfolio', desc:'Compare the portfolio under any two states (as saved, every holding in its Upside or Downside case, or without one holding) and see which holding moved the result.', meta:{ Holdings:String(L.length) }, sidebar:'', main:'<div class="ae rp">' + cmp + results() + '</div>' };
+}
+if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Portfolio Compare', page); else RENDERERS['Portfolio Compare'] = page;
+})();
+</script>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,
    with the same groups and sheets in the same order and the same names). Presentation only: no sheet, renderer or calculation changes. A sheet is in exactly one place; a sheet that exists but is not listed lands in Model & Data > Other so none vanishes.
    Conditional: the Development group (Operations) shows on development deals, the Business tab on deals with an operating business; both menus follow together. The SYS_ sheets stay hidden in both.
@@ -35990,7 +36116,7 @@ window.BK_NAV = [
   { id:'credit', label:'Credit & IC', q:'Does it meet house policy?', color:'#7A3E4D', cond:'eng:returns', groups:[ { label:'Credit & IC', sheets:['IC Memo', 'Credit Policy', 'Debt Capacity', 'Deal Remedies', 'Deal Review'] } ] },
   { id:'business', label:'Business', q:'Operating-business deals only', color:'#6B4E71', cond:'business', groups:[ { label:'Operating business', sheets:['Business Model', 'Business Valuation', 'Sell vs Hold'] } ] },
   { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Outputs Index', 'Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
-  { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio Analysis', 'Portfolio', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
+  { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio Analysis', 'Portfolio Compare', 'Portfolio', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
   { id:'model', label:'Model & Data', q:'Can we trust the model? Admin', color:'#A93B2C', groups:[
       { label:'Checks', sheets:['Model Checks', 'Assumptions Inventory', 'QA', 'Version History', 'Source Lineage', 'Storage Lifecycle'] },
       { label:'Data', sheets:['Portfolio Import', 'Data Export', 'Cloud Sync'] },

@@ -1200,6 +1200,11 @@
 "close": "</script>"
 },
 {
+"file": "239-bk-portfolio-compare.js",
+"open": "\n<script id=\"bk-portfolio-compare\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"
