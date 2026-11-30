@@ -18,8 +18,8 @@ var P = function(v, d){ return v === null || v === undefined || !isFinite(v) ? '
 var X = function(v){ return v === null || v === undefined || !isFinite(v) ? '-' : v.toFixed(2) + 'x'; };
 function parseDate(t){ return safe(function(){ return bkParseDealDate(t, null); }, null); }
 
-window.bkPortfolioAnalysis = function(){
-  var saved = safe(function(){ return bkPortfolioLoad(); }, []) || [], today = new Date(), horizon = new Date(today.getFullYear(), today.getMonth() + 24, today.getDate());
+window.bkPortfolioAnalysis = function(list){   /* a list of saved-deal snapshots may be passed (the portfolio comparison, src/239); with none, the saved portfolio */
+  var saved = Array.isArray(list) ? list : (safe(function(){ return bkPortfolioLoad(); }, []) || []), today = new Date(), horizon = new Date(today.getFullYear(), today.getMonth() + 24, today.getDate());
   var C = safe(function(){ return bkPortfolioConsolidated(saved); }, null);
   var H = saved.map(function(snap){ var m = safe(function(){ return bkPortfolioMetricsFor(snap); }, { ok:false }) || { ok:false };
     var noi = n(m.y1noi), cap = n(snap.exitCap) || n(m.exitCap), price = n(m.purchasePrice) || n(snap.purchasePrice), value = noi > 0 && cap > 0 ? noi / cap : price;
