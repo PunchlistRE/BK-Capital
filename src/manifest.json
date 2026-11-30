@@ -1135,6 +1135,11 @@
 "close": "</script>"
 },
 {
+"file": "227-bk-review-badges.js",
+"open": "\n<script id=\"bk-review-badges\">",
+"close": "</script>"
+},
+{
 "file": "227-bk-land-allocation.js",
 "open": "\n<script id=\"bk-land-allocation\">",
 "close": "</script>"

@@ -27,7 +27,7 @@ const A = require(path.join(__dirname, 'deal.js'));
   check('a proposal is ranked by materiality: its measured effect is the engine re-run with the proposed figure', m.length > 0 && m.every(r => r[1] && r[2]), JSON.stringify(m));
 
   /* the old blocks are gone, the review stands in for them */
-  const w = await p.evaluate(async () => { bkGuideOn(); await new Promise(r => setTimeout(r, 900)); const t = document.querySelector('.gd').innerText; return { t, cls: [...document.querySelectorAll('.bk-rv-cls')].map(e => e.textContent), h: /What to consider/.test(t) }; });
+  const w = await p.evaluate(async () => { bkGuideOn(); await new Promise(r => setTimeout(r, 900)); { const a = document.getElementById('bk-rs-all'); if (a) a.open = true; } const t = document.querySelector('.gd').innerText; return { t, cls: [...document.querySelectorAll('.bk-rv-cls')].map(e => e.textContent), h: /What to consider/.test(t) }; });
   check('the where-this-deal-stands screen no longer has a separate "Worth a look" list: the review lists them, with their class', !/Worth a look/.test(w.t) && w.h && w.cls.includes('Recommendation') && w.cls.includes('Observation'), w.cls.join());
   await p.evaluate(() => bkGuideGo('income')); await p.waitForTimeout(600);
   const st1 = await p.evaluate(() => ({ t: document.querySelector('.gd').innerText, box: (document.getElementById('gd-advw') || {}).innerText || '' }));
