@@ -23484,7 +23484,7 @@ var CSS = '.pl-home{max-width:1040px}.pl-hero{margin:4px 0 18px}.pl-hero h2{font
  + '.pl-next .t{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#3E9AE6;font-weight:700}.pl-next .m{font:600 18px/1.35 "Schibsted Grotesk","Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;margin:4px 0 2px}.pl-next .d{font-size:12.5px;color:#C7D2DD;max-width:620px}'
  + '.pl-btn{background:#3E9AE6;color:#0e2a4a;border:0;border-radius:999px;padding:10px 18px;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap}.pl-btn:hover{background:#D8BB7C}.pl-btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}'
  + '.pl-h{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-500,#566a80);font-weight:700;margin:22px 0 8px}'
- + '.pl-check{background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:10px;overflow:hidden}.pl-row{display:grid;grid-template-columns:22px minmax(130px,1fr) minmax(0,2fr) auto;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line,#dbe4ec);cursor:pointer;font-size:13px}'
+ + '.pl-check{background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:10px;overflow:hidden}.pl-row{display:grid;grid-template-columns:22px minmax(130px,1fr) minmax(0,2fr) auto;gap:12px;align-items:center;box-sizing:border-box;height:40px;padding:0 14px;border-top:1px solid var(--line,#dbe4ec);cursor:pointer;font-size:13px}'
  + '.pl-row:first-child{border-top:0}.pl-row:hover{background:rgba(62,154,230,.10)}.pl-row .dot{width:10px;height:10px;border-radius:50%;background:#7a8da1}.pl-row.pass .dot{background:#2E8B57}.pl-row.warn .dot{background:#D9A441}.pl-row.fail .dot{background:#C0392B}.pl-row .l{font-weight:600}.pl-row .r{color:var(--ink-500,#566a80);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pl-row .go{color:#1E5FA8;font-size:12px;white-space:nowrap}'
  + '.pl-acts{display:flex;flex-wrap:wrap;gap:8px}.pl-act{background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:20px;padding:7px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:box-shadow .15s,border-color .15s}'
  + '.pl-act:hover{box-shadow:0 4px 14px rgba(16,25,34,.10);border-color:#3E9AE6}.pl-act b{display:block;font-size:13px;font-weight:600}.pl-act span{font-size:12px;color:var(--ink-500,#566a80);line-height:1.4}.pl-act.primary{border-color:#3E9AE6;background:linear-gradient(180deg,#eef5fc,#fff)}'
@@ -23497,7 +23497,7 @@ var CSS = '.pl-home{max-width:1040px}.pl-hero{margin:4px 0 18px}.pl-hero h2{font
  + '.pl-docs{font-size:13px;color:var(--ink-500,#566a80);margin:4px 0 6px;display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}.pl-link{background:none;border:0;padding:0;font:inherit;color:#12609f;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.pl-link:hover{color:#0e2a4a}'
  + '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-link,:root:not([data-theme="light"]) .pl-an .ic{color:#8cc4f2}:root:not([data-theme="light"]) .pl-link:hover{color:#cfe6fa}}:root[data-theme="dark"] .pl-link,:root[data-theme="dark"] .pl-an .ic{color:#8cc4f2}:root[data-theme="dark"] .pl-link:hover{color:#cfe6fa}'
  + '.pl-detail{margin-top:26px}.pl-detail>summary{cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500,#566a80);padding:10px 0}'
- + '@media (max-width:640px){.pl-row{grid-template-columns:18px 1fr auto}.pl-row .r{grid-column:2 / 4;grid-row:2}.pl-deal{grid-template-columns:1fr auto}.pl-deal>div:nth-child(n+2):not(:last-child){display:none}.pl-hero h2{font-size:24px}}';
+ + '@media (max-width:640px){.pl-row{height:68px;grid-template-columns:18px 1fr auto;padding:8px 12px}.pl-row .r{grid-column:2 / 4;grid-row:2}.pl-deal{grid-template-columns:1fr auto}.pl-deal>div:nth-child(n+2):not(:last-child){display:none}.pl-hero h2{font-size:24px}}';
 if(!document.getElementById('pl-home-css')){ var st = document.createElement('style'); st.id = 'pl-home-css'; st.textContent = CSS; document.head.appendChild(st); }
 
 window.bkGo = function(sheet){ if(typeof showSheet === 'function') showSheet(sheet); try { window.scrollTo(0, 0); } catch(e){} };
@@ -34596,7 +34596,7 @@ function summary(r){ return tbl('Portfolio summary', [row('Properties', String(r
   row('Portfolio IRR', r.irr === null ? 'Unavailable' : P(r.irr), r.irr === null ? (r.C && r.C.reason) || '' : 'one combined dated equity cash flow', 'grandtotal'), row('Portfolio multiple', X(r.moic), ''), row('Debt maturing within 24 months', $(r.maturing), r.debt ? P(r.maturing / r.debt, 0) + ' of the debt' : '')], 'pf-sum'); }
 function holdingsTable(r){ return tbl('Holdings side by side', r.holdings.map(function(h){ return '<tr><td class="rowlabel">' + esc(h.name) + '<div class="pf-sub">' + esc(h.type + ' · ' + h.location + ' · ' + h.deal) + '</div></td>' + (h.ok ? '<td class="v">' + $(h.value) + '</td><td class="v">' + $(h.noi) + '</td><td class="v">' + $(h.loan) + '</td><td class="v">' + P(h.value ? h.loan / h.value : null, 1) + '</td><td class="v">' + P(h.irr) + '</td><td class="v">' + X(h.moic) + '</td><td class="v">' + fmtD(h.maturity) + '</td>' : '<td colspan="7">Could not run: ' + esc(h.error || '') + '</td>') + '</tr>'; }), 'pf-hold',
   head(['Property', 'Value', 'NOI, yr 1', 'Debt', 'LTV', 'Levered IRR', 'Multiple', 'Loan matures'])); }
-function concTable(cap, list, id){ return tbl(cap, list.map(function(x){ return '<tr><td class="rowlabel">' + esc(x.name) + '</td><td class="v">' + $(x.value) + '</td><td class="v">' + P(x.share, 1) + '</td></tr>'; }), id, head(['', 'Value', 'Share'])); }
+function concTable(cap, list, id){ var first = /location/i.test(cap) ? 'Location' : /type/i.test(cap) ? 'Property type' : ''; return tbl(cap, list.map(function(x){ return '<tr><td class="rowlabel">' + esc(x.name) + '</td><td class="v">' + $(x.value) + '</td><td class="v">' + P(x.share, 1) + '</td></tr>'; }), id, head([first, 'Value', 'Share'])); }
 function maturityTable(r){ var L = r.holdings.filter(function(h){ return h.ok && h.loan > 0; }).sort(function(a, b){ return (a.maturity || 9e15) - (b.maturity || 9e15); });
   return tbl('Debt maturities', L.map(function(h){ return '<tr' + (h.maturesSoon ? ' class="pf-soon"' : '') + '><td class="rowlabel">' + esc(h.name) + '</td><td class="v">' + fmtD(h.maturity) + '</td><td class="v">' + $(h.loan) + '</td><td>' + (h.maturesSoon ? '<span class="status-chip warn">WITHIN 24 MONTHS</span>' : '') + '</td></tr>'; }), 'pf-mat', head(['Loan', 'Matures', 'Amount', ''])); }
 function risk(r){ var notes = []; if(r.largestShare > 0.4) notes.push(esc(r.largest.name) + ' is ' + P(r.largestShare, 0) + ' of the value: one property drives the result.');
@@ -35180,6 +35180,8 @@ var SHEETS = {}; Object.keys(HOME).forEach(function(g){ SHEETS[HOME[g]] = 1; });
 var CLS = { warning:['Warning', 'w'], recommendation:['Review', 'r'] };
 function homeOf(f){ return f.sheet && SHEETS[f.sheet] ? f.sheet : (HOME[f.group] || null); }
 function look(s){ var q = safe(function(){ return window.bkDealFindings(s || bkLoad(), { measure:false }); }, null); return q ? q.findings.filter(function(f){ return f.tier <= 4; }) : []; }
+/* a page that draws the model-defaults table already lists those defaults: its row does not repeat the finding that says so */
+function shownElsewhere(f, sheet){ return /model\.defaults-unconfirmed/.test(String(f.rule || '')) && !!(window.bkModelDefaultsPages && window.bkModelDefaultsPages[sheet]); }
 function openBtn(f){ return f.field ? '<button type="button" class="bk-rb-open" onclick="bkGuideField(\'' + esc(f.field) + '\')">Open</button>' : f.sheet && RENDERERS[f.sheet] ? '<button type="button" class="bk-rb-open" onclick="bkGuideDetail(\'' + esc(f.sheet) + '\')">Open</button>' : ''; }
 function cap(t){ t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
 function row(f, why){ var c = CLS[f.cls] || ['Note', 'n'], more = [f.detail, f.impactText && cap(f.impactText) + '.', f.why].filter(Boolean).join(' ');
@@ -35188,7 +35190,7 @@ function row(f, why){ var c = CLS[f.cls] || ['Note', 'n'], more = [f.detail, f.i
 function sig(list){ return list.map(function(f){ return f.id; }).join('|'); }
 
 /* ---- on the section */
-function sectionHtml(sheet, s){ var L = look(s).filter(function(f){ return homeOf(f) === sheet; }); if(!L.length) return '';
+function sectionHtml(sheet, s){ var L = look(s).filter(function(f){ return homeOf(f) === sheet && !shownElsewhere(f, sheet); }); if(!L.length) return '';
   return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b> to look at<span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
 window.bkReviewBadgeHtml = sectionHtml;
 var queued = false, force = false;
@@ -35632,8 +35634,8 @@ var lf = window.BKReg.field('acqLTV'); if(lf) lf.has = function(s){ return windo
 /* the Model Check: one warning listing each unconfirmed default by group; never blocking */
 if(typeof window.bkAddConflictRule === 'function') window.bkAddConflictRule('model.defaults-unconfirmed', 'WARN', 'Assumptions', 'Debt', function(s){ var u = window.bkModelDefaultsUnconfirmed(s); if(!u.length) return null;
   var by = {}; u.forEach(function(k){ var g = T[k][0]; (by[g] = by[g] || []).push((/^[A-Z][a-z]/.test(T[k][1]) ? T[k][1].charAt(0).toLowerCase() + T[k][1].slice(1) : T[k][1]) + ' ' + fmt(k, window.bkModelDefaultStatus(k, s).value)); });
-  return { msg:'Model defaults not confirmed: ' + Object.keys(by).map(function(g){ return g + ' (' + by[g].join(', ') + ')'; }).join('; ') + '.',
-    why:'These terms were filled in by the model when the deal was created; nobody chose them. A populated field is not necessarily an approved assumption. The results use them as they stand, so the loan, the returns and the investor split rest on the model\'s defaults until each is confirmed or replaced with the deal\'s own terms (the loan quote, the partnership terms, the business plan).',
+  return { msg:'Model defaults not confirmed (' + u.length + '): ' + Object.keys(by).join(', ') + '.',
+    why:'The terms: ' + Object.keys(by).map(function(g){ return g + ' (' + by[g].join(', ') + ')'; }).join('; ') + '. These terms were filled in by the model when the deal was created; nobody chose them. A populated field is not necessarily an approved assumption. The results use them as they stand, so the loan, the returns and the investor split rest on the model\'s defaults until each is confirmed or replaced with the deal\'s own terms (the loan quote, the partnership terms, the business plan).',
     fields:u.filter(function(k){ return k !== 'acqLTV'; }) }; });
 
 /* the panel on the pages that use them: each term, its value, where it is used, its status, and a Confirm button */
@@ -35651,7 +35653,7 @@ window.bkModelDefaultsPanel = panel;
 ].join(''); document.head.appendChild(st); })();
 /* the key-figure bar's status cell (src/124) is a word, not a figure: drawn smaller so a tenth cell fits without clipping */
 (function(){ var st = document.createElement('style'); st.id = 'bk-kb-status-css'; st.textContent = 'html body #bk-kpibar .kb-v .kb-status{ font-size:.62em; letter-spacing:.05em; font-weight:700; white-space:nowrap } html body #bk-kpibar .kb-st-s{ display:none } @container (max-width:72px){ html body #bk-kpibar .kb-st-l{ display:none } html body #bk-kpibar .kb-st-s{ display:inline; font-size:1em; line-height:1 } } @media (max-width:1000px){ html body #bk-kpibar .kb-c.kb-status-c{ flex:.6 1 0 !important } html body #bk-kpibar .kb-c.kb-status-c .kb-s{ display:none } }'; document.head.appendChild(st); })();
-var PAGES = { 'Debt':['Acquisition loan'], 'Refinancing':['Refinance'], 'Equity Waterfall':['Investors'], 'Returns':['Sale'], 'Sensitivity':['Case adjustments'] };
+var PAGES = window.bkModelDefaultsPages = { 'Debt':['Acquisition loan'], 'Refinancing':['Refinance'], 'Equity Waterfall':['Investors'], 'Returns':['Sale'], 'Sensitivity':['Case adjustments'] };
 Object.keys(PAGES).forEach(function(sh){ var orig = typeof RENDERERS !== 'undefined' ? RENDERERS[sh] : null; if(typeof orig !== 'function' || orig.__bkMd) return;
   var w = function(){ var o = orig.apply(this, arguments); try { var h = panel(bkLoad(), PAGES[sh]); if(h){ if(o && typeof o.main === 'string') o.main = h + o.main; else if(typeof o === 'string') o = h + o; } } catch(e){} return o; };
   w.__bkMd = true; w.__bkOriginal = orig.__bkOriginal || orig; if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer(sh, w); else RENDERERS[sh] = w; });
@@ -36482,6 +36484,24 @@ var css = [
 var st = document.createElement('style'); st.id = 'bk-pagestatus-css'; st.textContent = css; document.head.appendChild(st);
 })();
 </script>
+<script id="bk-polish">/* LAYOUT POLISH (presentation only). Every tab in a row of section tabs has the same width, and that width is the widest label in the row, so no label is ever cut off ("Portfolio Anal...") and
+   the tabs still line up as one even row. The width is set as a CSS variable on the row (--rb-w, read by src/194) and re-measured whenever the row is drawn or the fonts finish loading. */
+(function(){
+'use strict';
+var busy = false;
+function fit(){ if(busy) return; busy = true; try {
+  Array.prototype.forEach.call(document.querySelectorAll('.rb-tabs'), function(row){ var tabs = [].slice.call(row.querySelectorAll('.rb-t')); if(!tabs.length) return;
+    var prev = tabs.map(function(t){ return [t.style.width, t.style.minWidth, t.style.maxWidth, t.style.flex, t.style.overflow]; });
+    tabs.forEach(function(t){ t.style.width = 'auto'; t.style.minWidth = '0'; t.style.maxWidth = 'none'; t.style.flex = '0 0 auto'; t.style.overflow = 'visible'; });
+    var w = Math.ceil(Math.max.apply(null, tabs.map(function(t){ return t.scrollWidth; })) + 2);
+    tabs.forEach(function(t, i){ t.style.width = prev[i][0]; t.style.minWidth = prev[i][1]; t.style.maxWidth = prev[i][2]; t.style.flex = prev[i][3]; t.style.overflow = prev[i][4]; });
+    if(w > 0 && row.style.getPropertyValue('--rb-w') !== w + 'px') row.style.setProperty('--rb-w', w + 'px'); }); } finally { busy = false; } }
+var q = false; function later(){ if(!q){ q = true; (window.requestAnimationFrame || setTimeout)(function(){ q = false; fit(); }); } }
+function start(){ var host = document.getElementById('viewport') ? document.body : document.body; new MutationObserver(function(m){ if(busy) return; later(); }).observe(host, { childList:true, subtree:true }); later(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(later); window.addEventListener('resize', later); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+window.bkFitTabs = fit;
+})();
+</script>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,
    with the same groups and sheets in the same order and the same names). Presentation only: no sheet, renderer or calculation changes. A sheet is in exactly one place; a sheet that exists but is not listed lands in Model & Data > Other so none vanishes.
    Conditional: the Development group (Operations) shows on development deals, the Business tab on deals with an operating business; both menus follow together. The SYS_ sheets stay hidden in both.
@@ -36661,7 +36681,7 @@ var prev = window.showSheet;
 if(typeof prev === 'function'){ window.showSheet = function(sheet){ var r = prev.apply(this, arguments); try { decorate(); } catch(e){} return r; }; try { showSheet = window.showSheet; } catch(e){} }
 var css = document.createElement('style'); css.id = 'bk-nav-css';
 css.textContent = '.tabnav-primary .grp-btn{padding-left:4px !important;padding-right:1px !important;font-size:10.5px !important;gap:6px !important;letter-spacing:0 !important;box-sizing:border-box;flex:0 0 106px;width:106px;min-width:106px;max-width:106px;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:760px){.tabnav-primary .grp-btn{flex-basis:112px;width:112px;min-width:112px;max-width:112px}}'
- + '.rb-tabs .rb-t{padding-left:5px !important;padding-right:5px !important;font-size:12px !important;box-sizing:border-box;width:106px;min-width:106px;max-width:106px;flex:0 0 106px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:760px){.rb-tabs .rb-t{width:106px;min-width:106px;max-width:106px;flex-basis:106px}}'
+ + '.rb-tabs .rb-t{padding-left:5px !important;padding-right:5px !important;font-size:12px !important;box-sizing:border-box;width:var(--rb-w,106px);min-width:var(--rb-w,106px);max-width:var(--rb-w,106px);flex:0 0 var(--rb-w,106px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:760px){.rb-tabs .rb-t{width:var(--rb-w,106px);min-width:var(--rb-w,106px);max-width:var(--rb-w,106px);flex-basis:var(--rb-w,106px)}}'
  + '.bk-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 14px;padding:0 22px}.bk-views .bkv-l{font:600 10.5px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ae-dim,#8a98a8);margin-right:2px}@media print{.bk-views{display:none !important}}.rail-sub{font:600 10.5px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ae-dim,#8a98a8);padding:6px 14px 2px 22px;opacity:.85}.rb-t.rb-gs{margin-left:0;box-shadow:none}';
 css.textContent += '.rail-item:focus-visible,.rail-group-label:focus-visible,.bk-rail-close:focus-visible{outline:2px solid #3E9AE6;outline-offset:-2px}'
  + '.bk-rail-close{display:none}'

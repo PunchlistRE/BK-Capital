@@ -1225,6 +1225,11 @@
 "close": "</script>"
 },
 {
+"file": "244-bk-polish.js",
+"open": "\n<script id=\"bk-polish\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"

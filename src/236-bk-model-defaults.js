@@ -59,8 +59,8 @@ var lf = window.BKReg.field('acqLTV'); if(lf) lf.has = function(s){ return windo
 /* the Model Check: one warning listing each unconfirmed default by group; never blocking */
 if(typeof window.bkAddConflictRule === 'function') window.bkAddConflictRule('model.defaults-unconfirmed', 'WARN', 'Assumptions', 'Debt', function(s){ var u = window.bkModelDefaultsUnconfirmed(s); if(!u.length) return null;
   var by = {}; u.forEach(function(k){ var g = T[k][0]; (by[g] = by[g] || []).push((/^[A-Z][a-z]/.test(T[k][1]) ? T[k][1].charAt(0).toLowerCase() + T[k][1].slice(1) : T[k][1]) + ' ' + fmt(k, window.bkModelDefaultStatus(k, s).value)); });
-  return { msg:'Model defaults not confirmed: ' + Object.keys(by).map(function(g){ return g + ' (' + by[g].join(', ') + ')'; }).join('; ') + '.',
-    why:'These terms were filled in by the model when the deal was created; nobody chose them. A populated field is not necessarily an approved assumption. The results use them as they stand, so the loan, the returns and the investor split rest on the model\'s defaults until each is confirmed or replaced with the deal\'s own terms (the loan quote, the partnership terms, the business plan).',
+  return { msg:'Model defaults not confirmed (' + u.length + '): ' + Object.keys(by).join(', ') + '.',
+    why:'The terms: ' + Object.keys(by).map(function(g){ return g + ' (' + by[g].join(', ') + ')'; }).join('; ') + '. These terms were filled in by the model when the deal was created; nobody chose them. A populated field is not necessarily an approved assumption. The results use them as they stand, so the loan, the returns and the investor split rest on the model\'s defaults until each is confirmed or replaced with the deal\'s own terms (the loan quote, the partnership terms, the business plan).',
     fields:u.filter(function(k){ return k !== 'acqLTV'; }) }; });
 
 /* the panel on the pages that use them: each term, its value, where it is used, its status, and a Confirm button */
@@ -78,7 +78,7 @@ window.bkModelDefaultsPanel = panel;
 ].join(''); document.head.appendChild(st); })();
 /* the key-figure bar's status cell (src/124) is a word, not a figure: drawn smaller so a tenth cell fits without clipping */
 (function(){ var st = document.createElement('style'); st.id = 'bk-kb-status-css'; st.textContent = 'html body #bk-kpibar .kb-v .kb-status{ font-size:.62em; letter-spacing:.05em; font-weight:700; white-space:nowrap } html body #bk-kpibar .kb-st-s{ display:none } @container (max-width:72px){ html body #bk-kpibar .kb-st-l{ display:none } html body #bk-kpibar .kb-st-s{ display:inline; font-size:1em; line-height:1 } } @media (max-width:1000px){ html body #bk-kpibar .kb-c.kb-status-c{ flex:.6 1 0 !important } html body #bk-kpibar .kb-c.kb-status-c .kb-s{ display:none } }'; document.head.appendChild(st); })();
-var PAGES = { 'Debt':['Acquisition loan'], 'Refinancing':['Refinance'], 'Equity Waterfall':['Investors'], 'Returns':['Sale'], 'Sensitivity':['Case adjustments'] };
+var PAGES = window.bkModelDefaultsPages = { 'Debt':['Acquisition loan'], 'Refinancing':['Refinance'], 'Equity Waterfall':['Investors'], 'Returns':['Sale'], 'Sensitivity':['Case adjustments'] };
 Object.keys(PAGES).forEach(function(sh){ var orig = typeof RENDERERS !== 'undefined' ? RENDERERS[sh] : null; if(typeof orig !== 'function' || orig.__bkMd) return;
   var w = function(){ var o = orig.apply(this, arguments); try { var h = panel(bkLoad(), PAGES[sh]); if(h){ if(o && typeof o.main === 'string') o.main = h + o.main; else if(typeof o === 'string') o = h + o; } } catch(e){} return o; };
   w.__bkMd = true; w.__bkOriginal = orig.__bkOriginal || orig; if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer(sh, w); else RENDERERS[sh] = w; });
