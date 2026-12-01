@@ -149,7 +149,7 @@ register('IC Memo', function(){
   var reg = (I.risks || []).concat([{}]);
   var regRows = reg.map(function(r, i){
     var sc = (Number(r.prob) || 0) * (Number(r.impact) || 0), has = (r.risk || '').trim();
-    return '<tr><td class="rowlabel"><input type="text" style="width:100%" value="' + esc(r.risk || '') + '" placeholder="Risk" onchange="bkICSet(\'risks.' + i + '.risk\',this.value)"></td><td>' + inp('bkICSet(\'risks.' + i + '.category\',this.value)', r.category || '', 90, 'left') + '</td>'
+    return '<tr><td class="rowlabel"><input type="text" style="width:100%;text-align:left" value="' + esc(r.risk || '') + '" placeholder="Risk" onchange="bkICSet(\'risks.' + i + '.risk\',this.value)"></td><td>' + inp('bkICSet(\'risks.' + i + '.category\',this.value)', r.category || '', 90, 'left') + '</td>'
       + '<td>' + inp('bkICSet(\'risks.' + i + '.prob\',parseFloat(this.value)||0)', r.prob == null ? '' : r.prob, 40) + '</td><td>' + inp('bkICSet(\'risks.' + i + '.impact\',parseFloat(this.value)||0)', r.impact == null ? '' : r.impact, 40) + '</td>'
       + '<td>' + (has ? sc : '') + '</td><td>' + (has ? chip(sc >= 12 ? 'fail' : sc >= 6 ? 'warn' : '', (sc >= 20 ? 'Critical' : sc >= 12 ? 'High' : sc >= 6 ? 'Moderate' : 'Low')) : '') + '</td><td data-bk-align="text">' + inp('bkICSet(\'risks.' + i + '.mitigant\',this.value)', r.mitigant || '', 260, 'left') + '</td></tr>';
   }).join('');
