@@ -19517,7 +19517,7 @@ function flowBar(sheet){
     return (i ? '<span class="bk-step-sep"></span>' : '') + '<button type="button" class="bk-step ' + cls + '" data-bk-step="' + i + '" title="' + esc(o.tip || '') + '"><span class="n">' + mark + '</span>' + x.label + '</button>';
   }).join('');
   var c = String(s.scenarioCase || 'Base');
-  var caseCtl = hasDeal() ? '<span class="bk-case" title="The case the output pages show: Operating Underwrite, Property CF, Debt, Debt Schedule, Covenant Monitor, Returns, Equity Waterfall, After-Tax, the Cash Flow Report and the Valuation Report. It is a view; the deal itself never changes. Hover a button for what it does; edit the deltas on Sensitivity or Deal Underwrite.">Case <details class="bk-casedd"><summary title="Change the case">Case: ' + esc(c) + '</summary><span class="bk-seg bk-casemenu">'
+  var caseCtl = hasDeal() ? '<span class="bk-case" title="The case the output pages show: Operating Underwrite, Property CF, Debt, Debt Schedule, Covenant Monitor, Returns, Equity Waterfall, After-Tax, the Cash Flow Report and the Valuation Report. It is a view; the deal itself never changes. Hover a button for what it does; edit the deltas on Sensitivity or Deal Underwrite."><details class="bk-casedd"><summary title="Change the case">Case: ' + esc(c) + '</summary><span class="bk-seg bk-casemenu">'
     + ['Downside','Base','Upside'].map(function(n){ var tip = typeof window.bkCaseSummary === 'function' ? window.bkCaseSummary(s, n) : ''; return '<button type="button" data-bk-case="' + n + '" aria-pressed="' + (c === n) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + n + '</button>'; }).join('') + '</span></details></span>' : '';
   var sv = saveStatus(), changed = changedCount();
   var undo = (hasDeal() || U.stack.length || U.redo.length) ? '<button type="button" class="bk-btn" data-bk-undo="1" title="' + esc(U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo') + '"' + (U.stack.length ? '' : ' disabled') + '>&#8630;<span class="bk-undo-w"> Undo</span></button>'
@@ -20923,16 +20923,16 @@ register('IC Memo', function(){
   var thesisHtml = thesis.map(function(t, i){ return '<tr><td class="rowlabel">' + (i + 1) + '</td><td data-bk-align="text" colspan="3"><input type="text" style="width:100%" value="' + esc(t) + '" placeholder="Thesis point" onchange="bkICSet(\'thesis.' + i + '\',this.value)"></td></tr>'; }).join('');
   var dealRows = [
     ['Asset', esc(s.name) + ' · ' + esc(s.propertyType) + ' · ' + esc(s.location || '')], ['Deal type', esc(s.dealType)], ['Price / basis', $(s.purchasePrice) + (cap ? ' / ' + $(cap.cost) : '')],
-    ['Year-1 NOI after reserves / going-in yield', cap ? $(cap.noi) + ' · ' + P(cap.noi / s.purchasePrice) : 'n/a'], ['Hold / exit cap', (Number(s.holdYears) || '') + ' years · ' + P(Number(s.exitCap))]
+    ['Year-1 NOI / yield', cap ? $(cap.noi) + ' · ' + P(cap.noi / s.purchasePrice) : 'n/a'], ['Hold / exit cap', (Number(s.holdYears) || '') + ' years · ' + P(Number(s.exitCap))]
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');   /* values right-aligned in every two-column table */
   var retRows = [
     ['Unlevered IRR / multiple', ret.u ? P(ret.u.irr) + ' / ' + X(ret.u.moic) : 'n/a'], ['Gross levered IRR / multiple', P(ret.irr) + ' / ' + X(ret.moic)],
     ['Net LP IRR / multiple', w ? P(w.lpIRR) + ' / ' + X(w.lp && w.lp.contrib > 0 ? w.lp.dist / w.lp.contrib : null) : 'n/a'], ['GP IRR / promote', w ? P(w.gpIRR) + ' / ' + $(w.promote) : 'n/a'],
-    ['Upside / downside IRR (exit cap ±' + (c ? c.stressBps : 75) + ' bps)', c ? P(c.irrUpside, 1) + ' / ' + P(c.irrDownside, 1) : 'n/a']
+    ['Upside / downside IRR (±' + (c ? c.stressBps : 75) + ' bps)', c ? P(c.irrUpside, 1) + ' / ' + P(c.irrDownside, 1) : 'n/a']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');
   var fin = cap ? [
-    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR (NOI after reserves) / debt yield / LTV, year 1', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
-    ['House DSCR, stressed (+' + cap.policy.stressBps + ' bps)', X(cap.box.stressedDscr)], ['Highest coupon holding the house minimum DSCR', P(cap.maxCoupon) + ' (' + B(cap.couponCushionBps) + ' cushion)']
+    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR / debt yield / LTV (yr 1)', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
+    ['House DSCR, stressed (+' + cap.policy.stressBps + ' bps)', X(cap.box.stressedDscr)], ['Max coupon at house DSCR', P(cap.maxCoupon) + ' (' + B(cap.couponCushionBps) + ' cushion)']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('') : '<tr><td class="rowlabel">Financing</td><td class="v">n/a for this deal</td></tr>';
   var cush = c ? [
     ['Year-1 break-even economic occupancy', P(c.breakEvenOccupancy), 'Occupancy at which NOI covers debt service'], ['Occupancy cushion', B(c.occupancyCushionBps), 'Underwritten occupancy over break-even'],
@@ -24491,9 +24491,9 @@ function build(){
   var kv = function(rows){ return '<table class="kv"><tbody>' + rows.filter(Boolean).map(function(a){ return '<tr' + (a[2] ? ' class="' + a[2] + '"' : '') + '><td class="l">' + a[0] + '</td><td>' + a[1] + '</td></tr>'; }).join('') + '</tbody></table>'; };
   var fin = kv([['Loan amount', F(d.loan)], ['Rate', P(d.coupon, 2) + (d.rateType ? ' ' + esc(String(d.rateType).toLowerCase()) : '')], ['Amortization', esc(String(s.acqAmort || '—')) + ' years' + (Number(s.acqIO) ? ', ' + s.acqIO + ' mo interest-only' : '')], ['Sized by', esc(bkBindingName(d.binding) || '—')],
     ['Loan to value / cost', P(d.ltv, 1) + ' / ' + P(d.ltc, 1)], ['Year 1 debt service', F(-C[0].ds)], ['Year 1 coverage', X(C[0].dscr)], ['Year 1 debt yield', P(C[0].dy, 2)], ['Balance at sale', F(d.debtAtSale)]]);
-  var exit = kv([['Sale at end of year', String(H)], ['NOI to capitalize (next 12 months, ' + bkNoiBasisLabel('exit', null, true).replace(/^NOI /, '') + ')', F(exitNOI)], ['Exit cap rate', P(Number(s.exitCap), 2)], ['Gross sale price', F(lastC.sale), 'sub'], ['Selling costs', F(lastC.saleCost)], lastC.dispo ? ['Disposition fee', F(lastC.dispo)] : null, ['Loan payoff', F(lastC.payoff)],
+  var exit = kv([['Sale at end of year', String(H)], ['Forward NOI, net', F(exitNOI)], ['Exit cap rate', P(Number(s.exitCap), 2)], ['Gross sale price', F(lastC.sale), 'sub'], ['Selling costs', F(lastC.saleCost)], lastC.dispo ? ['Disposition fee', F(lastC.dispo)] : null, ['Loan payoff', F(lastC.payoff)],
     ['Proceeds from sale', F(lastC.sale + lastC.saleCost + lastC.dispo + lastC.payoff), 'tot']]);
-  var ret = kv([['Levered IRR', P(D.irr, 2)], ['Equity multiple', X(D.moic)], ['Closing equity', F(D.eq)], (Math.abs((D.m && D.m.contrib || 0) - D.eq) > 1 ? ['Total contributed equity', F(D.m.contrib)] : null), ['Total profit', F(D.tot.profit)], ['Unlevered IRR', P(D.u.irr, 2)], ['Unlevered multiple', X(D.u.moic)], ['Average cash-on-cash', P(avgCoc, 1)], ['Going-in cap / yield on cost', P(goingIn, 2) + ' / ' + P(yoc, 2)], lp ? ['Net LP IRR', P(lp.value, 2)] : null]);
+  var ret = kv([['Levered IRR', P(D.irr, 2)], ['Equity multiple', X(D.moic)], ['Closing equity', F(D.eq)], (Math.abs((D.m && D.m.contrib || 0) - D.eq) > 1 ? ['Total contributed equity', F(D.m.contrib)] : null), ['Total profit', F(D.tot.profit)], ['Unlevered IRR', P(D.u.irr, 2)], ['Unlevered multiple', X(D.u.moic)], ['Average cash-on-cash', P(avgCoc, 1)], ['Going-in cap / yield', P(goingIn, 2) + ' / ' + P(yoc, 2)], lp ? ['Net LP IRR', P(lp.value, 2)] : null]);
   /* what the income is made of: the rent roll by unit type and the commercial tenants, or the Year 1 income mix */
   var RR = Array.isArray(s.rentRoll) ? s.rentRoll : [], comp = '';
   if(RR.length){ var res = RR.filter(function(u){ return u.tenantType !== 'Commercial'; }), com = RR.filter(function(u){ return u.tenantType === 'Commercial'; }), rent = function(u){ return Number(u.status === 'Occupied' ? u.inPlaceRent : u.marketRent) || 0; }, byT = {};
@@ -34787,11 +34787,11 @@ function rowHtml(r){
   var sub = [r.note, r.help ? String(r.help).split(/(?<=[.!?])\s/)[0] : ''].filter(Boolean).join(' · ');
   if(sub.length > 120) sub = sub.slice(0, 117) + '…';
   return '<tr class="bk-ix-r bk-ix-' + r.status + '" data-ix-k="' + esc(r.k) + '"><td class="rowlabel" data-bk-align="text">' + esc(r.label) + (sub ? '<span class="bk-sub">' + esc(sub) + '</span>' : '') + '</td>'
-    + '<td data-bk-align="text">' + val + '</td><td data-bk-align="text">' + chip(r.status) + (r.depends && r.status !== 'na' ? '<span class="bk-ix-dep">depends on your choices</span>' : '') + '</td>'
+    + '<td data-bk-align="text"><span class="bk-ix-rv">' + val + '</span></td><td data-bk-align="text">' + chip(r.status) + (r.depends && r.status !== 'na' ? '<span class="bk-ix-dep">depends on your choices</span>' : '') + '</td>'
     + '<td data-bk-align="text">' + (r.status === 'na' ? '<span class="bk-ix-none">not on this deal</span>' : '<button type="button" class="bk-btn" onclick="bkInputsGo(\'' + esc(r.k) + '\')">' + (r.present ? 'Change' : 'Enter') + '</button>') + '</td></tr>';
 }
 function tableHtml(rows, cap){
-  return '<div class="tbl-wrap"><table class="fin bk-ix-t"><caption>' + esc(cap) + '</caption><thead><tr><th class="rowlabel-h">Input</th><th>On this deal</th><th>Status</th><th>Where</th></tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
+  return '<div class="tbl-wrap"><table class="fin bk-ix-t"><caption>' + esc(cap) + '</caption><thead><tr><th class="rowlabel-h">Input</th><th><span class="bk-ix-rv">On this deal</span></th><th>Status</th><th>Where</th></tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
 }
 function fold(label, rows, cap){ return rows.length ? '<details class="bk-ix-fold"><summary>' + esc(label) + ' (' + rows.length + ')</summary>' + tableHtml(rows, cap) + '</details>' : ''; }
 
@@ -34863,6 +34863,16 @@ if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('I
 #viewport .bk-ix-link{ font:inherit; background:none; border:0; padding:0; color:var(--ds-accent); text-decoration:underline; cursor:pointer; }
 #viewport .bk-ix-chip em.soft{ color:var(--ds-warn); }
 #viewport .bk-ix-xrow{ margin-top:var(--ds-s2); }
+/* every group table has the same columns, widths, alignment and row height */
+html body #viewport details.bk-ix-g table.bk-ix-t{ table-layout:fixed !important; width:100% !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(1){ --bk-cw:38% !important; width:38% !important; text-align:left !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(2){ --bk-cw:24% !important; width:24% !important; text-align:right !important; padding-right:20px !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(3){ --bk-cw:22% !important; width:22% !important; text-align:center !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(4){ --bk-cw:16% !important; width:16% !important; text-align:left !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:44px !important; vertical-align:middle; }
+html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:720px){ html body #viewport details.bk-ix-g table.bk-ix-t{ table-layout:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td){ width:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:auto; } html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; } }
+#viewport .bk-ix-rv{ display:block; text-align:right; }
 </style>
 <script id="bk-deal-findings">/* DEAL FINDINGS (Guide 2.0, phase 2a). A deterministic review of the deal as it is entered: what is known, what is missing, what is inconsistent, which assumptions matter, and what deserves attention first.
    It reads the model and adds nothing to it: the requirement classes (the registry and bkModelNeeds, src/081 and src/139a), the Model Checks (bkConflicts, src/129), the Inputs index rows (src/221)
@@ -36557,7 +36567,7 @@ var css = [
   '#viewport table.fin tbody > tr > td select,#viewport table.fin tbody > tr > td input:not([type=checkbox]):not([type=radio]){height:24px;box-sizing:border-box;padding-top:0;padding-bottom:0}',
   '#viewport table.fin tbody > tr > td .bk-btn,#viewport table.fin tbody > tr > td button.status-chip{height:24px;box-sizing:border-box;padding-top:0;padding-bottom:0;line-height:22px}',
   '#viewport table.fin tbody > tr > td .status-chip{line-height:1}',
-  '@media print{#viewport .bk-rm:not(.bk-rm-open){display:block;overflow:visible;-webkit-line-clamp:unset}#viewport .bk-rm .bk-rm-t{display:none !important}details.bk-more > summary{display:none}details.bk-more .bk-more-b{display:block}}'
+  '@media print{.bk-md-list .bk-btn{display:none !important}.bk-md-list li{grid-template-columns:minmax(120px,1fr) 80px 104px minmax(0,3fr) !important;height:auto !important;min-height:34px;padding:4px 0}.bk-md-u{white-space:normal !important;overflow:visible !important;text-overflow:clip !important}.bk-rb{display:none !important}#viewport .bk-rm:not(.bk-rm-open){display:block;overflow:visible;-webkit-line-clamp:unset}#viewport .bk-rm .bk-rm-t{display:none !important}details.bk-more > summary{display:none}details.bk-more .bk-more-b{display:block}}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-readmore-css'; st.textContent = css; document.head.appendChild(st);
 })();
@@ -38970,6 +38980,11 @@ html body .bk-flow .bk-steps{ background:linear-gradient(to right, rgba(237,241,
   html body .bk-ribbon .rb-cmds .rb-c{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;height:auto !important;padding:5px 2px !important}
   html body .bk-ribbon .rb-cmds .rb-c span{display:block !important;font-size:var(--ds-t-xs);font-weight:600;line-height:1.15;text-align:center;white-space:normal;max-width:100%}
 }
+
+/* two-column key/value tables (IC Memo and the sheets that use them): every value sits on the right edge, labels stay on one line */
+html body #viewport table.fin.bk-kv tbody tr > td:is(.v,:last-child){text-align:right !important}
+html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
+@media (max-width:720px){#viewport table.bk-kv td.rowlabel{white-space:normal}}
 </style>
 </body>
 </html>

@@ -34,7 +34,7 @@ var css = [
   '#viewport table.fin tbody > tr > td select,#viewport table.fin tbody > tr > td input:not([type=checkbox]):not([type=radio]){height:24px;box-sizing:border-box;padding-top:0;padding-bottom:0}',
   '#viewport table.fin tbody > tr > td .bk-btn,#viewport table.fin tbody > tr > td button.status-chip{height:24px;box-sizing:border-box;padding-top:0;padding-bottom:0;line-height:22px}',
   '#viewport table.fin tbody > tr > td .status-chip{line-height:1}',
-  '@media print{#viewport .bk-rm:not(.bk-rm-open){display:block;overflow:visible;-webkit-line-clamp:unset}#viewport .bk-rm .bk-rm-t{display:none !important}details.bk-more > summary{display:none}details.bk-more .bk-more-b{display:block}}'
+  '@media print{.bk-md-list .bk-btn{display:none !important}.bk-md-list li{grid-template-columns:minmax(120px,1fr) 80px 104px minmax(0,3fr) !important;height:auto !important;min-height:34px;padding:4px 0}.bk-md-u{white-space:normal !important;overflow:visible !important;text-overflow:clip !important}.bk-rb{display:none !important}#viewport .bk-rm:not(.bk-rm-open){display:block;overflow:visible;-webkit-line-clamp:unset}#viewport .bk-rm .bk-rm-t{display:none !important}details.bk-more > summary{display:none}details.bk-more .bk-more-b{display:block}}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-readmore-css'; st.textContent = css; document.head.appendChild(st);
 })();

@@ -212,3 +212,8 @@ html body .bk-flow .bk-steps{ background:linear-gradient(to right, rgba(237,241,
   html body .bk-ribbon .rb-cmds .rb-c{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;height:auto !important;padding:5px 2px !important}
   html body .bk-ribbon .rb-cmds .rb-c span{display:block !important;font-size:var(--ds-t-xs);font-weight:600;line-height:1.15;text-align:center;white-space:normal;max-width:100%}
 }
+
+/* two-column key/value tables (IC Memo and the sheets that use them): every value sits on the right edge, labels stay on one line */
+html body #viewport table.fin.bk-kv tbody tr > td:is(.v,:last-child){text-align:right !important}
+html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
+@media (max-width:720px){#viewport table.bk-kv td.rowlabel{white-space:normal}}

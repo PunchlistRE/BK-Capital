@@ -20,3 +20,13 @@
 #viewport .bk-ix-link{ font:inherit; background:none; border:0; padding:0; color:var(--ds-accent); text-decoration:underline; cursor:pointer; }
 #viewport .bk-ix-chip em.soft{ color:var(--ds-warn); }
 #viewport .bk-ix-xrow{ margin-top:var(--ds-s2); }
+/* every group table has the same columns, widths, alignment and row height */
+html body #viewport details.bk-ix-g table.bk-ix-t{ table-layout:fixed !important; width:100% !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(1){ --bk-cw:38% !important; width:38% !important; text-align:left !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(2){ --bk-cw:24% !important; width:24% !important; text-align:right !important; padding-right:20px !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(3){ --bk-cw:22% !important; width:22% !important; text-align:center !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(4){ --bk-cw:16% !important; width:16% !important; text-align:left !important; }
+html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:44px !important; vertical-align:middle; }
+html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:720px){ html body #viewport details.bk-ix-g table.bk-ix-t{ table-layout:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td){ width:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:auto; } html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; } }
+#viewport .bk-ix-rv{ display:block; text-align:right; }

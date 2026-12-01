@@ -92,11 +92,11 @@ function rowHtml(r){
   var sub = [r.note, r.help ? String(r.help).split(/(?<=[.!?])\s/)[0] : ''].filter(Boolean).join(' · ');
   if(sub.length > 120) sub = sub.slice(0, 117) + '…';
   return '<tr class="bk-ix-r bk-ix-' + r.status + '" data-ix-k="' + esc(r.k) + '"><td class="rowlabel" data-bk-align="text">' + esc(r.label) + (sub ? '<span class="bk-sub">' + esc(sub) + '</span>' : '') + '</td>'
-    + '<td data-bk-align="text">' + val + '</td><td data-bk-align="text">' + chip(r.status) + (r.depends && r.status !== 'na' ? '<span class="bk-ix-dep">depends on your choices</span>' : '') + '</td>'
+    + '<td data-bk-align="text"><span class="bk-ix-rv">' + val + '</span></td><td data-bk-align="text">' + chip(r.status) + (r.depends && r.status !== 'na' ? '<span class="bk-ix-dep">depends on your choices</span>' : '') + '</td>'
     + '<td data-bk-align="text">' + (r.status === 'na' ? '<span class="bk-ix-none">not on this deal</span>' : '<button type="button" class="bk-btn" onclick="bkInputsGo(\'' + esc(r.k) + '\')">' + (r.present ? 'Change' : 'Enter') + '</button>') + '</td></tr>';
 }
 function tableHtml(rows, cap){
-  return '<div class="tbl-wrap"><table class="fin bk-ix-t"><caption>' + esc(cap) + '</caption><thead><tr><th class="rowlabel-h">Input</th><th>On this deal</th><th>Status</th><th>Where</th></tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
+  return '<div class="tbl-wrap"><table class="fin bk-ix-t"><caption>' + esc(cap) + '</caption><thead><tr><th class="rowlabel-h">Input</th><th><span class="bk-ix-rv">On this deal</span></th><th>Status</th><th>Where</th></tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
 }
 function fold(label, rows, cap){ return rows.length ? '<details class="bk-ix-fold"><summary>' + esc(label) + ' (' + rows.length + ')</summary>' + tableHtml(rows, cap) + '</details>' : ''; }
 
