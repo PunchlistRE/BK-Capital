@@ -192,3 +192,23 @@ html body .bk-flow .bk-steps{ background:linear-gradient(to right, rgba(237,241,
   html body .tabnav-primary .grp-btn,html body .tabnav-primary .bk-nav > .grp-btn{min-height:44px !important;font-size:13px !important;font-weight:700 !important;color:var(--ds-navtx) !important;letter-spacing:.01em;opacity:1 !important}
   html body .tabnav-primary .grp-btn.on,html body .tabnav-primary .grp-btn.active,html body .tabnav-primary .bk-nav.active > .grp-btn{background:var(--ds-navtx) !important;color:var(--ds-navink) !important;border-bottom:3px solid var(--ds-accent) !important}
 }
+
+/* the case (Downside / Base / Upside) is one small drop-down in the toolbar instead of three buttons */
+.bk-casedd{position:relative;display:inline-block}
+.bk-casedd > summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bk-ctl-line);border-radius:2px;background:var(--surface);color:inherit;font-size:var(--ds-t-s);font-weight:700;letter-spacing:0;text-transform:none}
+.bk-casedd > summary::-webkit-details-marker{display:none}
+.bk-casedd > summary::after{content:"\25BE";font-size:10px;opacity:.6}
+.bk-casedd[open] > summary{border-color:var(--ds-accent)}
+#viewport .bk-casedd .bk-casemenu,.bk-casedd .bk-casemenu{position:absolute;left:0;top:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;min-width:150px;background:var(--surface);border:1px solid var(--bk-ctl-line) !important;box-shadow:0 8px 20px color-mix(in srgb,currentColor 16%,transparent)}
+.bk-casedd .bk-casemenu button{height:34px !important;line-height:32px !important;text-align:left;border-left:0 !important;border-top:1px solid var(--bk-ctl-line) !important;font-size:var(--ds-t-m) !important}
+.bk-casedd .bk-casemenu button:first-child{border-top:0 !important}
+@media print{.bk-casedd{display:none}}
+.bk-casedd > summary::before{display:none !important}
+
+/* phone: the toolbar buttons say what they do (a small caption under each icon) instead of five unlabeled icons */
+@media (max-width:900px){
+  html body .bk-ribbon{flex-wrap:wrap !important;height:auto !important}
+  html body .bk-ribbon .rb-cmds{order:2;flex:1 1 100%;justify-content:space-between;margin-left:0;gap:0;border-top:1px solid var(--bk-ctl-line);padding-top:2px}
+  html body .bk-ribbon .rb-cmds .rb-c{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;height:auto !important;padding:5px 2px !important}
+  html body .bk-ribbon .rb-cmds .rb-c span{display:block !important;font-size:var(--ds-t-xs);font-weight:600;line-height:1.15;text-align:center;white-space:normal;max-width:100%}
+}
