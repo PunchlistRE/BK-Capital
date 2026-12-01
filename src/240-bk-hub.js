@@ -3,7 +3,8 @@
    the portfolio store (the saved projects), the readiness gate (bkDealReadiness) and the deal review (bkDealFindings), each on a scratch copy for a project that is not open, so nothing is calculated twice
    and nothing is written to a project by looking at it. A project's status is derived from its saved inputs every time it is drawn: it is never stored, so a changed price, rent roll or loan can never leave
    a stale "ready" behind.
-   Guide mode is per project (_guideMode: 'guide' = Guided Autopilot, 'manual' = Manual Underwriting). The header toggle changes the open project's mode only; opening a project applies its own. */
+   The project's saved mode (_guideMode: 'guide' = Guided Autopilot, 'manual' = Manual Underwriting) is chosen when it is created or switched here, and applied when it is opened. Turning the Guide on or off from the header never changes it:
+   in a Manual project the header Guide is the on-demand assistant (src/242); in a Guided Autopilot project it pauses or resumes the autopilot. */
 (function(){
 'use strict';
 if(typeof RENDERERS === 'undefined' || typeof RENDERERS['Home'] !== 'function' || typeof bkLoad !== 'function') return;
@@ -22,9 +23,9 @@ function runOn(snap, fn){ if(snap === null) return safe(fn, null); return typeof
 function statusOf(snap){
   var k = JSON.stringify(snap || bkLoad()) ; if(memo[k]) return memo[k];
   var v = runOn(snap, function(){ var s = bkLoad(), rd = safe(function(){ return window.bkDealReadiness(); }, null), q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, null);
-    var g = q ? q.groups.filter(function(x){ return x.total; }) : [], ent = g.reduce(function(a, x){ return a + x.entered; }, 0), tot = g.reduce(function(a, x){ return a + x.total; }, 0), look = q ? q.findings.filter(function(f){ return f.tier <= 4; }).length : 0;
+    var cp = typeof window.bkCompletion === 'function' ? safe(function(){ return window.bkCompletion(); }, null) : null, g = q ? q.groups.filter(function(x){ return x.total; }) : [], ent = g.reduce(function(a, x){ return a + x.entered; }, 0), tot = g.reduce(function(a, x){ return a + x.total; }, 0), look = q ? q.findings.filter(function(f){ return f.tier <= 4; }).length : 0;
     var can = !rd || rd.canCalculate !== false;
-    return { can:can, look:look, pct:tot ? Math.round(100 * ent / tot) : 0, state:!can ? 'incomplete' : look ? 'review' : 'ready' }; }) || { can:false, look:0, pct:0, state:'incomplete' };
+    return { can:can, look:look, pct:cp ? cp.progress.pct : tot ? Math.round(100 * ent / tot) : 0, state:!can ? 'incomplete' : look ? 'review' : 'ready' }; }) || { can:false, look:0, pct:0, state:'incomplete' };
   memo[k] = v; return v; }
 var LAB = { incomplete:'Incomplete', review:'Needs review', ready:'Ready for reporting' };
 
@@ -42,8 +43,9 @@ window.bkHubOpen = function(key, mode){
   setMode(m);
   if(m === 'guide' && typeof window.bkGuideOn === 'function') window.bkGuideOn(); else if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
 function setMode(m){ if(typeof window.bkGuideSetMode === 'function') window.bkGuideSetMode(m === 'guide'); var s = safe(function(){ return bkLoad(); }, null); if(s && s._guideMode !== m){ s._guideMode = m; safe(function(){ bkSave(s); }); } }
-/* the header toggle changes the open project's mode, not a global one */
-['bkGuideOn', 'bkGuideOff'].forEach(function(n){ var f = window[n]; if(typeof f !== 'function') return; window[n] = function(){ var r = f.apply(this, arguments); var s = safe(function(){ return bkLoad(); }, null); if(s && active()){ var m = n === 'bkGuideOn' ? 'guide' : 'manual'; if(s._guideMode !== m){ s._guideMode = m; safe(function(){ bkSave(s); }); } } return r; }; });
+window.bkHubSetMode = function(key, m){ var cur = active() ? safe(function(){ return bkLoad(); }, null) : null;
+  if(cur && keyOf(cur) === key){ setMode(m); } else { var L = safe(function(){ return window.bkPortfolioLoad(); }, []) || []; L.forEach(function(d){ if(keyOf(d) === key) d._guideMode = m; }); safe(function(){ bkPortfolioSave(L); }); }
+  if(typeof showSheet === 'function') showSheet('Home'); };
 window.bkHubReview = function(key){ window.bkHubOpen(key, 'manual'); setTimeout(function(){ if(typeof showSheet === 'function') showSheet('Deal Review'); }, 50); };
 
 /* ---- New Analysis: type, mode, name, how to begin */
@@ -80,7 +82,7 @@ function rowHtml(x, i){ var d = x.d, st = x.st, k = esc(x.key).replace(/'/g, '&#
   var act = x.open ? '<button type="button" class="hub-b pri" onclick="bkHubOpen(\'' + k + '\')">Resume</button>' : '<button type="button" class="hub-b' + (st.state === 'ready' ? '' : ' pri') + '" onclick="bkHubOpen(\'' + k + '\')">' + (st.state === 'incomplete' ? 'Resume' : 'Open') + '</button>';
   var rev = st.state === 'review' ? '<button type="button" class="hub-b" onclick="bkHubReview(\'' + k + '\')">Review (' + st.look + ')</button>' : '';
   return '<div class="hub-row' + (x.open ? ' open' : '') + '"><div class="hub-main"><b>' + esc(d.name || d.dealId || 'Untitled') + '</b><small>' + esc([x.an, d.location].filter(Boolean).join(' · ')) + (x.open ? ' · open now' : x.t ? ' · opened ' + ago(x.t) : '') + (x.unsaved ? ' · not yet saved to the portfolio' : '') + '</small></div>'
-    + '<div class="hub-st">' + chip(st) + '<div class="hub-bar" title="' + st.pct + '% of the inputs entered"><i style="width:' + st.pct + '%"></i></div></div><div class="hub-md">' + (x.mode === 'guide' ? 'Guided' : 'Manual') + '</div><div class="hub-act">' + rev + act + '</div></div>'; }
+    + '<div class="hub-st">' + chip(st) + '<div class="hub-bar" title="' + st.pct + '% of the inputs entered"><i style="width:' + st.pct + '%"></i></div></div><div class="hub-md">' + (x.mode === 'guide' ? 'Guided Autopilot' : 'Manual') + '<button type="button" class="hub-sw" onclick="bkHubSetMode(\'' + k + '\',\'' + (x.mode === 'guide' ? 'manual' : 'guide') + '\')">Switch to ' + (x.mode === 'guide' ? 'Manual' : 'Autopilot') + '</button></div><div class="hub-act">' + rev + act + '</div></div>'; }
 function hubHtml(withDocs){
   var L = projects(), first = !L.length;
   var docs = [['Offering memorandum', 'Import'], ['T-12', 'Import'], ['Rent roll', 'Import'], ['Listing or source package', 'Import']];
@@ -98,20 +100,6 @@ var home = function(){
 function dropSaved(html, hero){ var t = document.createElement('template'); t.innerHTML = html; var hs = t.content.querySelectorAll('.pl-h'); Array.prototype.forEach.call(hs, function(h){ if(/^saved deals$/i.test((h.textContent || '').trim())){ var n = h.nextElementSibling; if(n && n.classList.contains('pl-deals')) n.remove(); h.remove(); } }); if(hero){ var hh = t.content.querySelector('.pl-hero'); if(hh) hh.remove(); } return t.innerHTML; }
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Home', home); else RENDERERS['Home'] = home;
 
-/* ---- the guide, from any section at any point. It never restarts anything: it opens on the step that holds this page's inputs and reads the project's current status (what is entered, confirmed, skipped, still needed). */
-function stepHere(){ var cur = safe(function(){ return currentSheet; }, ''), ix = safe(function(){ return window.bkInputsIndex(); }, { rows:[] }), rows = (ix.rows || []).filter(function(r){ return r.sheet === cur && r.stepId; });
-  if(!rows.length) return null; var open = rows.filter(function(r){ return /missing|needed|expected|incomplete/.test(r.status); })[0] || rows[0]; return open.stepId; }
-window.bkGuideHere = function(){ var id = stepHere(); if(typeof window.bkGuideOn !== 'function') return; window.bkGuideOn(); if(id && typeof window.bkGuideGo === 'function') window.bkGuideGo(id); };
-window.bkGuideStepHere = stepHere;
-var gq = false;
-function paintHere(){ gq = false; var v = document.getElementById('viewport'); if(!v) return; var old = v.querySelector('.hub-gh'), fr = v.querySelector('.sheet-frame'), cur = safe(function(){ return currentSheet; }, '');
-  var want = fr && active() && cur !== 'Home' && cur !== 'Guide' && !document.documentElement.classList.contains('bk-guide') && !(safe(function(){ return window.bkGuideActive(); }, false)) && stepHere();
-  if(!want){ if(old) old.remove(); return; } if(old && old.getAttribute('data-sh') === cur) return; if(old) old.remove();
-  var el = document.createElement('div'); el.className = 'hub-gh'; el.setAttribute('data-sh', cur); el.innerHTML = '<button type="button" onclick="bkGuideHere()" title="Open the guide on this section, from where the project stands now">Guide this section</button>';
-  var tb = fr.querySelector('.title-block'), main = fr.querySelector('.main-col') || fr; if(tb && tb.parentNode === main) main.insertBefore(el, tb); else main.insertBefore(el, main.firstChild); }
-function laterHere(){ if(!gq){ gq = true; (window.requestAnimationFrame || setTimeout)(paintHere); } }
-function startHere(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(laterHere).observe(vp, { childList:true, subtree:true }); laterHere(); }
-if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHere); else startHere();
 window.bkHubProjects = projects;
 
 var css = [
@@ -124,7 +112,7 @@ var css = [
   '.hub-main b{display:block;font-size:var(--ds-t-m)}.hub-main small{display:block;font-size:var(--ds-t-s);opacity:.8;margin-top:2px}',
   '.hub-st{display:flex;flex-direction:column;gap:6px}.hub-chip{align-self:flex-start;font-size:var(--ds-t-xs);font-weight:700;padding:2px 10px;border-radius:var(--ds-r3);background:color-mix(in srgb,currentColor 9%,transparent)}.hub-chip.ready{color:var(--ds-pos);background:var(--ds-pos-soft)}.hub-chip.review{color:var(--ds-warn);background:color-mix(in srgb,var(--ds-warn) 14%,transparent)}.hub-chip.incomplete{color:var(--ds-neg);background:var(--ds-neg-soft)}',
   '.hub-bar{height:4px;border-radius:var(--ds-r1);background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}.hub-bar i{display:block;height:100%;background:var(--ds-accent)}',
-  '.hub-md{font-size:var(--ds-t-s);opacity:.8;white-space:nowrap}.hub-act{display:flex;gap:var(--ds-s2);justify-content:flex-end}',
+  '.hub-md{font-size:var(--ds-t-s);white-space:nowrap;display:flex;flex-direction:column;gap:2px;align-items:flex-start}#viewport .hub-sw{font:inherit;font-size:var(--ds-t-xs);border:0;background:none;color:var(--ds-accent);cursor:pointer;padding:0;text-decoration:underline}.hub-act{display:flex;gap:var(--ds-s2);justify-content:flex-end}',
   '#viewport .hub-b{font:inherit;font-size:var(--ds-t-s);font-weight:600;padding:6px 14px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:var(--ds-r2);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}#viewport .hub-b.pri{background:var(--ds-accent);border-color:var(--ds-accent);color:var(--surface)}',
   '.hub-docs-l{margin:var(--ds-s4) 2px 0;font-size:var(--ds-t-s)}#viewport .hub-lnk{font:inherit;border:0;background:none;color:var(--ds-accent);cursor:pointer;padding:0;text-decoration:underline}',
   '.hub-cur-h{max-width:980px;margin:var(--ds-s5) auto var(--ds-s2);padding:0 var(--ds-s4);font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.75}',
@@ -132,7 +120,6 @@ var css = [
   '#viewport .hub-an,#viewport .hub-mode,#pl-modal .hub-an,#pl-modal .hub-mode,#pl-modal .hub-doc{font:inherit;text-align:left;padding:var(--ds-s3) var(--ds-s4);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:var(--ds-r3);background:transparent;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}',
   '.hub-an span,.hub-mode span{font-size:var(--ds-t-s);opacity:.8;line-height:1.4}.hub-an em{font-style:normal;font-size:var(--ds-t-xs);opacity:.7}.hub-an.off{opacity:.5;cursor:default}#pl-modal .hub-mode.on{border-color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 9%,transparent)}',
   '#pl-modal .hub-w{width:min(640px,100%)}.hub-dots{display:flex;gap:6px;margin-bottom:var(--ds-s3)}.hub-dots i{width:22px;height:4px;border-radius:var(--ds-r1);background:color-mix(in srgb,currentColor 18%,transparent)}.hub-dots i.on{background:var(--ds-accent)}.hub-dots i.done{background:color-mix(in srgb,var(--ds-accent) 45%,transparent)}',
-  '.hub-gh{display:flex;justify-content:flex-end;margin:var(--ds-s2) 0 0}#viewport .hub-gh button{font:inherit;font-size:var(--ds-t-s);font-weight:600;padding:5px 14px;border:1px solid var(--ds-accent);border-radius:var(--ds-r3);background:transparent;color:var(--ds-accent);cursor:pointer}#viewport .hub-gh button:hover{background:color-mix(in srgb,var(--ds-accent) 10%,transparent)}',
   '@media (max-width:720px){.hub-row{grid-template-columns:1fr auto}.hub-st,.hub-md{grid-column:1}.hub-act{grid-column:2;grid-row:1 / span 2;flex-direction:column}.hub-modes{grid-template-columns:1fr}.hub-top{flex-direction:column;align-items:stretch}}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-hub-css'; st.textContent = css; document.head.appendChild(st);

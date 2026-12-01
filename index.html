@@ -34757,6 +34757,7 @@ function targetOf(r){
 function locate(k){ var v = document.getElementById('viewport'); if(!v) return null; var K = k.charAt(0).toUpperCase() + k.slice(1); return v.querySelector('#ae-' + k + ', [data-bk-key="' + k + '"], [onchange*="\'' + k + '\'"], [onchange*="Set' + K + '("]'); }   /* the last form is a typed setter (bkSetDebtEnabled for debtEnabled) */
 var SEARCH = ['Deal Underwrite', 'Debt', 'Capital Allocation', 'Rent Roll', 'Tenants'];
 function flashEl(el){ var box = el.closest('tr, label, div') || el; try { box.scrollIntoView({ block:'center' }); } catch(e){} box.classList.add('bk-ask-flash'); setTimeout(function(){ box.classList.remove('bk-ask-flash'); }, 3200); }
+window.bkInputTargetOf = function(row){ return row ? targetOf(row) : null; };   /* the page an input is on (the completion reading groups by page) */
 window.bkInputsGo = function(k){
   var go = TARGET[k]; if(!go){ var row = collect(bkLoad()).rows.filter(function(r){ return r.k === k; })[0]; if(row) go = TARGET[k] = targetOf(row); } if(!go) return;
   if(go.field){ if(typeof window.bkAskGo === 'function') window.bkAskGo(go); return; }
@@ -36091,7 +36092,8 @@ if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('P
    the portfolio store (the saved projects), the readiness gate (bkDealReadiness) and the deal review (bkDealFindings), each on a scratch copy for a project that is not open, so nothing is calculated twice
    and nothing is written to a project by looking at it. A project's status is derived from its saved inputs every time it is drawn: it is never stored, so a changed price, rent roll or loan can never leave
    a stale "ready" behind.
-   Guide mode is per project (_guideMode: 'guide' = Guided Autopilot, 'manual' = Manual Underwriting). The header toggle changes the open project's mode only; opening a project applies its own. */
+   The project's saved mode (_guideMode: 'guide' = Guided Autopilot, 'manual' = Manual Underwriting) is chosen when it is created or switched here, and applied when it is opened. Turning the Guide on or off from the header never changes it:
+   in a Manual project the header Guide is the on-demand assistant (src/242); in a Guided Autopilot project it pauses or resumes the autopilot. */
 (function(){
 'use strict';
 if(typeof RENDERERS === 'undefined' || typeof RENDERERS['Home'] !== 'function' || typeof bkLoad !== 'function') return;
@@ -36110,9 +36112,9 @@ function runOn(snap, fn){ if(snap === null) return safe(fn, null); return typeof
 function statusOf(snap){
   var k = JSON.stringify(snap || bkLoad()) ; if(memo[k]) return memo[k];
   var v = runOn(snap, function(){ var s = bkLoad(), rd = safe(function(){ return window.bkDealReadiness(); }, null), q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, null);
-    var g = q ? q.groups.filter(function(x){ return x.total; }) : [], ent = g.reduce(function(a, x){ return a + x.entered; }, 0), tot = g.reduce(function(a, x){ return a + x.total; }, 0), look = q ? q.findings.filter(function(f){ return f.tier <= 4; }).length : 0;
+    var cp = typeof window.bkCompletion === 'function' ? safe(function(){ return window.bkCompletion(); }, null) : null, g = q ? q.groups.filter(function(x){ return x.total; }) : [], ent = g.reduce(function(a, x){ return a + x.entered; }, 0), tot = g.reduce(function(a, x){ return a + x.total; }, 0), look = q ? q.findings.filter(function(f){ return f.tier <= 4; }).length : 0;
     var can = !rd || rd.canCalculate !== false;
-    return { can:can, look:look, pct:tot ? Math.round(100 * ent / tot) : 0, state:!can ? 'incomplete' : look ? 'review' : 'ready' }; }) || { can:false, look:0, pct:0, state:'incomplete' };
+    return { can:can, look:look, pct:cp ? cp.progress.pct : tot ? Math.round(100 * ent / tot) : 0, state:!can ? 'incomplete' : look ? 'review' : 'ready' }; }) || { can:false, look:0, pct:0, state:'incomplete' };
   memo[k] = v; return v; }
 var LAB = { incomplete:'Incomplete', review:'Needs review', ready:'Ready for reporting' };
 
@@ -36130,8 +36132,9 @@ window.bkHubOpen = function(key, mode){
   setMode(m);
   if(m === 'guide' && typeof window.bkGuideOn === 'function') window.bkGuideOn(); else if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
 function setMode(m){ if(typeof window.bkGuideSetMode === 'function') window.bkGuideSetMode(m === 'guide'); var s = safe(function(){ return bkLoad(); }, null); if(s && s._guideMode !== m){ s._guideMode = m; safe(function(){ bkSave(s); }); } }
-/* the header toggle changes the open project's mode, not a global one */
-['bkGuideOn', 'bkGuideOff'].forEach(function(n){ var f = window[n]; if(typeof f !== 'function') return; window[n] = function(){ var r = f.apply(this, arguments); var s = safe(function(){ return bkLoad(); }, null); if(s && active()){ var m = n === 'bkGuideOn' ? 'guide' : 'manual'; if(s._guideMode !== m){ s._guideMode = m; safe(function(){ bkSave(s); }); } } return r; }; });
+window.bkHubSetMode = function(key, m){ var cur = active() ? safe(function(){ return bkLoad(); }, null) : null;
+  if(cur && keyOf(cur) === key){ setMode(m); } else { var L = safe(function(){ return window.bkPortfolioLoad(); }, []) || []; L.forEach(function(d){ if(keyOf(d) === key) d._guideMode = m; }); safe(function(){ bkPortfolioSave(L); }); }
+  if(typeof showSheet === 'function') showSheet('Home'); };
 window.bkHubReview = function(key){ window.bkHubOpen(key, 'manual'); setTimeout(function(){ if(typeof showSheet === 'function') showSheet('Deal Review'); }, 50); };
 
 /* ---- New Analysis: type, mode, name, how to begin */
@@ -36168,7 +36171,7 @@ function rowHtml(x, i){ var d = x.d, st = x.st, k = esc(x.key).replace(/'/g, '&#
   var act = x.open ? '<button type="button" class="hub-b pri" onclick="bkHubOpen(\'' + k + '\')">Resume</button>' : '<button type="button" class="hub-b' + (st.state === 'ready' ? '' : ' pri') + '" onclick="bkHubOpen(\'' + k + '\')">' + (st.state === 'incomplete' ? 'Resume' : 'Open') + '</button>';
   var rev = st.state === 'review' ? '<button type="button" class="hub-b" onclick="bkHubReview(\'' + k + '\')">Review (' + st.look + ')</button>' : '';
   return '<div class="hub-row' + (x.open ? ' open' : '') + '"><div class="hub-main"><b>' + esc(d.name || d.dealId || 'Untitled') + '</b><small>' + esc([x.an, d.location].filter(Boolean).join(' · ')) + (x.open ? ' · open now' : x.t ? ' · opened ' + ago(x.t) : '') + (x.unsaved ? ' · not yet saved to the portfolio' : '') + '</small></div>'
-    + '<div class="hub-st">' + chip(st) + '<div class="hub-bar" title="' + st.pct + '% of the inputs entered"><i style="width:' + st.pct + '%"></i></div></div><div class="hub-md">' + (x.mode === 'guide' ? 'Guided' : 'Manual') + '</div><div class="hub-act">' + rev + act + '</div></div>'; }
+    + '<div class="hub-st">' + chip(st) + '<div class="hub-bar" title="' + st.pct + '% of the inputs entered"><i style="width:' + st.pct + '%"></i></div></div><div class="hub-md">' + (x.mode === 'guide' ? 'Guided Autopilot' : 'Manual') + '<button type="button" class="hub-sw" onclick="bkHubSetMode(\'' + k + '\',\'' + (x.mode === 'guide' ? 'manual' : 'guide') + '\')">Switch to ' + (x.mode === 'guide' ? 'Manual' : 'Autopilot') + '</button></div><div class="hub-act">' + rev + act + '</div></div>'; }
 function hubHtml(withDocs){
   var L = projects(), first = !L.length;
   var docs = [['Offering memorandum', 'Import'], ['T-12', 'Import'], ['Rent roll', 'Import'], ['Listing or source package', 'Import']];
@@ -36186,20 +36189,6 @@ var home = function(){
 function dropSaved(html, hero){ var t = document.createElement('template'); t.innerHTML = html; var hs = t.content.querySelectorAll('.pl-h'); Array.prototype.forEach.call(hs, function(h){ if(/^saved deals$/i.test((h.textContent || '').trim())){ var n = h.nextElementSibling; if(n && n.classList.contains('pl-deals')) n.remove(); h.remove(); } }); if(hero){ var hh = t.content.querySelector('.pl-hero'); if(hh) hh.remove(); } return t.innerHTML; }
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Home', home); else RENDERERS['Home'] = home;
 
-/* ---- the guide, from any section at any point. It never restarts anything: it opens on the step that holds this page's inputs and reads the project's current status (what is entered, confirmed, skipped, still needed). */
-function stepHere(){ var cur = safe(function(){ return currentSheet; }, ''), ix = safe(function(){ return window.bkInputsIndex(); }, { rows:[] }), rows = (ix.rows || []).filter(function(r){ return r.sheet === cur && r.stepId; });
-  if(!rows.length) return null; var open = rows.filter(function(r){ return /missing|needed|expected|incomplete/.test(r.status); })[0] || rows[0]; return open.stepId; }
-window.bkGuideHere = function(){ var id = stepHere(); if(typeof window.bkGuideOn !== 'function') return; window.bkGuideOn(); if(id && typeof window.bkGuideGo === 'function') window.bkGuideGo(id); };
-window.bkGuideStepHere = stepHere;
-var gq = false;
-function paintHere(){ gq = false; var v = document.getElementById('viewport'); if(!v) return; var old = v.querySelector('.hub-gh'), fr = v.querySelector('.sheet-frame'), cur = safe(function(){ return currentSheet; }, '');
-  var want = fr && active() && cur !== 'Home' && cur !== 'Guide' && !document.documentElement.classList.contains('bk-guide') && !(safe(function(){ return window.bkGuideActive(); }, false)) && stepHere();
-  if(!want){ if(old) old.remove(); return; } if(old && old.getAttribute('data-sh') === cur) return; if(old) old.remove();
-  var el = document.createElement('div'); el.className = 'hub-gh'; el.setAttribute('data-sh', cur); el.innerHTML = '<button type="button" onclick="bkGuideHere()" title="Open the guide on this section, from where the project stands now">Guide this section</button>';
-  var tb = fr.querySelector('.title-block'), main = fr.querySelector('.main-col') || fr; if(tb && tb.parentNode === main) main.insertBefore(el, tb); else main.insertBefore(el, main.firstChild); }
-function laterHere(){ if(!gq){ gq = true; (window.requestAnimationFrame || setTimeout)(paintHere); } }
-function startHere(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(laterHere).observe(vp, { childList:true, subtree:true }); laterHere(); }
-if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHere); else startHere();
 window.bkHubProjects = projects;
 
 var css = [
@@ -36212,7 +36201,7 @@ var css = [
   '.hub-main b{display:block;font-size:var(--ds-t-m)}.hub-main small{display:block;font-size:var(--ds-t-s);opacity:.8;margin-top:2px}',
   '.hub-st{display:flex;flex-direction:column;gap:6px}.hub-chip{align-self:flex-start;font-size:var(--ds-t-xs);font-weight:700;padding:2px 10px;border-radius:var(--ds-r3);background:color-mix(in srgb,currentColor 9%,transparent)}.hub-chip.ready{color:var(--ds-pos);background:var(--ds-pos-soft)}.hub-chip.review{color:var(--ds-warn);background:color-mix(in srgb,var(--ds-warn) 14%,transparent)}.hub-chip.incomplete{color:var(--ds-neg);background:var(--ds-neg-soft)}',
   '.hub-bar{height:4px;border-radius:var(--ds-r1);background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}.hub-bar i{display:block;height:100%;background:var(--ds-accent)}',
-  '.hub-md{font-size:var(--ds-t-s);opacity:.8;white-space:nowrap}.hub-act{display:flex;gap:var(--ds-s2);justify-content:flex-end}',
+  '.hub-md{font-size:var(--ds-t-s);white-space:nowrap;display:flex;flex-direction:column;gap:2px;align-items:flex-start}#viewport .hub-sw{font:inherit;font-size:var(--ds-t-xs);border:0;background:none;color:var(--ds-accent);cursor:pointer;padding:0;text-decoration:underline}.hub-act{display:flex;gap:var(--ds-s2);justify-content:flex-end}',
   '#viewport .hub-b{font:inherit;font-size:var(--ds-t-s);font-weight:600;padding:6px 14px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:var(--ds-r2);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}#viewport .hub-b.pri{background:var(--ds-accent);border-color:var(--ds-accent);color:var(--surface)}',
   '.hub-docs-l{margin:var(--ds-s4) 2px 0;font-size:var(--ds-t-s)}#viewport .hub-lnk{font:inherit;border:0;background:none;color:var(--ds-accent);cursor:pointer;padding:0;text-decoration:underline}',
   '.hub-cur-h{max-width:980px;margin:var(--ds-s5) auto var(--ds-s2);padding:0 var(--ds-s4);font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.75}',
@@ -36220,10 +36209,236 @@ var css = [
   '#viewport .hub-an,#viewport .hub-mode,#pl-modal .hub-an,#pl-modal .hub-mode,#pl-modal .hub-doc{font:inherit;text-align:left;padding:var(--ds-s3) var(--ds-s4);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:var(--ds-r3);background:transparent;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}',
   '.hub-an span,.hub-mode span{font-size:var(--ds-t-s);opacity:.8;line-height:1.4}.hub-an em{font-style:normal;font-size:var(--ds-t-xs);opacity:.7}.hub-an.off{opacity:.5;cursor:default}#pl-modal .hub-mode.on{border-color:var(--ds-accent);background:color-mix(in srgb,var(--ds-accent) 9%,transparent)}',
   '#pl-modal .hub-w{width:min(640px,100%)}.hub-dots{display:flex;gap:6px;margin-bottom:var(--ds-s3)}.hub-dots i{width:22px;height:4px;border-radius:var(--ds-r1);background:color-mix(in srgb,currentColor 18%,transparent)}.hub-dots i.on{background:var(--ds-accent)}.hub-dots i.done{background:color-mix(in srgb,var(--ds-accent) 45%,transparent)}',
-  '.hub-gh{display:flex;justify-content:flex-end;margin:var(--ds-s2) 0 0}#viewport .hub-gh button{font:inherit;font-size:var(--ds-t-s);font-weight:600;padding:5px 14px;border:1px solid var(--ds-accent);border-radius:var(--ds-r3);background:transparent;color:var(--ds-accent);cursor:pointer}#viewport .hub-gh button:hover{background:color-mix(in srgb,var(--ds-accent) 10%,transparent)}',
   '@media (max-width:720px){.hub-row{grid-template-columns:1fr auto}.hub-st,.hub-md{grid-column:1}.hub-act{grid-column:2;grid-row:1 / span 2;flex-direction:column}.hub-modes{grid-template-columns:1fr}.hub-top{flex-direction:column;align-items:stretch}}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-hub-css'; st.textContent = css; document.head.appendChild(st);
+})();
+</script>
+<script id="bk-completion">/* COMPLETION. One reading of a project's whole underwriting, for every user and every screen: what the project's analysis asks for, which sections are Completed, Started, Needs review, Not started or N/A,
+   what is missing, invalid or unresolved, what is conditional, and what to do next. The Project hub, the on-demand Guide (src/242) and, in the next stage, Complete Analysis / Prepare Report all call this
+   one function; there is no second set of rules.
+   It reads only what already exists and adds no rule of its own: the registry's workflow and requirements (BKReg), the Inputs index (src/221: each input once, with its state for this project, the model
+   defaults still unconfirmed), the deal review (src/223: ranked findings, each naming its rule), the Model Checks (bkConflicts) and the readiness gate (bkDealReadiness). Nothing is written, and the result
+   is a function of the saved inputs alone: it is never stored, so it cannot go stale. `fingerprint` names the exact inputs it was read from (stored work such as a prepared draft compares against it).
+   Next input, in order: a required input, then each review finding that names an input (the review's own ranking: Model Check errors, inputs needed for investment-readiness, expected inputs, warnings),
+   leaving out inputs the user has skipped for now (_assist.skipped, which is never cleared by this module). */
+(function(){
+'use strict';
+if(typeof bkLoad !== 'function' || !window.BKReg || typeof window.bkInputsIndex !== 'function') return;
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+function hash(str){ var h = 5381; for(var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+/* the inputs the project's own analysis reads: underscore keys are bookkeeping (history, guide state, scenarios) and are not assumptions */
+/* The inputs and the confirmations a reading depends on: every assumption (the keys without an underscore) and the user's confirmations (the model defaults and tax rates confirmed, the Model Checks acknowledged, the document import's confidence flags). Bookkeeping (history, guide and assistant state, scenarios) is not part of it. */
+var CONFIRMS = ['_defaultsConfirmed', '_taxConfirmed', '_ack', '_imp'];
+window.bkFingerprint = function(s){ s = s || bkLoad(); var o = {}; Object.keys(s).sort().forEach(function(k){ if(k.charAt(0) !== '_' || CONFIRMS.indexOf(k) > -1) o[k] = s[k]; }); return hash(JSON.stringify(o)); };
+var ASKED = { required:1, needed:1, expected:1 };
+var LABEL = { completed:'Completed', started:'Started', review:'Needs review', notstarted:'Not started', na:'N/A' };
+
+window.bkCompletion = function(s){
+  s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
+  var q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, { findings:[] }), F = q.findings || [];
+  var cf = safe(function(){ return window.bkConflicts(); }, []) || [], rd = safe(function(){ return window.bkDealReadiness(); }, null);
+  var skipped = (s._assist && s._assist.skipped) || {}, byStep = {};
+  rows.forEach(function(r){ (byStep[r.stepId] = byStep[r.stepId] || []).push(r); });
+  var fieldStep = {}; rows.forEach(function(r){ fieldStep[r.k] = r.stepId; });
+  var fStep = function(f){ return (f.field && fieldStep[f.field]) || (f.fieldsOf && f.fieldsOf.map(function(k){ return fieldStep[k]; }).filter(Boolean)[0]) || null; };
+  var secs = [];
+  steps.forEach(function(st){
+    var rs = byStep[st.id] || []; if(!rs.length) return;   /* a step that asks for no input (the review, the decision page) is not an input section */
+    var on = typeof st.when !== 'function' || safe(function(){ return !!st.when(s); }, true);
+    var asked = rs.filter(function(r){ return ASKED[r.req] && r.status !== 'na'; }), entered = asked.filter(function(r){ return r.present && r.status !== 'incomplete'; });
+    var miss = asked.filter(function(r){ return !(r.present && r.status !== 'incomplete'); });
+    var flags = F.filter(function(f){ return f.tier <= 4 && fStep(f) === st.id; }), defaults = rs.filter(function(r){ return r.modelDefault && r.status !== 'na'; });
+    var low = rs.filter(function(r){ return s._imp && s._imp.fields && s._imp.fields[r.k] && r.present; });
+    var status = !on || !asked.length ? 'na' : !entered.length && asked.length ? 'notstarted' : miss.length ? 'started' : (flags.length || defaults.length || low.length) ? 'review' : 'completed';
+    secs.push({ id:st.id, title:st.title, sheet:st.sheet, status:status, label:LABEL[status], entered:entered.length, total:asked.length, missing:miss.map(function(r){ return { k:r.k, label:r.label, status:r.status }; }),
+      review:flags.length + defaults.length + low.length, flags:flags.map(function(f){ return { id:f.id, title:f.title, cls:f.cls, tier:f.tier }; }) });
+  });
+  /* the same reading by page (the sheet an input is drawn on): the sidebar's status symbols. A page with no input to answer has no entry. */
+  var pg = {};
+  rows.forEach(function(r){ var t = safe(function(){ return window.bkInputTargetOf(r); }, null), sh = t && t.sheet; if(!sh) return; var o = pg[sh] = pg[sh] || { rows:[] }; o.rows.push(r); });
+  var pages = {}; Object.keys(pg).forEach(function(sh){ var rs = pg[sh].rows, asked = rs.filter(function(r){ return ASKED[r.req] && r.status !== 'na'; }), ent = asked.filter(function(r){ return r.present && r.status !== 'incomplete'; });
+    var flagged = rs.some(function(r){ return r.status !== 'na' && (r.modelDefault || (s._imp && s._imp.fields && s._imp.fields[r.k] && r.present)); }) || F.some(function(f){ return f.tier <= 4 && ((f.field && rs.some(function(r){ return r.k === f.field; })) || (!f.field && f.sheet === sh)); });
+    /* nothing asked: N/A when every input here is not used by this project; a page whose inputs are only optional carries no status */
+    if(!asked.length && rs.some(function(r){ return r.status !== 'na'; })) return;
+    var status = !asked.length ? 'na' : !ent.length ? 'notstarted' : ent.length < asked.length ? 'started' : flagged ? 'review' : 'completed'; pages[sh] = { status:status, label:LABEL[status], entered:ent.length, total:asked.length }; });
+  var applicable = secs.filter(function(x){ return x.status !== 'na'; }), ent = applicable.reduce(function(t, x){ return t + x.entered; }, 0), tot = applicable.reduce(function(t, x){ return t + x.total; }, 0);
+  var done = applicable.filter(function(x){ return x.status === 'completed'; }).length;
+  var count = function(st){ return secs.filter(function(x){ return x.status === st; }).length; };
+  var missing = rows.filter(function(r){ return ASKED[r.req] && r.status !== 'na' && !(r.present && r.status !== 'incomplete'); }).map(function(r){ return { k:r.k, label:r.label, req:r.req, step:r.step, stepId:r.stepId, sheet:r.sheet }; });
+  var invalid = cf.filter(function(c){ return c.level === 'ERROR' && !c.acknowledged; }).map(function(c){ return { id:c.id, message:c.message, sheet:c.sheet, fields:c.fields || [] }; });
+  var warnings = cf.filter(function(c){ return c.level === 'WARN' && !c.acknowledged; }).map(function(c){ return { id:c.id, message:c.message, sheet:c.sheet }; });
+  var confirm = rows.filter(function(r){ return r.modelDefault && r.status !== 'na'; }).map(function(r){ return { k:r.k, label:r.label, note:r.note }; });
+  var conditional = rows.filter(function(r){ return r.depends && ASKED[r.req] && r.status !== 'na' && !r.present; }).map(function(r){ return { k:r.k, label:r.label, why:'Asked because of what is entered elsewhere on this project.' }; });
+  /* the next input: the review's own ranking, restricted to findings that name an input a person can fill in or confirm, minus what was skipped for now */
+  var next = null, why = function(f, r){ return (f && f.detail) || (r && r.help) || ''; };
+  /* within a tier, the project's own order: the workflow's steps, then the order of the inputs in each step (the review's debt-and-tax-first ranking is for its list, not for walking a project) */
+  var stepAt = {}, rowAt = {}; steps.forEach(function(st, i){ stepAt[st.id] = i; }); rows.forEach(function(r, i){ rowAt[r.k] = i; });
+  var ordered = F.filter(function(f){ return f.tier <= 4; }).slice().sort(function(x, y){ if(x.tier !== y.tier) return x.tier - y.tier; var kx = x.field || (x.fieldsOf && x.fieldsOf[0]), ky = y.field || (y.fieldsOf && y.fieldsOf[0]);
+    var sx = stepAt[fStep(x)] == null ? 99 : stepAt[fStep(x)], sy = stepAt[fStep(y)] == null ? 99 : stepAt[fStep(y)]; if(sx !== sy) return sx - sy; return (rowAt[kx] == null ? 999 : rowAt[kx]) - (rowAt[ky] == null ? 999 : rowAt[ky]); });
+  for(var i = 0; i < ordered.length && !next; i++){ var f = ordered[i]; var k = f.field || (f.fieldsOf && f.fieldsOf[0]); if(!k || skipped[k]) continue; var r = rows.filter(function(x){ return x.k === k; })[0]; if(!r) continue;
+    next = { k:k, label:r.label, section:fStep(f), sectionTitle:(secs.filter(function(x){ return x.id === fStep(f); })[0] || {}).title || r.step, sheet:r.sheet, tier:f.tier, finding:f.title, why:why(f, r), help:r.help || '', kind:f.kind }; }
+  var sg = next ? safe(function(){ var fl = R.field(next.k); return fl && typeof fl.sug === 'function' ? fl.sug(s) : null; }, null) : null;
+  if(next && sg && sg.v != null) next.suggest = { value:sg.v, text:safe(function(){ return window.bkKindFmt(R.field(next.k), sg.v); }, String(sg.v)), why:sg.why || '', from:'the guide\'s own suggestion' };
+  if(next && s._imp){ var im = s._imp.fields && s._imp.fields[next.k]; next.document = im ? { source:s._imp.source, note:im.why || 'read from the document with low confidence; confirm it', level:im.l } : { source:s._imp.source, note:'The document on file (' + s._imp.source + ') did not give a value for this.' }; }
+  var skippedList = Object.keys(skipped).filter(function(k){ return skipped[k]; });
+  return { analysis:a.id, analysisName:a.name, dealType:s.dealType, sections:secs, counts:{ completed:count('completed'), started:count('started'), review:count('review'), notstarted:count('notstarted'), na:count('na'), applicable:applicable.length },
+    progress:{ entered:ent, total:tot, pct:tot ? Math.round(100 * ent / tot) : 0, sectionsDone:done, sections:applicable.length },
+    pages:pages, missing:missing, invalid:invalid, warnings:warnings, confirmations:confirm, conditional:conditional, findings:F.filter(function(f){ return f.tier <= 4; }), skipped:skippedList,
+    can:!rd || rd.canCalculate !== false, readiness:rd, next:next, fingerprint:window.bkFingerprint(s) };
+};
+/* the same reading for a saved project that is not open: on a scratch copy of its inputs, nothing written */
+window.bkCompletionFor = function(snap){ if(!snap) return window.bkCompletion(); return typeof window.bkScenarioRun === 'function' ? window.bkScenarioRun(snap, function(){ return window.bkCompletion(); }) : null; };
+window.BK_COMPLETION_LABELS = LABEL;
+})();
+</script>
+<script id="bk-assist">/* ON-DEMAND GUIDE (assistant). In Manual Underwriting, turning the header Guide on makes BK Capital read the whole project (bkCompletion, src/241) and direct the user to the next most important
+   outstanding input: it opens that input's own page and spotlights the real box, says what is needed and why, and offers the guide's own suggestion (or says what the uploaded document did and did not give).
+   It is not a second questionnaire and holds no rules of its own: the boxes are the model's boxes, a value is saved by the page's own handler (or by Use suggestion, an explicit click that writes the value
+   the registry suggests), and every status, validation and dependency is the shared completion reading, re-read after each change.
+   What it never does: change the project's saved mode (Manual / Guided Autopilot), reset progress, answers, skipped inputs or review findings, or write anything but the answer the user accepted and its
+   own bookkeeping (_assist: the inputs skipped for now and the suggestions accepted). The user can go anywhere, go back, pause or turn it off at any time; the strip always says where they are and what is outstanding. */
+(function(){
+'use strict';
+if(typeof RENDERERS === 'undefined' || typeof window.bkCompletion !== 'function' || typeof window.bkInputsGo !== 'function') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+function active(){ return typeof window.bkHasActiveDeal === 'function' ? !!window.bkHasActiveDeal() : true; }
+function dealKey(){ var s = safe(function(){ return bkLoad(); }, {}) || {}; return String(s.dealId || s.name || ''); }
+var SK = function(){ return 'bk-assist:' + dealKey(); };
+function stored(){ try { return JSON.parse(sessionStorage.getItem(SK()) || '{}') || {}; } catch(e){ return {}; } }
+function store(o){ try { sessionStorage.setItem(SK(), JSON.stringify(o)); } catch(e){} }
+var S = { expect:null, last:'' };
+function isOn(){ return active() && !!stored().on; }
+function isPaused(){ return !!stored().paused; }
+function mode(){ var s = safe(function(){ return bkLoad(); }, {}) || {}; return s._guideMode === 'guide' ? 'guide' : 'manual'; }
+
+/* ---- bookkeeping in the project (underscore: never counted as an assumption, never part of the fingerprint) */
+function note(fn){ var s = safe(function(){ return bkLoad(); }, null); if(!s) return; s._assist = s._assist || {}; s._assist.skipped = s._assist.skipped || {}; s._assist.accepted = s._assist.accepted || {}; fn(s._assist, s); safe(function(){ bkSave(s); }); }
+
+/* ---- actions */
+window.bkAssistOn = function(){ if(!active()) return; var o = stored(); o.on = true; o.paused = false; store(o); window.bkAssistNext(true); paintToggle(); paint(true); };
+window.bkAssistOff = function(){ var o = stored(); o.on = false; o.paused = false; store(o); S.expect = null; paintToggle(); paint(true); };
+window.bkAssistPause = function(){ var o = stored(); o.paused = true; store(o); paint(true); };
+window.bkAssistResume = function(){ var o = stored(); o.paused = false; store(o); paint(true); };
+window.bkAssistNext = function(auto){ var c = window.bkCompletion(), n = c.next; if(!n){ S.expect = null; paint(true); return; } S.expect = n.k; window.bkInputsGo(n.k); setTimeout(function(){ paint(true); }, 350); };
+window.bkAssistSkip = function(k){ note(function(a){ a.skipped[k] = true; }); window.bkAssistNext(); };
+window.bkAssistUnskip = function(k){ note(function(a){ delete a.skipped[k]; }); paint(true); };
+window.bkAssistUse = function(k){ var c = window.bkCompletion(); if(!c.next || c.next.k !== k || !c.next.suggest) return; var v = c.next.suggest.value;
+  note(function(a, s){ s[k] = v; a.accepted[k] = { v:v, at:new Date().toISOString().slice(0, 10), from:c.next.suggest.from }; });
+  /* accepting a suggestion is the user's confirmation: where the model keeps a default unconfirmed until then (the after-tax rates, the loan terms), it is confirmed through its own mechanism */
+  if(window.BK_TAX_RATES && window.BK_TAX_RATES[k] && typeof window.bkTaxRateConfirm === 'function') safe(function(){ window.bkTaxRateConfirm(k); });
+  else if(typeof window.bkModelDefaultStatus === 'function' && window.bkModelDefaultStatus(k) && typeof window.bkModelDefaultConfirm === 'function') safe(function(){ window.bkModelDefaultConfirm(k); });
+  window.bkAssistNext(); };
+window.bkAssistGo = function(k, sheet){ if(k) window.bkInputsGo(k); else if(sheet && typeof showSheet === 'function') showSheet(sheet); };
+window.bkAssistSection = function(id){ var c = window.bkCompletion(), sec = c.sections.filter(function(x){ return x.id === id; })[0]; if(!sec) return; var m = sec.missing[0]; if(m) window.bkInputsGo(m.k); else if(sec.sheet && typeof showSheet === 'function') showSheet(sec.sheet); };
+window.bkAssistActive = isOn;
+
+/* ---- the header toggle: in a Manual project it is this assistant; in a Guided Autopilot project it is the autopilot's own pause / resume (the saved mode never changes) */
+var tg = window.bkGuideToggle;
+window.bkGuideToggle = function(){ if(active() && mode() === 'manual'){ if(isOn()) window.bkAssistOff(); else window.bkAssistOn(); return; } return typeof tg === 'function' ? tg.apply(this, arguments) : undefined; };
+function paintToggle(){ var b = document.getElementById('pl-guide-toggle'); if(b && active() && mode() === 'manual') b.className = isOn() ? 'on' : ''; }
+
+/* ---- the strip */
+var ST = { completed:'✓', started:'◐', review:'!', notstarted:'○', na:'–' };
+function chips(c){ return c.sections.map(function(x){ return '<button type="button" class="as-sec ' + x.status + '" onclick="bkAssistSection(\'' + esc(x.id) + '\')" title="' + esc(x.label + (x.total ? ': ' + x.entered + ' of ' + x.total + ' entered' : '')) + '"><i>' + ST[x.status] + '</i>' + esc(x.title) + '</button>'; }).join(''); }
+function item(label, btn){ return '<li><span>' + esc(label) + '</span>' + btn + '</li>'; }
+function goBtn(k, sheet){ return '<button type="button" class="as-go" onclick="bkAssistGo(' + (k ? '\'' + esc(k) + '\'' : 'null') + ',' + (sheet ? '\'' + esc(sheet) + '\'' : 'null') + ')">Go</button>'; }
+function detail(c){ var h = '';
+  var sk = c.skipped.length ? '<h5>Skipped for now (' + c.skipped.length + ')</h5><ul>' + c.skipped.map(function(k){ var r = c.missing.filter(function(m){ return m.k === k; })[0]; return item(r ? r.label : k, '<button type="button" class="as-go" onclick="bkAssistUnskip(\'' + esc(k) + '\')">Ask again</button>'); }).join('') + '</ul>' : '';
+  h += '<h5>Missing inputs (' + c.missing.length + ')</h5>' + (c.missing.length ? '<ul>' + c.missing.slice(0, 8).map(function(m){ return item(m.label + ' · ' + m.step, goBtn(m.k)); }).join('') + (c.missing.length > 8 ? '<li class="more">and ' + (c.missing.length - 8) + ' more</li>' : '') + '</ul>' : '<p>None.</p>');
+  h += '<h5>Invalid or inconsistent (' + c.invalid.length + ')</h5>' + (c.invalid.length ? '<ul>' + c.invalid.slice(0, 5).map(function(m){ return item(m.message, goBtn(m.fields[0], m.sheet)); }).join('') + '</ul>' : '<p>None.</p>');
+  h += '<h5>Defaults to confirm (' + c.confirmations.length + ')</h5>' + (c.confirmations.length ? '<ul>' + c.confirmations.slice(0, 6).map(function(m){ return item(m.label + (m.note ? ' · ' + m.note : ''), goBtn(m.k)); }).join('') + (c.confirmations.length > 6 ? '<li class="more">and ' + (c.confirmations.length - 6) + ' more</li>' : '') + '</ul>' : '<p>None.</p>');
+  h += '<h5>Review findings (' + c.findings.length + ')</h5>' + (c.findings.length ? '<ul>' + c.findings.slice(0, 6).map(function(f){ return item(f.title, goBtn(f.field || (f.fieldsOf && f.fieldsOf[0]), f.sheet)); }).join('') + (c.findings.length > 6 ? '<li class="more">and ' + (c.findings.length - 6) + ' more</li>' : '') + '</ul>' : '<p>None.</p>');
+  return h + sk; }
+function stripHtml(c){
+  var cur = safe(function(){ return currentSheet; }, ''), n = c.next, here = c.sections.filter(function(x){ return x.sheet === cur; }), outstanding = here.reduce(function(t, x){ return t + x.missing.length; }, 0);
+  var where = 'You are on <b>' + esc(cur) + '</b>' + (here.length ? ' (' + here.map(function(x){ return esc(x.title); }).join(', ') + ')' + (outstanding ? ': ' + outstanding + ' outstanding here' : ': nothing outstanding here') : '') + '.';
+  var head = '<div class="as-h"><b>Guide</b><span class="as-pct">' + c.progress.entered + ' of ' + c.progress.total + ' inputs</span><span class="as-sub">' + c.progress.sectionsDone + ' of ' + c.progress.sections + ' sections complete · ' + c.counts.review + ' need review</span><div class="as-bar" role="progressbar" aria-valuenow="' + c.progress.pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + c.progress.pct + '%"></i></div>'
+    + '<span class="as-btns"><button type="button" onclick="bkAssistPause()">Pause</button><button type="button" onclick="bkAssistOff()">Turn off</button></span></div>';
+  var body;
+  if(!n){ body = '<div class="as-next"><b>Nothing outstanding.</b> ' + (c.skipped.length ? c.skipped.length + ' skipped for now (below). ' : '') + 'The inputs are in and no review item is open. ' + where + '</div>'; }
+  else { var K = String(n.k), box = safe(function(){ return document.getElementById('viewport').querySelector('#ae-' + K + ', [data-bk-key="' + K + '"], [onchange*="\'' + K + '\'"]'); }, null), away = !box, sg = n.suggest, doc = n.document;
+    body = '<div class="as-next"><div class="as-k">Next input · ' + esc(n.sectionTitle || '') + '</div><div class="as-t"><b>' + esc(n.label) + '</b>' + (away ? ' <span class="as-away">not on this page</span>' : ' <span class="as-here">on this page</span>') + '</div>'
+      + (n.why ? '<p class="as-why">' + esc(n.why) + '</p>' : '') + (n.help && n.help !== n.why ? '<p class="as-help">' + esc(n.help) + '</p>' : '')
+      + (doc ? '<p class="as-doc">From your document: ' + esc(doc.note) + '</p>' : '')
+      + '<div class="as-acts"><button type="button" class="pri" onclick="bkAssistNext()">' + (away ? 'Take me there' : 'Show me the box') + '</button>' + (sg ? '<button type="button" onclick="bkAssistUse(\'' + esc(n.k) + '\')">Use ' + esc(sg.text) + '</button><span class="as-sug">' + esc(sg.why || sg.from) + '</span>' : '') + '<button type="button" class="as-skip" onclick="bkAssistSkip(\'' + esc(n.k) + '\')">Skip for now</button></div></div>'; }
+  return head + body + '<div class="as-where">' + where + '</div><details class="as-det"><summary>All sections and what is outstanding</summary><div class="as-chips">' + chips(c) + '</div>' + detail(c) + '</details>'; }
+function pausedHtml(c){ return '<div class="as-h"><b>Guide paused</b><span class="as-pct">' + c.progress.entered + ' of ' + c.progress.total + ' inputs</span><span class="as-btns"><button type="button" onclick="bkAssistResume()">Resume</button><button type="button" onclick="bkAssistOff()">Turn off</button></span></div>'; }
+
+var queued = false;
+function paint(force){ queued = false; var v = document.getElementById('viewport'); if(!v) return; paintToggle(); var old = v.querySelector('.as'), fr = v.querySelector('.sheet-frame'), cur = safe(function(){ return currentSheet; }, '');
+  if(!fr || !isOn() || cur === 'Home' || cur === 'Guide'){ if(old) old.remove(); return; }
+  var c = window.bkCompletion(), key = [cur, c.fingerprint, JSON.stringify(c.skipped), isPaused(), c.next && c.next.k].join('|');
+  if(old && old.getAttribute('data-k') === key && !force) return; var open = old && old.querySelector('.as-det') && old.querySelector('.as-det').open; if(old) old.remove();
+  var el = document.createElement('div'); el.className = 'as' + (isPaused() ? ' paused' : ''); el.setAttribute('data-k', key); el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Guide'); el.innerHTML = isPaused() ? pausedHtml(c) : stripHtml(c);
+  if(open && el.querySelector('.as-det')) el.querySelector('.as-det').open = true;
+  var fb = document.querySelector('.bk-flow'); el.style.top = (fb ? fb.offsetHeight : 0) + 'px';
+  var tb = fr.querySelector('.title-block'), main = fr.querySelector('.main-col') || fr; if(tb && tb.nextSibling && tb.parentNode === main) main.insertBefore(el, tb.nextSibling); else main.insertBefore(el, main.firstChild); }
+function later(){ if(!queued){ queued = true; (window.requestAnimationFrame || setTimeout)(function(){ paint(false); }); } }
+/* an accepted answer: after the page's own handler has saved it, re-read the whole project; when the input the guide asked for is answered, go to what comes next */
+var tm = null; document.addEventListener('change', function(){ if(!isOn()) return; clearTimeout(tm); tm = setTimeout(function(){ var c = window.bkCompletion();
+  if(!isPaused() && S.expect && !c.missing.some(function(m){ return m.k === S.expect; }) && !(c.next && c.next.k === S.expect)){ S.expect = null; if(c.next){ S.expect = c.next.k; window.bkInputsGo(c.next.k); } }
+  paint(true); }, 500); }, true);
+function start(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(later).observe(vp, { childList:true, subtree:true }); later(); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+/* opening or creating a project: the assistant starts off for it (a session choice, not a saved one) */
+['bkHubOpen', 'bkHubCreate'].forEach(function(n){ var f = window[n]; if(typeof f !== 'function') return; window[n] = function(){ var k = dealKey(); var r = f.apply(this, arguments); S.expect = null; return r; }; });
+
+var css = [
+  '.as{position:sticky;z-index:14;background-color:var(--surface);border:1px solid color-mix(in srgb,var(--ds-accent) 40%,transparent);border-left:3px solid var(--ds-accent);border-radius:var(--ds-r3);background-image:linear-gradient(color-mix(in srgb,var(--ds-accent) 6%,transparent),color-mix(in srgb,var(--ds-accent) 6%,transparent));margin:var(--ds-s3) 0;font-size:var(--ds-t-m);line-height:1.45;box-shadow:0 2px 8px color-mix(in srgb,currentColor 12%,transparent)}',
+  '.as-h{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ds-s3);padding:var(--ds-s2) var(--ds-s4)}.as-h > b{font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;color:var(--ds-accent)}.as-pct{font-weight:700}.as-sub{font-size:var(--ds-t-s);opacity:.85}',
+  '.as-bar{flex:1 1 120px;min-width:90px;height:5px;border-radius:var(--ds-r1);background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}.as-bar i{display:block;height:100%;background:var(--ds-accent)}',
+  '.as-btns{margin-left:auto;display:flex;gap:var(--ds-s2)}#viewport .as button{font:inherit;font-size:var(--ds-t-s);cursor:pointer}#viewport .as-btns button{padding:3px 12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:var(--ds-r3);background:transparent;color:inherit}',
+  '.as-next{padding:var(--ds-s2) var(--ds-s4) var(--ds-s3);border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}.as-k{font-size:var(--ds-t-xs);letter-spacing:.1em;text-transform:uppercase;opacity:.8}.as-t{font-size:var(--ds-t-l);margin-top:2px}.as-away{font-size:var(--ds-t-s);color:var(--ds-warn)}.as-here{font-size:var(--ds-t-s);color:var(--ds-pos)}',
+  '.as-why,.as-help,.as-doc{margin:var(--ds-s2) 0 0;font-size:var(--ds-t-s);max-width:80ch}.as-help,.as-doc{opacity:.85}.as-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-s2);margin-top:var(--ds-s3)}',
+  '#viewport .as-acts button{padding:6px 14px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:var(--ds-r2);background:transparent;color:inherit;font-weight:600}#viewport .as-acts button.pri{background:var(--ds-accent);border-color:var(--ds-accent);color:var(--surface)}#viewport .as-acts button.as-skip{border-color:transparent;font-weight:400;text-decoration:underline}.as-sug{font-size:var(--ds-t-xs);opacity:.85;max-width:44ch}',
+  '.as-where{padding:0 var(--ds-s4) var(--ds-s2);font-size:var(--ds-t-s);opacity:.85}.as-det{border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}.as-det > summary{padding:var(--ds-s2) var(--ds-s4);cursor:pointer;font-size:var(--ds-t-s)}',
+  '.as-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--ds-s4) var(--ds-s2)}#viewport .as-sec{padding:3px 11px;border:0;border-radius:var(--ds-r3);background:color-mix(in srgb,currentColor 8%,transparent);color:inherit}#viewport .as-sec i{font-style:normal;margin-right:6px;font-weight:700}#viewport .as-sec.completed i{color:var(--ds-pos)}#viewport .as-sec.review i{color:var(--ds-warn)}#viewport .as-sec.started i{color:var(--ds-accent)}#viewport .as-sec.na{opacity:.6}',
+  '.as-det h5{margin:var(--ds-s3) var(--ds-s4) 2px;font-size:var(--ds-t-xs);letter-spacing:.08em;text-transform:uppercase;opacity:.8}.as-det p{margin:0 var(--ds-s4);font-size:var(--ds-t-s);opacity:.8}.as-det ul{list-style:none;margin:0;padding:0 var(--ds-s4)}.as-det li{display:flex;justify-content:space-between;gap:var(--ds-s3);padding:3px 0;font-size:var(--ds-t-s);border-top:1px solid color-mix(in srgb,currentColor 8%,transparent)}.as-det li.more{opacity:.7}',
+  '#viewport .as-go{padding:0 10px;border:0;background:none;color:var(--ds-accent);font-weight:600;text-decoration:underline;cursor:pointer}',
+  '.as.paused{background-image:none}@media (max-width:720px){.as-btns{margin-left:0}.as-sub{display:none}}'
+].join('');
+var st = document.createElement('style'); st.id = 'bk-assist-css'; st.textContent = css; document.head.appendChild(st);
+})();
+</script>
+<script id="bk-pagestatus">/* PAGE STATUS. A small symbol beside each input page in the sidebar, and a roll-up beside each group, from the one completion reading (bkCompletion, src/241): Completed, Started, Needs review, Not started,
+   N/A. It shows for the open project only, on pages that ask for an input; a page that asks for none (a report, the portfolio) has no symbol. The reading is a function of the saved inputs alone and is
+   re-read when they change, so a symbol can never keep saying Completed after an assumption it rested on has moved. Colour is never the only signal: each status has its own symbol and a label for screen readers. */
+(function(){
+'use strict';
+if(typeof window.bkCompletion !== 'function') return;
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+function active(){ return typeof window.bkHasActiveDeal === 'function' ? !!window.bkHasActiveDeal() : true; }
+var SYM = { completed:'✓', started:'◐', review:'!', notstarted:'○', na:'–' }, LAB = { completed:'Completed', started:'Started', review:'Needs review', notstarted:'Not started', na:'N/A' };
+var cache = { fp:'', pages:null };
+function pages(){ var s = safe(function(){ return bkLoad(); }, null); if(!s) return null; var fp = window.bkFingerprint(s) + '|' + (s.dealType || '') + '|' + (s.analysisType || ''); if(cache.fp === fp && cache.pages) return cache.pages; var c = safe(function(){ return window.bkCompletion(); }, null); cache = { fp:fp, pages:c ? c.pages : null }; return cache.pages; }
+function roll(list){ var l = list.filter(function(x){ return x && x !== 'none'; }); if(!l.length) return null; var real = l.filter(function(x){ return x !== 'na'; }); if(!real.length) return 'na';
+  if(real.indexOf('review') > -1) return 'review'; if(real.every(function(x){ return x === 'completed'; })) return 'completed'; if(real.every(function(x){ return x === 'notstarted'; })) return 'notstarted'; return 'started'; }
+function mark(st, tip){ var i = document.createElement('i'); i.className = 'pg-st ' + st; i.setAttribute('role', 'img'); i.setAttribute('aria-label', LAB[st]); i.title = tip || LAB[st]; if(st === 'completed' || st === 'review' || st === 'na') i.textContent = SYM[st]; return i; }
+function decorate(){ var rail = document.getElementById('rail'); if(!rail) return; var P = active() ? pages() : null;
+  Array.prototype.forEach.call(rail.querySelectorAll('.pg-st, .pg-legend'), function(e){ e.remove(); }); if(!P) return;
+  var any = false;
+  Array.prototype.forEach.call(rail.querySelectorAll('.rail-group'), function(g){ var inGroup = [], subs = {}, curSub = null;
+    Array.prototype.forEach.call(g.children, function(el){ if(el.classList.contains('rail-sub')){ curSub = el; subs[curSub.textContent] = { el:el, sts:[] }; }
+      else if(el.classList.contains('rail-item')){ var q = P[el.dataset.sheet]; if(q){ var nm = el.querySelector('.name'); (nm || el).appendChild(mark(q.status, LAB[q.status] + (q.total ? ': ' + q.entered + ' of ' + q.total + ' inputs entered' : ''))); inGroup.push(q.status); any = true; if(curSub) subs[curSub.textContent].sts.push(q.status); } } });
+    Object.keys(subs).forEach(function(k){ var r = roll(subs[k].sts); if(r) subs[k].el.appendChild(mark(r, 'This group: ' + LAB[r].toLowerCase())); });
+    var lab = g.querySelector('.rail-group-label'), r = roll(inGroup); if(lab && r){ var tag = lab.querySelector('.grp-tag'); lab.insertBefore(mark(r, 'This tab: ' + LAB[r].toLowerCase()), tag || null); } });
+  if(any){ var lg = document.createElement('div'); lg.className = 'pg-legend'; lg.setAttribute('aria-label', 'Status key'); lg.innerHTML = ['completed', 'review', 'started', 'notstarted', 'na'].map(function(k){ return '<span><i class="pg-st ' + k + '" aria-hidden="true">' + (k === 'started' || k === 'notstarted' ? '' : SYM[k]) + '</i>' + LAB[k] + '</span>'; }).join(''); var foot = rail.querySelector('.rail-foot'); if(foot) rail.insertBefore(lg, foot); else rail.appendChild(lg); } }
+var q = false; function later(){ if(!q){ q = true; (window.requestAnimationFrame || setTimeout)(function(){ q = false; var m = obs; if(m) m.disconnect(); decorate(); if(m) m.observe(document.getElementById('rail'), { childList:true, subtree:true }); }); } }
+var obs = null;
+function start(){ var rail = document.getElementById('rail'); if(!rail) return; obs = new MutationObserver(later); obs.observe(rail, { childList:true, subtree:true }); later(); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+var ch = null; document.addEventListener('change', function(){ clearTimeout(ch); ch = setTimeout(later, 500); }, true);
+var css = [
+  '.pg-st{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:var(--ds-s2);border-radius:var(--ds-r1);font-style:normal;font-size:var(--ds-t-xs);font-weight:700;line-height:1;vertical-align:middle;flex:0 0 auto}',
+  '.pg-st.completed{background:var(--ds-pos-soft);color:var(--ds-pos)}.pg-st.review{background:color-mix(in srgb,var(--ds-warn) 20%,var(--surface));color:var(--ds-warn)}.pg-st.started{background:var(--ds-accent-soft);color:var(--ds-accent)}',
+  '.pg-st.started::before,.pg-st.notstarted::before{content:"";width:9px;height:9px;border-radius:50%;box-sizing:border-box}.pg-st.started::before{background:linear-gradient(90deg,var(--ds-accent) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--ds-accent)}',
+  '.pg-st.notstarted{background:transparent}.pg-st.notstarted::before{box-shadow:inset 0 0 0 1.5px var(--rail-ink-dim)}.pg-st.na{color:var(--rail-ink-dim);opacity:.8}',
+  '.rail-sub .pg-st,.rail-group-label .pg-st{margin-left:var(--ds-s2)}.rail-group-label .pg-st{margin-right:auto}',
+  '.pg-legend{display:flex;flex-wrap:wrap;gap:var(--ds-s2) var(--ds-s3);padding:var(--ds-s3) var(--ds-s4);margin-top:var(--ds-s3);border-top:1px solid var(--rail-ink-dim);font-size:var(--ds-t-xs);color:var(--rail-ink)}.pg-legend span{display:inline-flex;align-items:center;gap:4px}.pg-legend .pg-st{margin:0;width:14px;height:14px}'
+].join('');
+var st = document.createElement('style'); st.id = 'bk-pagestatus-css'; st.textContent = css; document.head.appendChild(st);
 })();
 </script>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,

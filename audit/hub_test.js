@@ -34,8 +34,8 @@ const A = require(path.join(__dirname, 'deal.js')), D = require(path.join(__dirn
   const op = await p.evaluate(async () => { const n0 = bkPortfolioLoad().length; bkHubOpen('one'); await new Promise(r => setTimeout(r, 900)); const a = { name: bkLoad().name, guide: bkGuideActive(), saved: bkPortfolioLoad().some(d => d.dealId === 'LIVE'), sheet: currentSheet };
     bkHubOpen('two'); await new Promise(r => setTimeout(r, 900)); return { a, b: { name: bkLoad().name, guide: bkGuideActive(), sheet: currentSheet } }; });
   check('opening a project saves the open one first, then opens it in its own mode (Guided opens the guide, Manual opens the model)', op.a.name === 'One' && op.a.guide === true && op.a.saved && op.b.name === 'Two' && op.b.guide === false && op.b.sheet === 'Deal Underwrite', JSON.stringify(op));
-  const tg = await p.evaluate(async () => { bkGuideOn(); await new Promise(r => setTimeout(r, 300)); const on = bkLoad()._guideMode; const other = bkPortfolioLoad().find(d => d.dealId === 'one')._guideMode; bkGuideOff(); await new Promise(r => setTimeout(r, 300)); return { on, other, off: bkLoad()._guideMode }; });
-  check('the header Guide toggle changes only the open project\'s mode', tg.on === 'guide' && tg.off === 'manual' && tg.other === 'guide', JSON.stringify(tg));
+  const tg = await p.evaluate(async () => { bkHubOpen('one'); await new Promise(r => setTimeout(r, 700)); bkGuideToggle(); await new Promise(r => setTimeout(r, 300)); const off = bkLoad()._guideMode; bkGuideToggle(); await new Promise(r => setTimeout(r, 300)); return { off, other: bkPortfolioLoad().find(d => d.dealId === 'two')._guideMode }; });
+  check('the header Guide toggle never changes a project\'s saved mode (Autopilot stays Autopilot when paused)', tg.off === 'guide' && tg.other === 'manual', JSON.stringify(tg));
   /* 5. New Analysis */
   const wz = await p.evaluate(async () => { const out = []; const t = () => document.getElementById('pl-modal').querySelector('h3').textContent; bkHubNew(); out.push(t()); out.push(document.querySelectorAll('#pl-modal .hub-an').length);
     bkHubPick('a', 'development'); out.push(t()); out.push(document.querySelector('#pl-modal button.primary').disabled); bkHubPick('mode', 'guide'); out.push(document.querySelector('#pl-modal button.primary').disabled); bkHubStep(3); out.push(t()); document.getElementById('hub-nm').value = 'Wizard Tower'; bkHubStep(4); out.push(t()); out.push([...document.querySelectorAll('#pl-modal .hub-doc')].map(x => x.textContent).join('|'));
@@ -48,12 +48,6 @@ const A = require(path.join(__dirname, 'deal.js')), D = require(path.join(__dirn
   /* 6. the hub is always reachable and returning to it loses nothing */
   const rt = await p.evaluate(async () => { const before = JSON.stringify(bkLoad()); showSheet('Deal Underwrite'); await new Promise(r => setTimeout(r, 300)); showSheet('Home'); await new Promise(r => setTimeout(r, 500)); return { same: JSON.stringify(bkLoad()) === before, hub: !!document.querySelector('.hub'), cur: /Open project: From Docs/i.test(document.querySelector('#viewport').innerText) }; });
   check('returning to the hub from an open project loses nothing and keeps the open project\'s overview under it', rt.same && rt.hub && rt.cur, JSON.stringify(rt));
-  /* 7. the guide from any section, reading the project's current status */
-  const gh = await p.evaluate(async (A) => { bkCreateNewDeal(A); bkSave(Object.assign(bkLoad(), A, { dealId: 'GH', name: 'Guide Here', acqLTV: '' })); bkGuideOff(); await new Promise(r => setTimeout(r, 300)); showSheet('Debt'); await new Promise(r => setTimeout(r, 900));
-    const btn = !!document.querySelector('.hub-gh button'), before = JSON.stringify(bkLoad()._guide || null), step = bkGuideStepHere(); bkGuideHere(); await new Promise(r => setTimeout(r, 700));
-    return { btn, step, sheet: currentSheet, on: bkGuideActive(), mode: bkLoad()._guideMode, txt: document.querySelector('.gd') ? document.querySelector('.gd').innerText.slice(0, 160) : '', kept: before === JSON.stringify(bkLoad()._guide || null) }; }, A);
-  check('with the Guide off, a section offers "Guide this section"; using it turns the guide on at that section\'s step without resetting what was done or skipped', gh.btn && gh.step === 'debt' && gh.sheet === 'Guide' && gh.on && gh.mode === 'guide' && gh.kept, JSON.stringify(gh));
-  check('the guide opens on current status: it names the loan-to-value that is still not entered', /loan-to-value/i.test(gh.txt) || /Debt|financing|loan/i.test(gh.txt), gh.txt);
   check('no page errors', errs.length === 0, errs.join(' | '));
   console.log('hub: ' + checks + ' checks, ' + bad.length + ' failures'); if (bad.length) { console.log('FAILED: ' + bad.join(' || ')); process.exit(1); } await b.close();
 })();
