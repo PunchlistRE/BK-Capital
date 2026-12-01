@@ -14,6 +14,11 @@ const A = require(path.join(__dirname, 'deal.js'));
   const mark = (p, sh) => p.evaluate((sh) => { const e = [...document.querySelectorAll('.rail-item')].find(x => x.dataset.sheet === sh), m = e && e.querySelector('.pg-st'); return m ? m.className.replace('pg-st ', '') : null; }, sh);
   const until = async (p, fn, arg, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 3000)) { if (await p.evaluate(fn, arg)) return Date.now() - t0; await p.waitForTimeout(40); } return -1; };
 
+  /* ===== 0. reading a project writes nothing to it (the model's own engine saves defaults as it runs; the reading is done on a scratch copy) ===== */
+  { const wp = await open(1400, 1000); await wp.evaluate(() => { const s = JSON.parse(localStorage.getItem(BK_STORE)); delete s.rolloverAssumptions; localStorage.setItem(BK_STORE, JSON.stringify(s)); showSheet('Home'); }); await wp.waitForTimeout(300);
+    const wr = await wp.evaluate(async () => { const K = BK_STORE, raw0 = localStorage.getItem(K); const had0 = 'rolloverAssumptions' in JSON.parse(raw0); bkCompletion(); bkReadinessRecord(); bkHubProjects(); bkCompletionFor(JSON.parse(raw0)); bkGuideToggle(); await new Promise(r => setTimeout(r, 1500)); const raw1 = localStorage.getItem(K); const strip = !!document.querySelector('.as'); bkGuideToggle(); await new Promise(r => setTimeout(r, 400)); return { had0, hasAfter: 'rolloverAssumptions' in JSON.parse(raw1), strip }; });
+    check('the completion reading, the hub, the sidebar and the Guide read a project without writing to it (a default the engine saves when it runs is not saved by being read)', wr.had0 === false && wr.hasAfter === false, JSON.stringify(wr)); await wp.close(); }
+
   /* ===== 1. the sidebar follows every change, including what an earlier answer makes (in)applicable ===== */
   let p = await open(1400, 1000); await p.evaluate(() => showSheet('Investment')); await p.waitForTimeout(1500);
   const st0 = await p.evaluate(() => { const c = bkCompletion(); return { fin: c.sections.find(x => x.id === 'debt').status, inv: c.pages.Investment && c.pages.Investment.status }; });

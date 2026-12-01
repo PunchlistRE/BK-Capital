@@ -19,7 +19,7 @@ function ago(t){ if(!t) return ''; var m = Math.round((Date.now() - t) / 60000);
 
 /* ---- where a project stands, from the existing gate and review (on a scratch copy when it is not the open project) */
 var memo = {};
-function runOn(snap, fn){ if(snap === null) return safe(fn, null); return typeof window.bkScenarioRun === 'function' ? safe(function(){ return window.bkScenarioRun(snap, fn); }, null) : null; }
+function runOn(snap, fn){ if(snap === null) return typeof window.bkReadScratch === 'function' ? safe(function(){ return window.bkReadScratch(fn); }, null) : safe(fn, null); return typeof window.bkScenarioRun === 'function' ? safe(function(){ return window.bkScenarioRun(snap, fn); }, null) : null; }
 function statusOf(snap){
   var k = JSON.stringify(snap || bkLoad()) ; if(memo[k]) return memo[k];
   var v = runOn(snap, function(){ var s = bkLoad(), rd = safe(function(){ return window.bkDealReadiness(); }, null), q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, null);

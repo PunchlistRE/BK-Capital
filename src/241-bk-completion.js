@@ -21,7 +21,10 @@ window.bkFingerprint = function(s){ s = s || bkLoad(); var o = {}; Object.keys(s
 var ASKED = { required:1, needed:1, expected:1 };
 var LABEL = { completed:'Completed', started:'In Progress', review:'Needs Review', notstarted:'Not Started', optional:'No required inputs', na:'N/A' };   /* N/A = the project's own choices make the section not apply; No required inputs = it applies but asks for nothing */
 
-window.bkCompletion = function(s){
+/* Reading a project must never write to it. Some of the model's own functions (the monthly engine, a page's draw) save the defaults they need as they run (the rollover terms, the after-tax rates); a reading run on the open project would therefore change what was saved. So the reading runs on a scratch copy: bkLoad and bkSave are swapped for the call, as the scenario comparison does, and the open project is untouched. */
+window.bkReadScratch = function(fn){ var real = bkLoad(), copy = JSON.parse(JSON.stringify(real)), L = window.bkLoad, S = window.bkSave; window.bkLoad = function(){ return copy; }; window.bkSave = function(d){ Object.assign(copy, d); return d; };
+  try { return fn(copy); } finally { window.bkLoad = L; window.bkSave = S; } };
+function reading(s){
   s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
   var q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, { findings:[] }), F = q.findings || [];
   var cf = safe(function(){ return window.bkConflicts(); }, []) || [], rd = safe(function(){ return window.bkDealReadiness(); }, null);
@@ -75,7 +78,8 @@ window.bkCompletion = function(s){
     progress:{ entered:ent, total:tot, pct:tot ? Math.round(100 * ent / tot) : 0, sectionsDone:done, sections:applicable.length },
     pages:pages, missing:missing, invalid:invalid, warnings:warnings, confirmations:confirm, conditional:conditional, findings:F.filter(function(f){ return f.tier <= 4; }), skipped:skippedList,
     can:!rd || rd.canCalculate !== false, readiness:rd, next:next, fingerprint:window.bkFingerprint(s) };
-};
+}
+window.bkCompletion = function(s){ return window.bkReadScratch(function(){ return reading(); }); };
 /* the same reading for a saved project that is not open: on a scratch copy of its inputs, nothing written */
 window.bkCompletionFor = function(snap){ if(!snap) return window.bkCompletion(); return typeof window.bkScenarioRun === 'function' ? window.bkScenarioRun(snap, function(){ return window.bkCompletion(); }) : null; };
 window.BK_COMPLETION_LABELS = LABEL;
