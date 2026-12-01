@@ -14,9 +14,12 @@ function hash(str){ var h = 5381; for(var i = 0; i < str.length; i++) h = ((h <<
 /* the inputs the project's own analysis reads: underscore keys are bookkeeping (history, guide state, scenarios) and are not assumptions */
 /* The inputs and the confirmations a reading depends on: every assumption (the keys without an underscore) and the user's confirmations (the model defaults and tax rates confirmed, the Model Checks acknowledged, the document import's confidence flags). Bookkeeping (history, guide and assistant state, scenarios) is not part of it. */
 var CONFIRMS = ['_defaultsConfirmed', '_taxConfirmed', '_ack', '_imp'];
+/* one rule for combining statuses (a page that holds several sections, a sidebar group, a tab): any Needs review wins; all Completed is Completed; all Not started is Not started; otherwise Started; N/A only when every part is N/A */
+window.bkRollStatus = function(list){ var l = (list || []).filter(function(x){ return x && x !== 'optional' && x !== 'none'; }); if(!l.length) return null; var real = l.filter(function(x){ return x !== 'na'; }); if(!real.length) return 'na';
+  if(real.indexOf('review') > -1) return 'review'; if(real.every(function(x){ return x === 'completed'; })) return 'completed'; if(real.every(function(x){ return x === 'notstarted'; })) return 'notstarted'; return 'started'; };
 window.bkFingerprint = function(s){ s = s || bkLoad(); var o = {}; Object.keys(s).sort().forEach(function(k){ if(k.charAt(0) !== '_' || CONFIRMS.indexOf(k) > -1) o[k] = s[k]; }); return hash(JSON.stringify(o)); };
 var ASKED = { required:1, needed:1, expected:1 };
-var LABEL = { completed:'Completed', started:'Started', review:'Needs review', notstarted:'Not started', na:'N/A' };
+var LABEL = { completed:'Completed', started:'In Progress', review:'Needs Review', notstarted:'Not Started', optional:'No required inputs', na:'N/A' };   /* N/A = the project's own choices make the section not apply; No required inputs = it applies but asks for nothing */
 
 window.bkCompletion = function(s){
   s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
@@ -34,7 +37,9 @@ window.bkCompletion = function(s){
     var miss = asked.filter(function(r){ return !(r.present && r.status !== 'incomplete'); });
     var flags = F.filter(function(f){ return f.tier <= 4 && fStep(f) === st.id; }), defaults = rs.filter(function(r){ return r.modelDefault && r.status !== 'na'; });
     var low = rs.filter(function(r){ return s._imp && s._imp.fields && s._imp.fields[r.k] && r.present; });
-    var status = !on || !asked.length ? 'na' : !entered.length && asked.length ? 'notstarted' : miss.length ? 'started' : (flags.length || defaults.length || low.length) ? 'review' : 'completed';
+    var live = rs.filter(function(r){ return r.status !== 'na'; });
+    /* N/A: the project's own choices switch the section off (its step does not apply, or every input it would ask has been switched off, as the loan's are when there is no debt). No required inputs: it applies, and all of what it holds is optional by nature. */
+    var status = !on || !live.length || (!asked.length && rs.some(function(r){ return r.status === 'na'; })) ? 'na' : !asked.length ? 'optional' : !entered.length && asked.length ? 'notstarted' : miss.length ? 'started' : (flags.length || defaults.length || low.length) ? 'review' : 'completed';
     secs.push({ id:st.id, title:st.title, sheet:st.sheet, status:status, label:LABEL[status], entered:entered.length, total:asked.length, missing:miss.map(function(r){ return { k:r.k, label:r.label, status:r.status }; }),
       review:flags.length + defaults.length + low.length, flags:flags.map(function(f){ return { id:f.id, title:f.title, cls:f.cls, tier:f.tier }; }) });
   });
@@ -43,10 +48,10 @@ window.bkCompletion = function(s){
   rows.forEach(function(r){ var t = safe(function(){ return window.bkInputTargetOf(r); }, null), sh = t && t.sheet; if(!sh) return; var o = pg[sh] = pg[sh] || { rows:[] }; o.rows.push(r); });
   var pages = {}; Object.keys(pg).forEach(function(sh){ var rs = pg[sh].rows, asked = rs.filter(function(r){ return ASKED[r.req] && r.status !== 'na'; }), ent = asked.filter(function(r){ return r.present && r.status !== 'incomplete'; });
     var flagged = rs.some(function(r){ return r.status !== 'na' && (r.modelDefault || (s._imp && s._imp.fields && s._imp.fields[r.k] && r.present)); }) || F.some(function(f){ return f.tier <= 4 && ((f.field && rs.some(function(r){ return r.k === f.field; })) || (!f.field && f.sheet === sh)); });
-    /* nothing asked: N/A when every input here is not used by this project; a page whose inputs are only optional carries no status */
-    if(!asked.length && rs.some(function(r){ return r.status !== 'na'; })) return;
+    /* a page that asks for nothing itself takes the status of the section(s) drawn on it (the loan page shows the debt section's status, and N/A when there is no debt); a page that is neither carries none */
+    if(!asked.length){ var on = secs.filter(function(x){ return x.sheet === sh; }).map(function(x){ return x.status; }), roll = window.bkRollStatus(on); if(!roll) return; pages[sh] = { status:roll, label:LABEL[roll], entered:0, total:0, from:'section' }; return; }
     var status = !asked.length ? 'na' : !ent.length ? 'notstarted' : ent.length < asked.length ? 'started' : flagged ? 'review' : 'completed'; pages[sh] = { status:status, label:LABEL[status], entered:ent.length, total:asked.length }; });
-  var applicable = secs.filter(function(x){ return x.status !== 'na'; }), ent = applicable.reduce(function(t, x){ return t + x.entered; }, 0), tot = applicable.reduce(function(t, x){ return t + x.total; }, 0);
+  var applicable = secs.filter(function(x){ return x.status !== 'na' && x.status !== 'optional'; }), ent = applicable.reduce(function(t, x){ return t + x.entered; }, 0), tot = applicable.reduce(function(t, x){ return t + x.total; }, 0);
   var done = applicable.filter(function(x){ return x.status === 'completed'; }).length;
   var count = function(st){ return secs.filter(function(x){ return x.status === st; }).length; };
   var missing = rows.filter(function(r){ return ASKED[r.req] && r.status !== 'na' && !(r.present && r.status !== 'incomplete'); }).map(function(r){ return { k:r.k, label:r.label, req:r.req, step:r.step, stepId:r.stepId, sheet:r.sheet }; });
@@ -66,7 +71,7 @@ window.bkCompletion = function(s){
   if(next && sg && sg.v != null) next.suggest = { value:sg.v, text:safe(function(){ return window.bkKindFmt(R.field(next.k), sg.v); }, String(sg.v)), why:sg.why || '', from:'the guide\'s own suggestion' };
   if(next && s._imp){ var im = s._imp.fields && s._imp.fields[next.k]; next.document = im ? { source:s._imp.source, note:im.why || 'read from the document with low confidence; confirm it', level:im.l } : { source:s._imp.source, note:'The document on file (' + s._imp.source + ') did not give a value for this.' }; }
   var skippedList = Object.keys(skipped).filter(function(k){ return skipped[k]; });
-  return { analysis:a.id, analysisName:a.name, dealType:s.dealType, sections:secs, counts:{ completed:count('completed'), started:count('started'), review:count('review'), notstarted:count('notstarted'), na:count('na'), applicable:applicable.length },
+  return { analysis:a.id, analysisName:a.name, dealType:s.dealType, sections:secs, counts:{ completed:count('completed'), started:count('started'), review:count('review'), notstarted:count('notstarted'), optional:count('optional'), na:count('na'), applicable:applicable.length },
     progress:{ entered:ent, total:tot, pct:tot ? Math.round(100 * ent / tot) : 0, sectionsDone:done, sections:applicable.length },
     pages:pages, missing:missing, invalid:invalid, warnings:warnings, confirmations:confirm, conditional:conditional, findings:F.filter(function(f){ return f.tier <= 4; }), skipped:skippedList,
     can:!rd || rd.canCalculate !== false, readiness:rd, next:next, fingerprint:window.bkFingerprint(s) };
@@ -74,4 +79,12 @@ window.bkCompletion = function(s){
 /* the same reading for a saved project that is not open: on a scratch copy of its inputs, nothing written */
 window.bkCompletionFor = function(snap){ if(!snap) return window.bkCompletion(); return typeof window.bkScenarioRun === 'function' ? window.bkScenarioRun(snap, function(){ return window.bkCompletion(); }) : null; };
 window.BK_COMPLETION_LABELS = LABEL;
+/* What a prepared draft or a checked report carries: the reading it was made from and the fingerprint of the assumptions and confirmations behind it. It is stale the moment the project no longer fingerprints the same: a changed assumption,
+   an uploaded or replaced document, a changed choice that moves what applies, a confirmed default or an acknowledged check all change the fingerprint, and the reading is always redone from the saved project, never from the record. */
+window.bkReadinessRecord = function(s){ s = s || bkLoad(); var c = window.bkCompletion(s); return { fingerprint:c.fingerprint, at:new Date().toISOString(), can:c.can, progress:c.progress, counts:c.counts, missing:c.missing.length, invalid:c.invalid.length, findings:c.findings.length }; };
+window.bkReadinessStale = function(rec, s){ return !rec || !rec.fingerprint || rec.fingerprint !== window.bkFingerprint(s || bkLoad()); };
+/* every save of the open project, however it happened (a box, an import, the guide, a document): the screens that show the reading refresh from this, not from the event that caused the save */
+var wl = { fn:[], last:null, t:null };
+function raw(){ try { return typeof BK_STORE !== 'undefined' ? localStorage.getItem(BK_STORE) : null; } catch(e){ return null; } }
+window.bkOnDealChange = function(fn){ wl.fn.push(fn); if(!wl.t){ wl.last = raw(); wl.t = setInterval(function(){ if(document.hidden) return; var r = raw(); if(r !== wl.last){ wl.last = r; wl.fn.forEach(function(f){ try { f(); } catch(e){} }); } }, 250); } };
 })();

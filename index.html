@@ -108,6 +108,7 @@ html.bk-auth-ok #bk-auth-gate { display:none !important; }
     --ds-accent:#12609f; --ds-accent-soft:#e3eefb; --ds-band:#e9eff6;
     --ds-pos:#1d7a4b; --ds-pos-soft:#e2f3ea; --ds-neg:#b23a2c; --ds-neg-soft:#fbe9e6; --ds-warn:#a86a00; --ds-warn-soft:#fbf0d9;
     --ds-bar:#1b3f66;
+    --ds-st-done:#5cc58a; --ds-st-start:#6fb4f2; --ds-st-review:#e8b155; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
     --ds-t-xs:11px; --ds-t-s:12.5px; --ds-t-m:14px; --ds-t-l:17px; --ds-t-xl:22px; --ds-t-xxl:30px;
     --ds-s1:4px; --ds-s2:8px; --ds-s3:12px; --ds-s4:16px; --ds-s5:24px; --ds-s6:32px; --ds-s7:48px;
     --ds-r1:4px; --ds-r2:8px; --ds-r3:12px; --ds-w1:1px; --ds-w2:2px;
@@ -117,6 +118,7 @@ html.bk-auth-ok #bk-auth-gate { display:none !important; }
     --ds-accent:#6fb4f2; --ds-accent-soft:#132a45; --ds-band:#16304f;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12;
     --ds-bar:#4f86c0;
+    --ds-st-done:#5cc58a; --ds-st-start:#6fb4f2; --ds-st-review:#e8b155; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
       --cream-50:#0a1a2e;
       --cream-100:#0f2640;
       --cream-200:#17345280;
@@ -139,6 +141,7 @@ html.bk-auth-ok #bk-auth-gate { display:none !important; }
     --ds-accent:#6fb4f2; --ds-accent-soft:#132a45; --ds-band:#16304f;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12;
     --ds-bar:#4f86c0;
+    --ds-st-done:#5cc58a; --ds-st-start:#6fb4f2; --ds-st-review:#e8b155; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
     --cream-50:#0a1a2e;
     --cream-100:#0f2640;
     --cream-200:#17345280;
@@ -36230,9 +36233,12 @@ function hash(str){ var h = 5381; for(var i = 0; i < str.length; i++) h = ((h <<
 /* the inputs the project's own analysis reads: underscore keys are bookkeeping (history, guide state, scenarios) and are not assumptions */
 /* The inputs and the confirmations a reading depends on: every assumption (the keys without an underscore) and the user's confirmations (the model defaults and tax rates confirmed, the Model Checks acknowledged, the document import's confidence flags). Bookkeeping (history, guide and assistant state, scenarios) is not part of it. */
 var CONFIRMS = ['_defaultsConfirmed', '_taxConfirmed', '_ack', '_imp'];
+/* one rule for combining statuses (a page that holds several sections, a sidebar group, a tab): any Needs review wins; all Completed is Completed; all Not started is Not started; otherwise Started; N/A only when every part is N/A */
+window.bkRollStatus = function(list){ var l = (list || []).filter(function(x){ return x && x !== 'optional' && x !== 'none'; }); if(!l.length) return null; var real = l.filter(function(x){ return x !== 'na'; }); if(!real.length) return 'na';
+  if(real.indexOf('review') > -1) return 'review'; if(real.every(function(x){ return x === 'completed'; })) return 'completed'; if(real.every(function(x){ return x === 'notstarted'; })) return 'notstarted'; return 'started'; };
 window.bkFingerprint = function(s){ s = s || bkLoad(); var o = {}; Object.keys(s).sort().forEach(function(k){ if(k.charAt(0) !== '_' || CONFIRMS.indexOf(k) > -1) o[k] = s[k]; }); return hash(JSON.stringify(o)); };
 var ASKED = { required:1, needed:1, expected:1 };
-var LABEL = { completed:'Completed', started:'Started', review:'Needs review', notstarted:'Not started', na:'N/A' };
+var LABEL = { completed:'Completed', started:'In Progress', review:'Needs Review', notstarted:'Not Started', optional:'No required inputs', na:'N/A' };   /* N/A = the project's own choices make the section not apply; No required inputs = it applies but asks for nothing */
 
 window.bkCompletion = function(s){
   s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
@@ -36250,7 +36256,9 @@ window.bkCompletion = function(s){
     var miss = asked.filter(function(r){ return !(r.present && r.status !== 'incomplete'); });
     var flags = F.filter(function(f){ return f.tier <= 4 && fStep(f) === st.id; }), defaults = rs.filter(function(r){ return r.modelDefault && r.status !== 'na'; });
     var low = rs.filter(function(r){ return s._imp && s._imp.fields && s._imp.fields[r.k] && r.present; });
-    var status = !on || !asked.length ? 'na' : !entered.length && asked.length ? 'notstarted' : miss.length ? 'started' : (flags.length || defaults.length || low.length) ? 'review' : 'completed';
+    var live = rs.filter(function(r){ return r.status !== 'na'; });
+    /* N/A: the project's own choices switch the section off (its step does not apply, or every input it would ask has been switched off, as the loan's are when there is no debt). No required inputs: it applies, and all of what it holds is optional by nature. */
+    var status = !on || !live.length || (!asked.length && rs.some(function(r){ return r.status === 'na'; })) ? 'na' : !asked.length ? 'optional' : !entered.length && asked.length ? 'notstarted' : miss.length ? 'started' : (flags.length || defaults.length || low.length) ? 'review' : 'completed';
     secs.push({ id:st.id, title:st.title, sheet:st.sheet, status:status, label:LABEL[status], entered:entered.length, total:asked.length, missing:miss.map(function(r){ return { k:r.k, label:r.label, status:r.status }; }),
       review:flags.length + defaults.length + low.length, flags:flags.map(function(f){ return { id:f.id, title:f.title, cls:f.cls, tier:f.tier }; }) });
   });
@@ -36259,10 +36267,10 @@ window.bkCompletion = function(s){
   rows.forEach(function(r){ var t = safe(function(){ return window.bkInputTargetOf(r); }, null), sh = t && t.sheet; if(!sh) return; var o = pg[sh] = pg[sh] || { rows:[] }; o.rows.push(r); });
   var pages = {}; Object.keys(pg).forEach(function(sh){ var rs = pg[sh].rows, asked = rs.filter(function(r){ return ASKED[r.req] && r.status !== 'na'; }), ent = asked.filter(function(r){ return r.present && r.status !== 'incomplete'; });
     var flagged = rs.some(function(r){ return r.status !== 'na' && (r.modelDefault || (s._imp && s._imp.fields && s._imp.fields[r.k] && r.present)); }) || F.some(function(f){ return f.tier <= 4 && ((f.field && rs.some(function(r){ return r.k === f.field; })) || (!f.field && f.sheet === sh)); });
-    /* nothing asked: N/A when every input here is not used by this project; a page whose inputs are only optional carries no status */
-    if(!asked.length && rs.some(function(r){ return r.status !== 'na'; })) return;
+    /* a page that asks for nothing itself takes the status of the section(s) drawn on it (the loan page shows the debt section's status, and N/A when there is no debt); a page that is neither carries none */
+    if(!asked.length){ var on = secs.filter(function(x){ return x.sheet === sh; }).map(function(x){ return x.status; }), roll = window.bkRollStatus(on); if(!roll) return; pages[sh] = { status:roll, label:LABEL[roll], entered:0, total:0, from:'section' }; return; }
     var status = !asked.length ? 'na' : !ent.length ? 'notstarted' : ent.length < asked.length ? 'started' : flagged ? 'review' : 'completed'; pages[sh] = { status:status, label:LABEL[status], entered:ent.length, total:asked.length }; });
-  var applicable = secs.filter(function(x){ return x.status !== 'na'; }), ent = applicable.reduce(function(t, x){ return t + x.entered; }, 0), tot = applicable.reduce(function(t, x){ return t + x.total; }, 0);
+  var applicable = secs.filter(function(x){ return x.status !== 'na' && x.status !== 'optional'; }), ent = applicable.reduce(function(t, x){ return t + x.entered; }, 0), tot = applicable.reduce(function(t, x){ return t + x.total; }, 0);
   var done = applicable.filter(function(x){ return x.status === 'completed'; }).length;
   var count = function(st){ return secs.filter(function(x){ return x.status === st; }).length; };
   var missing = rows.filter(function(r){ return ASKED[r.req] && r.status !== 'na' && !(r.present && r.status !== 'incomplete'); }).map(function(r){ return { k:r.k, label:r.label, req:r.req, step:r.step, stepId:r.stepId, sheet:r.sheet }; });
@@ -36282,7 +36290,7 @@ window.bkCompletion = function(s){
   if(next && sg && sg.v != null) next.suggest = { value:sg.v, text:safe(function(){ return window.bkKindFmt(R.field(next.k), sg.v); }, String(sg.v)), why:sg.why || '', from:'the guide\'s own suggestion' };
   if(next && s._imp){ var im = s._imp.fields && s._imp.fields[next.k]; next.document = im ? { source:s._imp.source, note:im.why || 'read from the document with low confidence; confirm it', level:im.l } : { source:s._imp.source, note:'The document on file (' + s._imp.source + ') did not give a value for this.' }; }
   var skippedList = Object.keys(skipped).filter(function(k){ return skipped[k]; });
-  return { analysis:a.id, analysisName:a.name, dealType:s.dealType, sections:secs, counts:{ completed:count('completed'), started:count('started'), review:count('review'), notstarted:count('notstarted'), na:count('na'), applicable:applicable.length },
+  return { analysis:a.id, analysisName:a.name, dealType:s.dealType, sections:secs, counts:{ completed:count('completed'), started:count('started'), review:count('review'), notstarted:count('notstarted'), optional:count('optional'), na:count('na'), applicable:applicable.length },
     progress:{ entered:ent, total:tot, pct:tot ? Math.round(100 * ent / tot) : 0, sectionsDone:done, sections:applicable.length },
     pages:pages, missing:missing, invalid:invalid, warnings:warnings, confirmations:confirm, conditional:conditional, findings:F.filter(function(f){ return f.tier <= 4; }), skipped:skippedList,
     can:!rd || rd.canCalculate !== false, readiness:rd, next:next, fingerprint:window.bkFingerprint(s) };
@@ -36290,6 +36298,14 @@ window.bkCompletion = function(s){
 /* the same reading for a saved project that is not open: on a scratch copy of its inputs, nothing written */
 window.bkCompletionFor = function(snap){ if(!snap) return window.bkCompletion(); return typeof window.bkScenarioRun === 'function' ? window.bkScenarioRun(snap, function(){ return window.bkCompletion(); }) : null; };
 window.BK_COMPLETION_LABELS = LABEL;
+/* What a prepared draft or a checked report carries: the reading it was made from and the fingerprint of the assumptions and confirmations behind it. It is stale the moment the project no longer fingerprints the same: a changed assumption,
+   an uploaded or replaced document, a changed choice that moves what applies, a confirmed default or an acknowledged check all change the fingerprint, and the reading is always redone from the saved project, never from the record. */
+window.bkReadinessRecord = function(s){ s = s || bkLoad(); var c = window.bkCompletion(s); return { fingerprint:c.fingerprint, at:new Date().toISOString(), can:c.can, progress:c.progress, counts:c.counts, missing:c.missing.length, invalid:c.invalid.length, findings:c.findings.length }; };
+window.bkReadinessStale = function(rec, s){ return !rec || !rec.fingerprint || rec.fingerprint !== window.bkFingerprint(s || bkLoad()); };
+/* every save of the open project, however it happened (a box, an import, the guide, a document): the screens that show the reading refresh from this, not from the event that caused the save */
+var wl = { fn:[], last:null, t:null };
+function raw(){ try { return typeof BK_STORE !== 'undefined' ? localStorage.getItem(BK_STORE) : null; } catch(e){ return null; } }
+window.bkOnDealChange = function(fn){ wl.fn.push(fn); if(!wl.t){ wl.last = raw(); wl.t = setInterval(function(){ if(document.hidden) return; var r = raw(); if(r !== wl.last){ wl.last = r; wl.fn.forEach(function(f){ try { f(); } catch(e){} }); } }, 250); } };
 })();
 </script>
 <script id="bk-assist">/* ON-DEMAND GUIDE (assistant). In Manual Underwriting, turning the header Guide on makes BK Capital read the whole project (bkCompletion, src/241) and direct the user to the next most important
@@ -36340,7 +36356,7 @@ window.bkGuideToggle = function(){ if(active() && mode() === 'manual'){ if(isOn(
 function paintToggle(){ var b = document.getElementById('pl-guide-toggle'); if(b && active() && mode() === 'manual') b.className = isOn() ? 'on' : ''; }
 
 /* ---- the strip */
-var ST = { completed:'✓', started:'◐', review:'!', notstarted:'○', na:'–' };
+var ST = { completed:'✓', started:'◐', review:'!', notstarted:'○', optional:'·', na:'–' };
 function chips(c){ return c.sections.map(function(x){ return '<button type="button" class="as-sec ' + x.status + '" onclick="bkAssistSection(\'' + esc(x.id) + '\')" title="' + esc(x.label + (x.total ? ': ' + x.entered + ' of ' + x.total + ' entered' : '')) + '"><i>' + ST[x.status] + '</i>' + esc(x.title) + '</button>'; }).join(''); }
 function item(label, btn){ return '<li><span>' + esc(label) + '</span>' + btn + '</li>'; }
 function goBtn(k, sheet){ return '<button type="button" class="as-go" onclick="bkAssistGo(' + (k ? '\'' + esc(k) + '\'' : 'null') + ',' + (sheet ? '\'' + esc(sheet) + '\'' : 'null') + ')">Go</button>'; }
@@ -36377,10 +36393,12 @@ function paint(force){ queued = false; var v = document.getElementById('viewport
   var tb = fr.querySelector('.title-block'), main = fr.querySelector('.main-col') || fr; if(tb && tb.nextSibling && tb.parentNode === main) main.insertBefore(el, tb.nextSibling); else main.insertBefore(el, main.firstChild); }
 function later(){ if(!queued){ queued = true; (window.requestAnimationFrame || setTimeout)(function(){ paint(false); }); } }
 /* an accepted answer: after the page's own handler has saved it, re-read the whole project; when the input the guide asked for is answered, go to what comes next */
-var tm = null; document.addEventListener('change', function(){ if(!isOn()) return; clearTimeout(tm); tm = setTimeout(function(){ var c = window.bkCompletion();
+var tm = null;
+function settle(){ if(!isOn()) return; clearTimeout(tm); tm = setTimeout(function(){ var c = window.bkCompletion();
   if(!isPaused() && S.expect && !c.missing.some(function(m){ return m.k === S.expect; }) && !(c.next && c.next.k === S.expect)){ S.expect = null; if(c.next){ S.expect = c.next.k; window.bkInputsGo(c.next.k); } }
-  paint(true); }, 500); }, true);
-function start(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(later).observe(vp, { childList:true, subtree:true }); later(); }
+  paint(true); }, 400); }
+document.addEventListener('change', settle, true);
+function start(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(later).observe(vp, { childList:true, subtree:true }); later(); if(typeof window.bkOnDealChange === 'function') window.bkOnDealChange(settle); }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 /* opening or creating a project: the assistant starts off for it (a session choice, not a saved one) */
 ['bkHubOpen', 'bkHubCreate'].forEach(function(n){ var f = window[n]; if(typeof f !== 'function') return; window[n] = function(){ var k = dealKey(); var r = f.apply(this, arguments); S.expect = null; return r; }; });
@@ -36394,10 +36412,10 @@ var css = [
   '.as-why,.as-help,.as-doc{margin:var(--ds-s2) 0 0;font-size:var(--ds-t-s);max-width:80ch}.as-help,.as-doc{opacity:.85}.as-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-s2);margin-top:var(--ds-s3)}',
   '#viewport .as-acts button{padding:6px 14px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:var(--ds-r2);background:transparent;color:inherit;font-weight:600}#viewport .as-acts button.pri{background:var(--ds-accent);border-color:var(--ds-accent);color:var(--surface)}#viewport .as-acts button.as-skip{border-color:transparent;font-weight:400;text-decoration:underline}.as-sug{font-size:var(--ds-t-xs);opacity:.85;max-width:44ch}',
   '.as-where{padding:0 var(--ds-s4) var(--ds-s2);font-size:var(--ds-t-s);opacity:.85}.as-det{border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}.as-det > summary{padding:var(--ds-s2) var(--ds-s4);cursor:pointer;font-size:var(--ds-t-s)}',
-  '.as-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--ds-s4) var(--ds-s2)}#viewport .as-sec{padding:3px 11px;border:0;border-radius:var(--ds-r3);background:color-mix(in srgb,currentColor 8%,transparent);color:inherit}#viewport .as-sec i{font-style:normal;margin-right:6px;font-weight:700}#viewport .as-sec.completed i{color:var(--ds-pos)}#viewport .as-sec.review i{color:var(--ds-warn)}#viewport .as-sec.started i{color:var(--ds-accent)}#viewport .as-sec.na{opacity:.6}',
+  '.as-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--ds-s4) var(--ds-s2)}#viewport .as-sec{padding:3px 11px;border:0;border-radius:var(--ds-r3);background:color-mix(in srgb,currentColor 8%,transparent);color:inherit}#viewport .as-sec i{font-style:normal;margin-right:6px;font-weight:700}#viewport .as-sec.completed i{color:var(--ds-pos)}#viewport .as-sec.review i{color:var(--ds-warn)}#viewport .as-sec.started i{color:var(--ds-accent)}#viewport .as-sec.na,#viewport .as-sec.optional{opacity:.6}',
   '.as-det h5{margin:var(--ds-s3) var(--ds-s4) 2px;font-size:var(--ds-t-xs);letter-spacing:.08em;text-transform:uppercase;opacity:.8}.as-det p{margin:0 var(--ds-s4);font-size:var(--ds-t-s);opacity:.8}.as-det ul{list-style:none;margin:0;padding:0 var(--ds-s4)}.as-det li{display:flex;justify-content:space-between;gap:var(--ds-s3);padding:3px 0;font-size:var(--ds-t-s);border-top:1px solid color-mix(in srgb,currentColor 8%,transparent)}.as-det li.more{opacity:.7}',
   '#viewport .as-go{padding:0 10px;border:0;background:none;color:var(--ds-accent);font-weight:600;text-decoration:underline;cursor:pointer}',
-  '.as.paused{background-image:none}@media (max-width:720px){.as-btns{margin-left:0}.as-sub{display:none}}'
+  '.as.paused{background-image:none}@media (max-width:720px){.as{position:static!important}.as-btns{margin-left:0}.as-sub{display:none}}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-assist-css'; st.textContent = css; document.head.appendChild(st);
 })();
@@ -36410,33 +36428,41 @@ var st = document.createElement('style'); st.id = 'bk-assist-css'; st.textConten
 if(typeof window.bkCompletion !== 'function') return;
 function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
 function active(){ return typeof window.bkHasActiveDeal === 'function' ? !!window.bkHasActiveDeal() : true; }
-var SYM = { completed:'✓', started:'◐', review:'!', notstarted:'○', na:'–' }, LAB = { completed:'Completed', started:'Started', review:'Needs review', notstarted:'Not started', na:'N/A' };
+var LAB = { completed:'Completed', started:'In Progress', review:'Needs Review', notstarted:'Not Started', na:'N/A' };
 var cache = { fp:'', pages:null };
 function pages(){ var s = safe(function(){ return bkLoad(); }, null); if(!s) return null; var fp = window.bkFingerprint(s) + '|' + (s.dealType || '') + '|' + (s.analysisType || ''); if(cache.fp === fp && cache.pages) return cache.pages; var c = safe(function(){ return window.bkCompletion(); }, null); cache = { fp:fp, pages:c ? c.pages : null }; return cache.pages; }
-function roll(list){ var l = list.filter(function(x){ return x && x !== 'none'; }); if(!l.length) return null; var real = l.filter(function(x){ return x !== 'na'; }); if(!real.length) return 'na';
-  if(real.indexOf('review') > -1) return 'review'; if(real.every(function(x){ return x === 'completed'; })) return 'completed'; if(real.every(function(x){ return x === 'notstarted'; })) return 'notstarted'; return 'started'; }
-function mark(st, tip){ var i = document.createElement('i'); i.className = 'pg-st ' + st; i.setAttribute('role', 'img'); i.setAttribute('aria-label', LAB[st]); i.title = tip || LAB[st]; if(st === 'completed' || st === 'review' || st === 'na') i.textContent = SYM[st]; return i; }
+function roll(list){ return window.bkRollStatus(list); }
+function mark(st, tip){ var i = document.createElement('i'); i.className = 'pg-st ' + st; i.setAttribute('role', 'img'); i.setAttribute('aria-label', LAB[st]); i.title = tip || LAB[st]; return i; }
+/* every box goes in one column at the right of the row, whatever the row is (a page, a group heading, a tab), so the column reads straight down the sidebar */
+function put(el, st, tip){ el.appendChild(mark(st, tip)); }
+/* a section heading (a sidebar tab) says its status in words, centred between its title and its count: absolutely placed, so it can never change the row's height or width */
+function putText(el, st, tip){ var t = document.createElement('span'); t.className = 'pg-tx ' + st; t.textContent = LAB[st]; t.title = tip || LAB[st]; el.appendChild(t); }
 function decorate(){ var rail = document.getElementById('rail'); if(!rail) return; var P = active() ? pages() : null;
-  Array.prototype.forEach.call(rail.querySelectorAll('.pg-st, .pg-legend'), function(e){ e.remove(); }); if(!P) return;
+  Array.prototype.forEach.call(rail.querySelectorAll('.pg-st, .pg-tx, .pg-legend'), function(e){ e.remove(); }); if(!P) return;
   var any = false;
   Array.prototype.forEach.call(rail.querySelectorAll('.rail-group'), function(g){ var inGroup = [], subs = {}, curSub = null;
     Array.prototype.forEach.call(g.children, function(el){ if(el.classList.contains('rail-sub')){ curSub = el; subs[curSub.textContent] = { el:el, sts:[] }; }
-      else if(el.classList.contains('rail-item')){ var q = P[el.dataset.sheet]; if(q){ var nm = el.querySelector('.name'); (nm || el).appendChild(mark(q.status, LAB[q.status] + (q.total ? ': ' + q.entered + ' of ' + q.total + ' inputs entered' : ''))); inGroup.push(q.status); any = true; if(curSub) subs[curSub.textContent].sts.push(q.status); } } });
-    Object.keys(subs).forEach(function(k){ var r = roll(subs[k].sts); if(r) subs[k].el.appendChild(mark(r, 'This group: ' + LAB[r].toLowerCase())); });
-    var lab = g.querySelector('.rail-group-label'), r = roll(inGroup); if(lab && r){ var tag = lab.querySelector('.grp-tag'); lab.insertBefore(mark(r, 'This tab: ' + LAB[r].toLowerCase()), tag || null); } });
-  if(any){ var lg = document.createElement('div'); lg.className = 'pg-legend'; lg.setAttribute('aria-label', 'Status key'); lg.innerHTML = ['completed', 'review', 'started', 'notstarted', 'na'].map(function(k){ return '<span><i class="pg-st ' + k + '" aria-hidden="true">' + (k === 'started' || k === 'notstarted' ? '' : SYM[k]) + '</i>' + LAB[k] + '</span>'; }).join(''); var foot = rail.querySelector('.rail-foot'); if(foot) rail.insertBefore(lg, foot); else rail.appendChild(lg); } }
+      else if(el.classList.contains('rail-item')){ var q = P[el.dataset.sheet]; if(q){ put(el, q.status, LAB[q.status] + (q.total ? ': ' + q.entered + ' of ' + q.total + ' inputs entered' : '')); inGroup.push(q.status); any = true; if(curSub) subs[curSub.textContent].sts.push(q.status); } } });
+    var lab = g.querySelector('.rail-group-label'), r = roll(inGroup); if(lab && r) putText(lab, r, 'This section: ' + LAB[r].toLowerCase()); });
+  if(any){ var lg = document.createElement('div'); lg.className = 'pg-legend'; lg.setAttribute('aria-label', 'Status key'); lg.innerHTML = ['completed', 'started', 'review', 'notstarted', 'na'].map(function(k){ return '<span><i class="pg-st ' + k + '" aria-hidden="true"></i>' + LAB[k] + '</span>'; }).join('');
+    var first = rail.querySelector('.rail-group'); if(first && first.parentNode) first.parentNode.insertBefore(lg, first); else rail.insertBefore(lg, rail.firstChild); } }
 var q = false; function later(){ if(!q){ q = true; (window.requestAnimationFrame || setTimeout)(function(){ q = false; var m = obs; if(m) m.disconnect(); decorate(); if(m) m.observe(document.getElementById('rail'), { childList:true, subtree:true }); }); } }
 var obs = null;
 function start(){ var rail = document.getElementById('rail'); if(!rail) return; obs = new MutationObserver(later); obs.observe(rail, { childList:true, subtree:true }); later(); }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-var ch = null; document.addEventListener('change', function(){ clearTimeout(ch); ch = setTimeout(later, 500); }, true);
+if(typeof window.bkOnDealChange === 'function') window.bkOnDealChange(later);   /* any save of the project: a box, an import, the guide, a document */
 var css = [
-  '.pg-st{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:var(--ds-s2);border-radius:var(--ds-r1);font-style:normal;font-size:var(--ds-t-xs);font-weight:700;line-height:1;vertical-align:middle;flex:0 0 auto}',
-  '.pg-st.completed{background:var(--ds-pos-soft);color:var(--ds-pos)}.pg-st.review{background:color-mix(in srgb,var(--ds-warn) 20%,var(--surface));color:var(--ds-warn)}.pg-st.started{background:var(--ds-accent-soft);color:var(--ds-accent)}',
-  '.pg-st.started::before,.pg-st.notstarted::before{content:"";width:9px;height:9px;border-radius:50%;box-sizing:border-box}.pg-st.started::before{background:linear-gradient(90deg,var(--ds-accent) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--ds-accent)}',
-  '.pg-st.notstarted{background:transparent}.pg-st.notstarted::before{box-shadow:inset 0 0 0 1.5px var(--rail-ink-dim)}.pg-st.na{color:var(--rail-ink-dim);opacity:.8}',
-  '.rail-sub .pg-st,.rail-group-label .pg-st{margin-left:var(--ds-s2)}.rail-group-label .pg-st{margin-right:auto}',
-  '.pg-legend{display:flex;flex-wrap:wrap;gap:var(--ds-s2) var(--ds-s3);padding:var(--ds-s3) var(--ds-s4);margin-top:var(--ds-s3);border-top:1px solid var(--rail-ink-dim);font-size:var(--ds-t-xs);color:var(--rail-ink)}.pg-legend span{display:inline-flex;align-items:center;gap:4px}.pg-legend .pg-st{margin:0;width:14px;height:14px}'
+  /* small solid boxes in one column at the right of each row, directly under the input-count badges (a heading's own box sits just left of its count). The vivid fills are the app's existing dark-theme status colours: the sidebar is dark in both themes, so they hold 4.5:1 or better against it and 3:1 against its selected row. */
+  '.rail .rail-item,.rail .rail-sub,.rail .rail-group-label{position:relative}',
+  '.pg-st{position:absolute;right:15px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:2px;box-sizing:border-box;font-style:normal;flex:0 0 auto}',
+  /* the section status as the app's own status pill (src/007 .status-chip: dot, small bold capitals, tinted fill, fully rounded), in the sidebar's vivid colours; absolute, so a row never grows */
+  '.pg-tx{position:absolute;left:60%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 8px;border-radius:20px;pointer-events:none}',
+  '.pg-tx::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}',
+  '.pg-tx.completed{color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 16%,transparent)}.pg-tx.started{color:var(--ds-st-start);background:color-mix(in srgb,var(--ds-st-start) 16%,transparent)}.pg-tx.review{color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 16%,transparent)}',
+  '.pg-tx.notstarted,.pg-tx.na{color:var(--ds-st-idle);background:color-mix(in srgb,var(--ds-st-idle) 14%,transparent)}',
+  '.pg-st.completed{background:var(--ds-st-done)}.pg-st.started{background:var(--ds-st-start)}.pg-st.review{background:var(--ds-st-review)}.pg-st.notstarted{background:var(--ds-st-idle)}.pg-st.na{background:transparent;border:1px dashed var(--ds-st-idle)}',
+  '.pg-legend{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-s2) var(--ds-s3);margin:var(--ds-s3) var(--ds-s3) var(--ds-s3);padding:var(--ds-s3);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:var(--ds-r2);font-size:var(--ds-t-xs);line-height:1.2}.rail .pg-legend,.rail .pg-legend span{color:inherit}',
+  '.pg-legend::before{content:"Status";grid-column:1 / -1;font-size:var(--ds-t-xs);letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.85}.pg-legend span{display:flex;align-items:center;gap:var(--ds-s2)}.pg-legend .pg-st{position:static;margin:0;flex:0 0 10px}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-pagestatus-css'; st.textContent = css; document.head.appendChild(st);
 })();
