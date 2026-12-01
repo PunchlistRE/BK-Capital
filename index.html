@@ -36254,7 +36254,8 @@ var ASKED = { required:1, needed:1, expected:1 };
 var LABEL = { completed:'Completed', started:'In Progress', review:'Needs Review', notstarted:'Not Started', optional:'No required inputs', na:'N/A' };   /* N/A = the project's own choices make the section not apply; No required inputs = it applies but asks for nothing */
 
 /* Reading a project must never write to it. Some of the model's own functions (the monthly engine, a page's draw) save the defaults they need as they run (the rollover terms, the after-tax rates); a reading run on the open project would therefore change what was saved. So the reading runs on a scratch copy: bkLoad and bkSave are swapped for the call, as the scenario comparison does, and the open project is untouched. */
-window.bkReadScratch = function(fn){ var real = bkLoad(), copy = JSON.parse(JSON.stringify(real)), L = window.bkLoad, S = window.bkSave; window.bkLoad = function(){ return copy; }; window.bkSave = function(d){ Object.assign(copy, d); return d; };
+/* The copy carries a marker key, so the results the model memoises by deal state (the integrity checks, the credit gate) are kept apart from the real deal's: a reading can then never answer for, or hide a change in, the open project. */
+window.bkReadScratch = function(fn){ var real = bkLoad(), copy = JSON.parse(JSON.stringify(real)), L = window.bkLoad, S = window.bkSave; copy._bkReading = 1; window.bkLoad = function(){ return copy; }; window.bkSave = function(d){ Object.assign(copy, d); return d; };
   try { return fn(copy); } finally { window.bkLoad = L; window.bkSave = S; } };
 function reading(s){
   s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
