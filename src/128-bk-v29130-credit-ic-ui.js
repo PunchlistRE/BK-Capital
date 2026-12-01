@@ -132,7 +132,7 @@ register('IC Memo', function(){
     ['Upside / downside IRR (±' + (c ? c.stressBps : 75) + ' bps)', c ? P(c.irrUpside, 1) + ' / ' + P(c.irrDownside, 1) : 'n/a']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');
   var fin = cap ? [
-    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR / debt yield / LTV (yr 1)', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
+    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR (NOI after reserves) / debt yield / LTV, year 1', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
     ['House DSCR, stressed (+' + cap.policy.stressBps + ' bps)', X(cap.box.stressedDscr)], ['Max coupon at house DSCR', P(cap.maxCoupon) + ' (' + B(cap.couponCushionBps) + ' cushion)']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('') : '<tr><td class="rowlabel">Financing</td><td class="v">n/a for this deal</td></tr>';
   var cush = c ? [

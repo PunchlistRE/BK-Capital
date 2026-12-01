@@ -20931,7 +20931,7 @@ register('IC Memo', function(){
     ['Upside / downside IRR (±' + (c ? c.stressBps : 75) + ' bps)', c ? P(c.irrUpside, 1) + ' / ' + P(c.irrDownside, 1) : 'n/a']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');
   var fin = cap ? [
-    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR / debt yield / LTV (yr 1)', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
+    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR (NOI after reserves) / debt yield / LTV, year 1', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
     ['House DSCR, stressed (+' + cap.policy.stressBps + ' bps)', X(cap.box.stressedDscr)], ['Max coupon at house DSCR', P(cap.maxCoupon) + ' (' + B(cap.couponCushionBps) + ' cushion)']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('') : '<tr><td class="rowlabel">Financing</td><td class="v">n/a for this deal</td></tr>';
   var cush = c ? [
@@ -24491,7 +24491,7 @@ function build(){
   var kv = function(rows){ return '<table class="kv"><tbody>' + rows.filter(Boolean).map(function(a){ return '<tr' + (a[2] ? ' class="' + a[2] + '"' : '') + '><td class="l">' + a[0] + '</td><td>' + a[1] + '</td></tr>'; }).join('') + '</tbody></table>'; };
   var fin = kv([['Loan amount', F(d.loan)], ['Rate', P(d.coupon, 2) + (d.rateType ? ' ' + esc(String(d.rateType).toLowerCase()) : '')], ['Amortization', esc(String(s.acqAmort || '—')) + ' years' + (Number(s.acqIO) ? ', ' + s.acqIO + ' mo interest-only' : '')], ['Sized by', esc(bkBindingName(d.binding) || '—')],
     ['Loan to value / cost', P(d.ltv, 1) + ' / ' + P(d.ltc, 1)], ['Year 1 debt service', F(-C[0].ds)], ['Year 1 coverage', X(C[0].dscr)], ['Year 1 debt yield', P(C[0].dy, 2)], ['Balance at sale', F(d.debtAtSale)]]);
-  var exit = kv([['Sale at end of year', String(H)], ['Forward NOI, net', F(exitNOI)], ['Exit cap rate', P(Number(s.exitCap), 2)], ['Gross sale price', F(lastC.sale), 'sub'], ['Selling costs', F(lastC.saleCost)], lastC.dispo ? ['Disposition fee', F(lastC.dispo)] : null, ['Loan payoff', F(lastC.payoff)],
+  var exit = kv([['Sale at end of year', String(H)], ['NOI to capitalize (next 12 months, ' + bkNoiBasisLabel('exit', null, true).replace(/^NOI /, '') + ')', F(exitNOI)], ['Exit cap rate', P(Number(s.exitCap), 2)], ['Gross sale price', F(lastC.sale), 'sub'], ['Selling costs', F(lastC.saleCost)], lastC.dispo ? ['Disposition fee', F(lastC.dispo)] : null, ['Loan payoff', F(lastC.payoff)],
     ['Proceeds from sale', F(lastC.sale + lastC.saleCost + lastC.dispo + lastC.payoff), 'tot']]);
   var ret = kv([['Levered IRR', P(D.irr, 2)], ['Equity multiple', X(D.moic)], ['Closing equity', F(D.eq)], (Math.abs((D.m && D.m.contrib || 0) - D.eq) > 1 ? ['Total contributed equity', F(D.m.contrib)] : null), ['Total profit', F(D.tot.profit)], ['Unlevered IRR', P(D.u.irr, 2)], ['Unlevered multiple', X(D.u.moic)], ['Average cash-on-cash', P(avgCoc, 1)], ['Going-in cap / yield', P(goingIn, 2) + ' / ' + P(yoc, 2)], lp ? ['Net LP IRR', P(lp.value, 2)] : null]);
   /* what the income is made of: the rent roll by unit type and the commercial tenants, or the Year 1 income mix */
@@ -36401,6 +36401,17 @@ window.bkAssistUse = function(k){ var c = window.bkCompletion(); if(!c.next || c
 window.bkAssistGo = function(k, sheet){ if(k) window.bkInputsGo(k); else if(sheet && typeof showSheet === 'function') showSheet(sheet); };
 window.bkAssistSection = function(id){ var c = window.bkCompletion(), sec = c.sections.filter(function(x){ return x.id === id; })[0]; if(!sec) return; var m = sec.missing[0]; if(m){ spotOff(); window.bkInputsGo(m.k); spotAfter(sec.missing.map(function(x){ return x.k; }), 600); } else if(sec.sheet && typeof showSheet === 'function') showSheet(sec.sheet); };
 window.bkAssistActive = isOn;
+
+
+/* ---- after an import (OM, T-12): with Guide on in a Manual project, the user lands on the first outstanding input, lit, not on the step-by-step Guide pages. The step-by-step flow stays for a Guided Autopilot project, or when "Guide me step by step" was ticked before choosing the document. */
+var gai = window.bkGuideAfterImport;
+if(typeof gai === 'function') window.bkGuideAfterImport = function(label){
+  var asked = !!window.__bkGuideNext, pref = '0'; try { pref = localStorage.getItem('bkcapital.guide.on'); } catch(e){}
+  if(asked || mode() !== 'manual' || !(pref === '1' || isOn())) return gai.apply(this, arguments);
+  try { localStorage.setItem('bkcapital.guide.on', '0'); } catch(e){}   /* the header Guide switch in a Manual project is this assistant, not the step-by-step pages */
+  var r = gai.apply(this, arguments);
+  setTimeout(function(){ var o = stored(); o.on = true; o.paused = false; store(o); window.bkAssistNext(true); paintToggle(); paint(true); }, 450);
+  return r; };
 
 /* ---- the header toggle: in a Manual project it is this assistant; in a Guided Autopilot project it is the autopilot's own pause / resume (the saved mode never changes) */
 var tg = window.bkGuideToggle;
