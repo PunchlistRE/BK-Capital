@@ -70,6 +70,7 @@ function targetOf(r){
 function locate(k){ var v = document.getElementById('viewport'); if(!v) return null; var K = k.charAt(0).toUpperCase() + k.slice(1); return v.querySelector('#ae-' + k + ', [data-bk-key="' + k + '"], [onchange*="\'' + k + '\'"], [onchange*="Set' + K + '("]'); }   /* the last form is a typed setter (bkSetDebtEnabled for debtEnabled) */
 var SEARCH = ['Deal Underwrite', 'Debt', 'Capital Allocation', 'Rent Roll', 'Tenants'];
 function flashEl(el){ var box = el.closest('tr, label, div') || el; try { box.scrollIntoView({ block:'center' }); } catch(e){} box.classList.add('bk-ask-flash'); setTimeout(function(){ box.classList.remove('bk-ask-flash'); }, 3200); }
+window.bkInputTargetOf = function(row){ return row ? targetOf(row) : null; };   /* the page an input is on (the completion reading groups by page) */
 window.bkInputsGo = function(k){
   var go = TARGET[k]; if(!go){ var row = collect(bkLoad()).rows.filter(function(r){ return r.k === k; })[0]; if(row) go = TARGET[k] = targetOf(row); } if(!go) return;
   if(go.field){ if(typeof window.bkAskGo === 'function') window.bkAskGo(go); return; }

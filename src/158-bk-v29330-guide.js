@@ -461,6 +461,8 @@ function render(){
 }
 function show(){ if((st.screen || '') + '|' + (st.step || '') !== lastKey) window.__bkFreshView = true; if(typeof showSheet === 'function') showSheet('Guide'); }   /* a new step or screen: the shared re-render keeps no old scroll position (src/161) */
 window.bkGuideActive = function(){ return prefOn(); };
+/* Set the mode without moving the user: used when a project is opened in its own mode (src/240). */
+window.bkGuideSetMode = function(on){ setPref(!!on); if(!on){ document.documentElement.classList.remove('bk-guide'); backPill(); } paintToggle(); };
 window.bkGuideOn = function(){ st.walk = false; setPref(true); st.step = null; st.draft = {}; st.checked = {}; var has = active() && safe(function(){ var s = bkLoad(); return !!String(s.dealId || '').trim() && (Number(s.purchasePrice) > 0 || Number(s.units) > 0 || String(s.name || '').trim()); }, false); st.screen = has ? 'where' : 'start'; show(); paintToggle(); };
 window.bkGuideNew = function(){ st.screen = 'start'; st.draft = {}; show(); };
 window.bkGuideOff = function(){ setPref(false); st.draft = {}; document.documentElement.classList.remove('bk-guide'); backPill(); paintToggle(); if(typeof showSheet === 'function') showSheet('Home'); };

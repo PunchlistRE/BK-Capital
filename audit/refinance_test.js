@@ -47,7 +47,7 @@ const D = require(path.join(__dirname, 'refideal.js')), A = require(path.join(__
   /* starting one from the setup page */
   await p.evaluate(() => { localStorage.removeItem('bkcapital.cre.v02'); }); await p.reload(); await p.waitForTimeout(900); await p.evaluate(() => { document.documentElement.classList.add('bk-auth-ok'); showSheet('Home'); }); await p.waitForTimeout(300);
   check('the Refinancing card is live on the setup page', await p.evaluate(() => { const c = document.querySelector('.pl-an[data-analysis="refinance"]'); return !!c && !c.classList.contains('off'); }));
-  await p.click('.pl-an[data-analysis="refinance"]'); await p.waitForTimeout(250); await p.fill('#pl-nm', 'Elm Court'); await p.click('#pl-modal button:has-text("Create")'); await p.waitForTimeout(500);
+  await p.click('.pl-an[data-analysis="refinance"]'); await p.waitForTimeout(250); await p.evaluate(([n, m]) => { bkHubPick('mode', m); bkHubStep(3); document.getElementById('hub-nm').value = n; bkHubStep(4); bkHubCreate('MANUAL'); }, ['Elm Court', 'manual']); await p.waitForTimeout(500);
   const nd = await p.evaluate(() => { const s = bkLoad(), r = bkDealReadiness(), x = bkRefinance(); return { a: s.analysisType, t: s.dealType, n: s.name, state: r.state, can: r.canCalculate, sized: x.ok }; });
   check('a new Refinancing Analysis starts blank: nothing sized, readiness DRAFT', nd.a === 'refinance' && nd.t === 'Acquisition' && nd.n === 'Elm Court' && nd.state === 'DRAFT' && !nd.can && !nd.sized, JSON.stringify(nd));
   /* acquisitions are unaffected */

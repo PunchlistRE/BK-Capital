@@ -1205,6 +1205,26 @@
 "close": "</script>"
 },
 {
+"file": "240-bk-hub.js",
+"open": "\n<script id=\"bk-hub\">",
+"close": "</script>"
+},
+{
+"file": "241-bk-completion.js",
+"open": "\n<script id=\"bk-completion\">",
+"close": "</script>"
+},
+{
+"file": "242-bk-assist.js",
+"open": "\n<script id=\"bk-assist\">",
+"close": "</script>"
+},
+{
+"file": "243-bk-pagestatus.js",
+"open": "\n<script id=\"bk-pagestatus\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"
