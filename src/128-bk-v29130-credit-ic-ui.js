@@ -124,16 +124,16 @@ register('IC Memo', function(){
   var thesisHtml = thesis.map(function(t, i){ return '<tr><td class="rowlabel">' + (i + 1) + '</td><td data-bk-align="text" colspan="3"><input type="text" style="width:100%" value="' + esc(t) + '" placeholder="Thesis point" onchange="bkICSet(\'thesis.' + i + '\',this.value)"></td></tr>'; }).join('');
   var dealRows = [
     ['Asset', esc(s.name) + ' · ' + esc(s.propertyType) + ' · ' + esc(s.location || '')], ['Deal type', esc(s.dealType)], ['Price / basis', $(s.purchasePrice) + (cap ? ' / ' + $(cap.cost) : '')],
-    ['Year-1 NOI after reserves / going-in yield', cap ? $(cap.noi) + ' · ' + P(cap.noi / s.purchasePrice) : 'n/a'], ['Hold / exit cap', (Number(s.holdYears) || '') + ' years · ' + P(Number(s.exitCap))]
+    ['Year-1 NOI / yield', cap ? $(cap.noi) + ' · ' + P(cap.noi / s.purchasePrice) : 'n/a'], ['Hold / exit cap', (Number(s.holdYears) || '') + ' years · ' + P(Number(s.exitCap))]
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');   /* values right-aligned in every two-column table */
   var retRows = [
     ['Unlevered IRR / multiple', ret.u ? P(ret.u.irr) + ' / ' + X(ret.u.moic) : 'n/a'], ['Gross levered IRR / multiple', P(ret.irr) + ' / ' + X(ret.moic)],
     ['Net LP IRR / multiple', w ? P(w.lpIRR) + ' / ' + X(w.lp && w.lp.contrib > 0 ? w.lp.dist / w.lp.contrib : null) : 'n/a'], ['GP IRR / promote', w ? P(w.gpIRR) + ' / ' + $(w.promote) : 'n/a'],
-    ['Upside / downside IRR (exit cap ±' + (c ? c.stressBps : 75) + ' bps)', c ? P(c.irrUpside, 1) + ' / ' + P(c.irrDownside, 1) : 'n/a']
+    ['Upside / downside IRR (±' + (c ? c.stressBps : 75) + ' bps)', c ? P(c.irrUpside, 1) + ' / ' + P(c.irrDownside, 1) : 'n/a']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');
   var fin = cap ? [
-    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR (NOI after reserves) / debt yield / LTV, year 1', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
-    ['House DSCR, stressed (+' + cap.policy.stressBps + ' bps)', X(cap.box.stressedDscr)], ['Highest coupon holding the house minimum DSCR', P(cap.maxCoupon) + ' (' + B(cap.couponCushionBps) + ' cushion)']
+    ['Requested / supportable', $(cap.requested) + ' / ' + $(cap.capacity)], ['Binding constraint', cap.binding.label || cap.binding.name], ['House DSCR / debt yield / LTV (yr 1)', X(cap.box.dscr) + ' / ' + P(cap.box.debtYield) + ' / ' + P(cap.box.ltv)],
+    ['House DSCR, stressed (+' + cap.policy.stressBps + ' bps)', X(cap.box.stressedDscr)], ['Max coupon at house DSCR', P(cap.maxCoupon) + ' (' + B(cap.couponCushionBps) + ' cushion)']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('') : '<tr><td class="rowlabel">Financing</td><td class="v">n/a for this deal</td></tr>';
   var cush = c ? [
     ['Year-1 break-even economic occupancy', P(c.breakEvenOccupancy), 'Occupancy at which NOI covers debt service'], ['Occupancy cushion', B(c.occupancyCushionBps), 'Underwritten occupancy over break-even'],
@@ -149,7 +149,7 @@ register('IC Memo', function(){
   var reg = (I.risks || []).concat([{}]);
   var regRows = reg.map(function(r, i){
     var sc = (Number(r.prob) || 0) * (Number(r.impact) || 0), has = (r.risk || '').trim();
-    return '<tr><td class="rowlabel"><input type="text" style="width:100%" value="' + esc(r.risk || '') + '" placeholder="Risk" onchange="bkICSet(\'risks.' + i + '.risk\',this.value)"></td><td>' + inp('bkICSet(\'risks.' + i + '.category\',this.value)', r.category || '', 90, 'left') + '</td>'
+    return '<tr><td class="rowlabel"><input type="text" style="width:100%;text-align:left" value="' + esc(r.risk || '') + '" placeholder="Risk" onchange="bkICSet(\'risks.' + i + '.risk\',this.value)"></td><td>' + inp('bkICSet(\'risks.' + i + '.category\',this.value)', r.category || '', 90, 'left') + '</td>'
       + '<td>' + inp('bkICSet(\'risks.' + i + '.prob\',parseFloat(this.value)||0)', r.prob == null ? '' : r.prob, 40) + '</td><td>' + inp('bkICSet(\'risks.' + i + '.impact\',parseFloat(this.value)||0)', r.impact == null ? '' : r.impact, 40) + '</td>'
       + '<td>' + (has ? sc : '') + '</td><td>' + (has ? chip(sc >= 12 ? 'fail' : sc >= 6 ? 'warn' : '', (sc >= 20 ? 'Critical' : sc >= 12 ? 'High' : sc >= 6 ? 'Moderate' : 'Low')) : '') + '</td><td data-bk-align="text">' + inp('bkICSet(\'risks.' + i + '.mitigant\',this.value)', r.mitigant || '', 260, 'left') + '</td></tr>';
   }).join('');

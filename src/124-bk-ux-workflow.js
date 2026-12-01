@@ -140,8 +140,8 @@ function flowBar(sheet){
     return (i ? '<span class="bk-step-sep"></span>' : '') + '<button type="button" class="bk-step ' + cls + '" data-bk-step="' + i + '" title="' + esc(o.tip || '') + '"><span class="n">' + mark + '</span>' + x.label + '</button>';
   }).join('');
   var c = String(s.scenarioCase || 'Base');
-  var caseCtl = hasDeal() ? '<span class="bk-case" title="The case the output pages show: Operating Underwrite, Property CF, Debt, Debt Schedule, Covenant Monitor, Returns, Equity Waterfall, After-Tax, the Cash Flow Report and the Valuation Report. It is a view; the deal itself never changes. Hover a button for what it does; edit the deltas on Sensitivity or Deal Underwrite.">Case <span class="bk-seg">'
-    + ['Downside','Base','Upside'].map(function(n){ var tip = typeof window.bkCaseSummary === 'function' ? window.bkCaseSummary(s, n) : ''; return '<button type="button" data-bk-case="' + n + '" aria-pressed="' + (c === n) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + n + '</button>'; }).join('') + '</span></span>' : '';
+  var caseCtl = hasDeal() ? '<span class="bk-case" title="The case the output pages show: Operating Underwrite, Property CF, Debt, Debt Schedule, Covenant Monitor, Returns, Equity Waterfall, After-Tax, the Cash Flow Report and the Valuation Report. It is a view; the deal itself never changes. Hover a button for what it does; edit the deltas on Sensitivity or Deal Underwrite."><details class="bk-casedd"><summary title="Change the case">Case: ' + esc(c) + '</summary><span class="bk-seg bk-casemenu">'
+    + ['Downside','Base','Upside'].map(function(n){ var tip = typeof window.bkCaseSummary === 'function' ? window.bkCaseSummary(s, n) : ''; return '<button type="button" data-bk-case="' + n + '" aria-pressed="' + (c === n) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + n + '</button>'; }).join('') + '</span></details></span>' : '';
   var sv = saveStatus(), changed = changedCount();
   var undo = (hasDeal() || U.stack.length || U.redo.length) ? '<button type="button" class="bk-btn" data-bk-undo="1" title="' + esc(U.stack.length ? 'Undo: ' + U.stack[U.stack.length - 1].label + ' (Ctrl+Z)' : 'Nothing to undo') + '"' + (U.stack.length ? '' : ' disabled') + '>&#8630;<span class="bk-undo-w"> Undo</span></button>'
     + '<button type="button" class="bk-btn" data-bk-redo="1" title="' + esc(U.redo.length ? 'Redo: ' + U.redo[U.redo.length - 1].label + ' (Ctrl+Shift+Z)' : 'Nothing to redo') + '"' + (U.redo.length ? '' : ' disabled') + '>&#8631;</button>' : '';
@@ -589,7 +589,7 @@ function ribbon(frame, sheet){
     + '<button type="button" class="rb-nav rb-prev" aria-hidden="true" tabindex="-1" title="Earlier pages">' + chev('M15 6l-6 6 6 6') + '</button>'
     + '<div class="rb-tabs" role="navigation" aria-label="Pages">' + (gs.length > 1 || (gs[0] && gs[0].sheets.length > 1) ? sub : '') + '</div>'
     + '<button type="button" class="rb-nav rb-next" aria-hidden="true" tabindex="-1" title="More pages">' + chev('M9 6l6 6-6 6') + '</button></div>'
-    + '<div class="rb-cmds">' + cmd('plus', 'New analysis', 'onclick="bkNewDealDialog()"') + cmd('up', 'Import', 'data-goto-sheet2="Import"') + cmd('print', 'Print / PDF', 'onclick="bkPrintSection()"') + (window.bkPackHas && window.bkPackHas(sheet) ? cmd('doc', 'PDF summary', 'onclick="bkPackOpen(\'page\')"') : '') + (window.bkPackOpen ? cmd('doc', 'Full report', 'onclick="bkPackOpen(\'full\')"') : '') + '</div></div>';
+    + '<div class="rb-cmds">' + cmd('plus', 'New analysis', 'onclick="bkNewDealDialog()"') + cmd('up', 'Import', 'data-goto-sheet2="Import"') + cmd('print', 'Print / PDF', 'onclick="bkPrintSection()"') + (window.bkPackHas && window.bkPackHas(sheet) ? cmd('doc', 'Summary', 'onclick="bkPackOpen(\'page\')"') : '') + (window.bkPackOpen ? cmd('doc', 'Full report', 'onclick="bkPackOpen(\'full\')"') : '') + '</div></div>';
   nav.insertAdjacentHTML('afterend', h);
   ribbonScroll(nav.nextElementSibling, sec);
 }
@@ -659,6 +659,7 @@ document.addEventListener('click', function(e){
   var el;
   if((el = t.closest('[data-bk-step]'))){ var st = stagesNow()[+el.getAttribute('data-bk-step')]; var first = st.sheets.find(function(x){ return RENDERERS[x]; }); if(first) showSheet(first); return; }
   if((el = t.closest('[data-goto-sheet2]'))){ showSheet(el.getAttribute('data-goto-sheet2')); window.scrollTo(0, 0); return; }
+  if(!t.closest('.bk-casedd')){ document.querySelectorAll('.bk-casedd[open]').forEach(function(d){ d.open = false; }); }
   if((el = t.closest('[data-bk-case]'))){ var s = bkLoad(), c = el.getAttribute('data-bk-case'); if(String(s.scenarioCase || 'Base') !== c){ s.scenarioCase = c; bkSave(s); } rerender(); return; }
   if((el = t.closest('[data-bk-undo]'))){ undo(); return; }
   if((el = t.closest('[data-bk-redo]'))){ redo(); return; }
