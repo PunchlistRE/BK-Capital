@@ -95,7 +95,7 @@ var home = function(){
   var o = prev.apply(this, arguments); if(!o || typeof o !== 'object') return o; var s = active() ? safe(function(){ return bkLoad(); }, null) : null, open = s && (s.name || s.dealId);
   /* no project open: the setup page's own analysis cards and document links stay exactly as they were, under the project list */
   if(!open) return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(false) + dropSaved(String(o.main || ''), true) });
-  return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(true) + '<div class="hub-cur-h">Open project: ' + esc(s.name || s.dealId) + '</div>' + dropSaved(String(o.main || ''), false) }); };
+  return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(true) + '<div class="hub-cur">' + dropSaved(String(o.main || ''), false) + '</div>' }); };
 /* the hub lists the saved projects (and carries the heading), so the overview's own "Saved deals" list and the setup hero are not repeated under it */
 function dropSaved(html, hero){ var t = document.createElement('template'); t.innerHTML = html; var hs = t.content.querySelectorAll('.pl-h'); Array.prototype.forEach.call(hs, function(h){ if(/^saved deals$/i.test((h.textContent || '').trim())){ var n = h.nextElementSibling; if(n && n.classList.contains('pl-deals')) n.remove(); h.remove(); } }); if(hero){ var hh = t.content.querySelector('.pl-hero'); if(hh) hh.remove(); } return t.innerHTML; }
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Home', home); else RENDERERS['Home'] = home;
@@ -115,6 +115,7 @@ var css = [
   '.hub-md{font-size:var(--ds-t-s);white-space:nowrap;display:flex;flex-direction:column;gap:2px;align-items:flex-start}#viewport .hub-sw{font:inherit;font-size:var(--ds-t-xs);border:0;background:none;color:var(--ds-accent);cursor:pointer;padding:0;text-decoration:underline}.hub-act{display:flex;gap:var(--ds-s2);justify-content:flex-end}',
   '#viewport .hub-b{font:inherit;font-size:var(--ds-t-s);font-weight:600;padding:6px 14px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:var(--ds-r2);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}#viewport .hub-b.pri{background:var(--ds-accent);border-color:var(--ds-accent);color:var(--surface)}',
   '.hub-docs-l{margin:var(--ds-s4) 2px 0;font-size:var(--ds-t-s)}#viewport .hub-lnk{font:inherit;border:0;background:none;color:var(--ds-accent);cursor:pointer;padding:0;text-decoration:underline}',
+  '.hub-cur{margin-top:var(--ds-s4)}',
   '.hub-cur-h{max-width:980px;margin:var(--ds-s5) auto var(--ds-s2);padding:0 var(--ds-s4);font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.75}',
   '.hub-ans,.hub-modes,.hub-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--ds-s3);margin:var(--ds-s3) 0}.hub-modes{grid-template-columns:repeat(2,minmax(0,1fr))}',
   '#viewport .hub-an,#viewport .hub-mode,#pl-modal .hub-an,#pl-modal .hub-mode,#pl-modal .hub-doc{font:inherit;text-align:left;padding:var(--ds-s3) var(--ds-s4);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:var(--ds-r3);background:transparent;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}',

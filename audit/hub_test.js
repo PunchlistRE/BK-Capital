@@ -46,8 +46,8 @@ const A = require(path.join(__dirname, 'deal.js')), D = require(path.join(__dirn
   const dc = await p.evaluate(async () => { bkHubNew('acquisition'); bkHubPick('mode', 'manual'); bkHubStep(3); document.getElementById('hub-nm').value = 'From Docs'; bkHubStep(4); bkHubCreate('OM'); await new Promise(r => setTimeout(r, 700)); return { name: bkLoad().name, mode: bkLoad()._guideMode, sheet: currentSheet }; });
   check('choosing a document option creates the project and opens the existing import, in Manual', dc.name === 'From Docs' && dc.mode === 'manual' && dc.sheet === 'Import', JSON.stringify(dc));
   /* 6. the hub is always reachable and returning to it loses nothing */
-  const rt = await p.evaluate(async () => { const before = JSON.stringify(bkLoad()); showSheet('Deal Underwrite'); await new Promise(r => setTimeout(r, 300)); showSheet('Home'); await new Promise(r => setTimeout(r, 500)); return { same: JSON.stringify(bkLoad()) === before, hub: !!document.querySelector('.hub'), cur: /Open project: From Docs/i.test(document.querySelector('#viewport').innerText) }; });
-  check('returning to the hub from an open project loses nothing and keeps the open project\'s overview under it', rt.same && rt.hub && rt.cur, JSON.stringify(rt));
+  const rt = await p.evaluate(async () => { const before = JSON.stringify(bkLoad()); showSheet('Deal Underwrite'); await new Promise(r => setTimeout(r, 300)); showSheet('Home'); await new Promise(r => setTimeout(r, 500)); return { same: JSON.stringify(bkLoad()) === before, hub: !!document.querySelector('.hub'), cur: /From Docs/i.test((document.querySelector('.hub-cur .pl-hero h2') || {}).textContent || '') }; });
+  check('returning to the hub from an open project loses nothing and keeps the open project\'s own overview under it', rt.same && rt.hub && rt.cur, JSON.stringify(rt));
   check('no page errors', errs.length === 0, errs.join(' | '));
   console.log('hub: ' + checks + ' checks, ' + bad.length + ' failures'); if (bad.length) { console.log('FAILED: ' + bad.join(' || ')); process.exit(1); } await b.close();
 })();
