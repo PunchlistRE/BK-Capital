@@ -48,7 +48,7 @@ const D = require(path.join(__dirname, 'valdeal.js')), A = require(path.join(__d
   /* starting one from the setup page */
   await p.evaluate(() => { localStorage.removeItem('bkcapital.cre.v02'); }); await p.reload(); await p.waitForTimeout(900); await p.evaluate(() => { document.documentElement.classList.add('bk-auth-ok'); showSheet('Home'); }); await p.waitForTimeout(300);
   check('the Property Valuation card is live on the setup page', await p.evaluate(() => { const c = document.querySelector('.pl-an[data-analysis="valuation"]'); return !!c && !c.classList.contains('off'); }));
-  await p.click('.pl-an[data-analysis="valuation"]'); await p.waitForTimeout(250); await p.fill('#pl-nm', 'Birch Row'); await p.click('#pl-modal button:has-text("Create")'); await p.waitForTimeout(500);
+  await p.click('.pl-an[data-analysis="valuation"]'); await p.waitForTimeout(250); await p.evaluate(([n, m]) => { bkHubPick('mode', m); bkHubStep(3); document.getElementById('hub-nm').value = n; bkHubStep(4); bkHubCreate('MANUAL'); }, ['Birch Row', 'manual']); await p.waitForTimeout(500);
   const nd = await p.evaluate(() => { const s = bkLoad(), r = bkDealReadiness(), x = bkValuation(); return { a: s.analysisType, n: s.name, state: r.state, can: r.canCalculate, ok: x.ok }; });
   check('a new Property Valuation starts blank: nothing valued, readiness DRAFT', nd.a === 'valuation' && nd.n === 'Birch Row' && nd.state === 'DRAFT' && !nd.can && !nd.ok, JSON.stringify(nd));
   await open(A); check('an acquisition deal keeps its own readiness (unchanged)', await p.evaluate(() => { const r = bkDealReadiness(); return r.analysis === 'acquisition' && r.canCalculate === true && /READY/.test(r.state); }));
