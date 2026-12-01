@@ -72,6 +72,14 @@ const A = require(path.join(__dirname, 'deal.js')), D = require(path.join(__dirn
   /* an Autopilot project: the header toggle stays the autopilot's own, and never changes the saved mode */
   const ap = await p.evaluate(async () => { bkCreateNewDeal({ name: 'Auto', dealId: 'AUTO', dealType: 'Acquisition', analysisType: 'acquisition', blankStructure: true }); const s = bkLoad(); s._guideMode = 'guide'; bkSave(s); bkGuideSetMode(true); showSheet('Home'); await new Promise(r => setTimeout(r, 300)); bkGuideToggle(); await new Promise(r => setTimeout(r, 300)); return { mode: bkLoad()._guideMode, assist: bkAssistActive(), pref: bkGuideActive() }; });
   check('in a Guided Autopilot project the header Guide is the autopilot\'s own (paused here), not this assistant, and the saved mode is unchanged', ap.mode === 'guide' && ap.assist === false && ap.pref === false, JSON.stringify(ap));
+  /* Guide switched on before a project exists, then an OM is imported: the user lands on the first outstanding input, lit, in the assistant (not on the step-by-step Guide pages) */
+  const fs = require('fs'), FX = n => fs.readFileSync(path.join(__dirname, 'fixtures', 'om_fairfield_pages', n), 'utf8');
+  const q = await b.newPage({ viewport: { width: 1280, height: 1000 } }); await q.route(/supabase\.co|vercel\.app|fonts\.g|cdn\.jsdelivr|newyorkfed/, r => r.abort()); await q.goto('file://' + path.resolve(process.argv[2])); await q.waitForTimeout(700);
+  await q.evaluate(() => { document.documentElement.classList.add('bk-auth-ok'); bkGuideToggle(); });
+  const pg = []; for (let i = 1; i <= 25; i++) pg.push('18 Fairfield Avenue\nNorwalk, CT 06854\nPhotos ' + i); pg[1] = FX('fairfield_p2.txt'); pg[3] = FX('fairfield_p4.txt'); pg[18] = FX('fairfield_p19.txt'); pg[19] = FX('fairfield_p20.txt');
+  await q.evaluate((pg) => { const S = bkOMState(); S.info = { pages: pg, method: 'text' }; S.om = bkOMParse(pg); S.listingOnly = !(S.om.ie && S.om.ie.gsr); S.basis = 'cur'; S.dec = {}; S.ov = {}; S.mPrice = 5300000; S.file = { name: 'test.pdf' }; S.mode = 'om'; S.result = true; bkOMCreate(); }, pg); await q.waitForTimeout(3500);
+  const im = await q.evaluate(() => ({ sheet: currentSheet, guidePage: document.documentElement.classList.contains('bk-guide'), strip: !!document.querySelector('.as'), spot: !!document.getElementById('bk-spot') }));
+  check('Guide on, then an OM imported: the user is taken to the first outstanding input with the assistant bar and the spotlight, not the step-by-step Guide page', !im.guidePage && im.sheet !== 'Guide' && im.strip && im.spot, JSON.stringify(im)); await q.close();
   check('no page errors', errs.length === 0, errs.join(' | '));
   console.log('assist: ' + checks + ' checks, ' + bad.length + ' failures'); if (bad.length) { console.log('FAILED: ' + bad.join(' || ')); process.exit(1); } await b.close();
 })();

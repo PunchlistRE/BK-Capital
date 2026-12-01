@@ -63,6 +63,17 @@ window.bkAssistGo = function(k, sheet){ if(k) window.bkInputsGo(k); else if(shee
 window.bkAssistSection = function(id){ var c = window.bkCompletion(), sec = c.sections.filter(function(x){ return x.id === id; })[0]; if(!sec) return; var m = sec.missing[0]; if(m){ spotOff(); window.bkInputsGo(m.k); spotAfter(sec.missing.map(function(x){ return x.k; }), 600); } else if(sec.sheet && typeof showSheet === 'function') showSheet(sec.sheet); };
 window.bkAssistActive = isOn;
 
+
+/* ---- after an import (OM, T-12): with Guide on in a Manual project, the user lands on the first outstanding input, lit, not on the step-by-step Guide pages. The step-by-step flow stays for a Guided Autopilot project, or when "Guide me step by step" was ticked before choosing the document. */
+var gai = window.bkGuideAfterImport;
+if(typeof gai === 'function') window.bkGuideAfterImport = function(label){
+  var asked = !!window.__bkGuideNext, pref = '0'; try { pref = localStorage.getItem('bkcapital.guide.on'); } catch(e){}
+  if(asked || mode() !== 'manual' || !(pref === '1' || isOn())) return gai.apply(this, arguments);
+  try { localStorage.setItem('bkcapital.guide.on', '0'); } catch(e){}   /* the header Guide switch in a Manual project is this assistant, not the step-by-step pages */
+  var r = gai.apply(this, arguments);
+  setTimeout(function(){ var o = stored(); o.on = true; o.paused = false; store(o); window.bkAssistNext(true); paintToggle(); paint(true); }, 450);
+  return r; };
+
 /* ---- the header toggle: in a Manual project it is this assistant; in a Guided Autopilot project it is the autopilot's own pause / resume (the saved mode never changes) */
 var tg = window.bkGuideToggle;
 window.bkGuideToggle = function(){ if(active() && mode() === 'manual'){ if(isOn()) window.bkAssistOff(); else window.bkAssistOn(); return; } return typeof tg === 'function' ? tg.apply(this, arguments) : undefined; };
