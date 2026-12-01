@@ -342,7 +342,7 @@ function conflicts(){
   var ack = s._ack || {}, out = [];
   RULES.forEach(function(r){
     var res; try { res = r.fn(s); } catch(e){ res = null; }
-    if(res) out.push({ id:r.id, level:res.level || r.level, area:r.area, sheet:r.sheet, message:res.msg, why:res.why, data:res.data || null, fields:res.fields || null, acknowledged:!!ack[r.id] });
+    if(res) out.push({ id:r.id, level:res.level || r.level, area:r.area, sheet:r.sheet, message:res.msg, short:res.short || null, why:res.why, data:res.data || null, fields:res.fields || null, acknowledged:!!ack[r.id] });
   });
   out.sort(function(a, b){ return (LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]) || a.area.localeCompare(b.area); });
   return out;

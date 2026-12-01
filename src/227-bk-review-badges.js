@@ -16,6 +16,8 @@ var SHEETS = {}; Object.keys(HOME).forEach(function(g){ SHEETS[HOME[g]] = 1; });
 var CLS = { warning:['Warning', 'w'], recommendation:['Review', 'r'] };
 function homeOf(f){ return f.sheet && SHEETS[f.sheet] ? f.sheet : (HOME[f.group] || null); }
 function look(s){ var q = safe(function(){ return window.bkDealFindings(s || bkLoad(), { measure:false }); }, null); return q ? q.findings.filter(function(f){ return f.tier <= 4; }) : []; }
+/* a page that draws the model-defaults table already lists those defaults: its row does not repeat the finding that says so */
+function shownElsewhere(f, sheet){ return /model\.defaults-unconfirmed/.test(String(f.rule || '')) && !!(window.bkModelDefaultsPages && window.bkModelDefaultsPages[sheet]); }
 function openBtn(f){ return f.field ? '<button type="button" class="bk-rb-open" onclick="bkGuideField(\'' + esc(f.field) + '\')">Open</button>' : f.sheet && RENDERERS[f.sheet] ? '<button type="button" class="bk-rb-open" onclick="bkGuideDetail(\'' + esc(f.sheet) + '\')">Open</button>' : ''; }
 function cap(t){ t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
 function row(f, why){ var c = CLS[f.cls] || ['Note', 'n'], more = [f.detail, f.impactText && cap(f.impactText) + '.', f.why].filter(Boolean).join(' ');
@@ -24,7 +26,7 @@ function row(f, why){ var c = CLS[f.cls] || ['Note', 'n'], more = [f.detail, f.i
 function sig(list){ return list.map(function(f){ return f.id; }).join('|'); }
 
 /* ---- on the section */
-function sectionHtml(sheet, s){ var L = look(s).filter(function(f){ return homeOf(f) === sheet; }); if(!L.length) return '';
+function sectionHtml(sheet, s){ var L = look(s).filter(function(f){ return homeOf(f) === sheet && !shownElsewhere(f, sheet); }); if(!L.length) return '';
   return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b> to look at<span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
 window.bkReviewBadgeHtml = sectionHtml;
 var queued = false, force = false;
