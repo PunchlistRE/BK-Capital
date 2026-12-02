@@ -25,11 +25,11 @@ var LABEL = { completed:'Completed', started:'In Progress', review:'Needs Review
 /* The copy carries a marker key, so the results the model memoises by deal state (the integrity checks, the credit gate) are kept apart from the real deal's: a reading can then never answer for, or hide a change in, the open project. */
 window.bkReadScratch = function(fn){ var real = bkLoad(), copy = JSON.parse(JSON.stringify(real)), L = window.bkLoad, S = window.bkSave; copy._bkReading = 1; window.bkLoad = function(){ return copy; }; window.bkSave = function(d){ Object.assign(copy, d); return d; };
   try { return fn(copy); } finally { window.bkLoad = L; window.bkSave = S; } };
-function reading(s){
+function reading(s, focusK){
   s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
   var q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, { findings:[] }), F = q.findings || [];
   var cf = safe(function(){ return window.bkConflicts(); }, []) || [], rd = safe(function(){ return window.bkDealReadiness(); }, null);
-  var skipped = (s._assist && s._assist.skipped) || {}, byStep = {};
+  var skipped = (s._assist && s._assist.skipped) || {}, later = (s._assist && s._assist.later) || {}, byStep = {};
   rows.forEach(function(r){ (byStep[r.stepId] = byStep[r.stepId] || []).push(r); });
   var fieldStep = {}; rows.forEach(function(r){ fieldStep[r.k] = r.stepId; });
   var fStep = function(f){ return (f.field && fieldStep[f.field]) || (f.fieldsOf && f.fieldsOf.map(function(k){ return fieldStep[k]; }).filter(Boolean)[0]) || null; };
@@ -59,7 +59,7 @@ function reading(s){
   var done = applicable.filter(function(x){ return x.status === 'completed'; }).length;
   var count = function(st){ return secs.filter(function(x){ return x.status === st; }).length; };
   var missing = rows.filter(function(r){ return ASKED[r.req] && r.status !== 'na' && !(r.present && r.status !== 'incomplete'); }).map(function(r){ return { k:r.k, label:r.label, req:r.req, step:r.step, stepId:r.stepId, sheet:r.sheet }; });
-  var invalid = cf.filter(function(c){ return c.level === 'ERROR' && !c.acknowledged; }).map(function(c){ return { id:c.id, message:c.message, sheet:c.sheet, fields:c.fields || [] }; });
+  var invalid = cf.filter(function(c){ return c.level === 'ERROR' && !c.acknowledged; }).map(function(c){ return { id:c.id, message:c.message, why:c.why || '', sheet:c.sheet, fields:c.fields || [] }; });
   var warnings = cf.filter(function(c){ return c.level === 'WARN' && !c.acknowledged; }).map(function(c){ return { id:c.id, message:c.message, sheet:c.sheet }; });
   var confirm = rows.filter(function(r){ return r.modelDefault && r.status !== 'na'; }).map(function(r){ return { k:r.k, label:r.label, note:r.note }; });
   var conditional = rows.filter(function(r){ return r.depends && ASKED[r.req] && r.status !== 'na' && !r.present; }).map(function(r){ return { k:r.k, label:r.label, why:'Asked because of what is entered elsewhere on this project.' }; });
@@ -67,10 +67,17 @@ function reading(s){
   var next = null, why = function(f, r){ return (f && f.detail) || (r && r.help) || ''; };
   /* within a tier, the project's own order: the workflow's steps, then the order of the inputs in each step (the review's debt-and-tax-first ranking is for its list, not for walking a project) */
   var stepAt = {}, rowAt = {}; steps.forEach(function(st, i){ stepAt[st.id] = i; }); rows.forEach(function(r, i){ rowAt[r.k] = i; });
-  var ordered = F.filter(function(f){ return f.tier <= 4; }).slice().sort(function(x, y){ if(x.tier !== y.tier) return x.tier - y.tier; var kx = x.field || (x.fieldsOf && x.fieldsOf[0]), ky = y.field || (y.fieldsOf && y.fieldsOf[0]);
-    var sx = stepAt[fStep(x)] == null ? 99 : stepAt[fStep(x)], sy = stepAt[fStep(y)] == null ? 99 : stepAt[fStep(y)]; if(sx !== sy) return sx - sy; return (rowAt[kx] == null ? 999 : rowAt[kx]) - (rowAt[ky] == null ? 999 : rowAt[ky]); });
-  for(var i = 0; i < ordered.length && !next; i++){ var f = ordered[i]; var k = f.field || (f.fieldsOf && f.fieldsOf[0]); if(!k || skipped[k]) continue; var r = rows.filter(function(x){ return x.k === k; })[0]; if(!r) continue;
-    next = { k:k, label:r.label, section:fStep(f), sectionTitle:(secs.filter(function(x){ return x.id === fStep(f); })[0] || {}).title || r.step, sheet:r.sheet, tier:f.tier, finding:f.title, why:why(f, r), help:r.help || '', kind:f.kind }; }
+  /* the walk: what stops the model calculating first (tier 1), then the project's own order, section by section and in the order the inputs sit on the page; the review's tiers (needed for investment-ready, not entered, to confirm) decide what is outstanding, not the order it is walked in */
+  var ordered = F.filter(function(f){ return f.tier <= 4; }).slice().sort(function(x, y){ var bx = x.tier <= 1 ? 0 : 1, by = y.tier <= 1 ? 0 : 1; if(bx !== by) return bx - by; var kx = x.field || (x.fieldsOf && x.fieldsOf[0]), ky = y.field || (y.fieldsOf && y.fieldsOf[0]);
+    var sx = stepAt[fStep(x)] == null ? 99 : stepAt[fStep(x)], sy = stepAt[fStep(y)] == null ? 99 : stepAt[fStep(y)]; if(sx !== sy) return sx - sy; var dr = (rowAt[kx] == null ? 999 : rowAt[kx]) - (rowAt[ky] == null ? 999 : rowAt[ky]); return dr || (x.tier - y.tier); });
+var REASON = { acqLTV:'it determines how much debt the project can support', acqLTC:'it caps the loan against what the project costs', acqRate:'it sets the debt service, and with it the coverage tests and every return', acqAmort:'it sets the size of each loan payment', acqOrigFee:'it is a closing cost that comes straight out of your equity', purchasePrice:'every other number is measured against it', units:'rents and expenses scale with the size of the building', exitCap:'it sets the sale price, and most of the return is made at the sale', holdYears:'it sets how long the cash flows run before the sale', taxRate:'the after-tax returns rest on it', capGainsRate:'the tax at the sale rests on it', depRecaptureRate:'the tax at the sale rests on it', landValuePct:'it sets how much of the price can be depreciated' };
+  var STEPWHY = { property:'the rest of the model is built on what the property is', price:'the price and closing costs set how much equity the deal needs', income:'income drives everything below it', expenses:'expenses set the NOI that the lender and a buyer value', valueadd:'the plan sets the cost and timing of the upside', debt:'it determines how much debt the project can support', partners:'it decides how the profit is shared', exit:'the sale is where most of the return is made', tax:'the after-tax returns rest on it', decision:'it is the bar the deal is judged against' };
+  var reasonOf = function(k, step, tier){ var w = tier <= 1 ? 'the model cannot calculate without it' : (REASON[k] || STEPWHY[step] || ''); return w ? 'We\u2019re setting this now because ' + w + '.' : ''; };
+  for(var i = 0; i < ordered.length && !next; i++){ var f = ordered[i]; var k = f.field || (f.fieldsOf && f.fieldsOf[0]); if(!k || skipped[k] || later[k]) continue; var r = rows.filter(function(x){ return x.k === k; })[0]; if(!r) continue;
+    var secNow = secs.filter(function(x){ return x.id === fStep(f); })[0] || null;
+    next = { k:k, label:r.label, reason:reasonOf(k, fStep(f), f.tier), position:secNow ? { index:Math.min(secNow.total, secNow.entered + 1), total:secNow.total } : null, section:fStep(f), sectionTitle:(secs.filter(function(x){ return x.id === fStep(f); })[0] || {}).title || r.step, sheet:r.sheet, tier:f.tier, finding:f.title, why:why(f, r), help:r.help || '', kind:f.kind }; }
+  if(focusK){ var fr = rows.filter(function(x){ return x.k === focusK; })[0]; if(fr){ var fsec = secs.filter(function(x){ return x.id === fr.stepId; })[0] || null;
+    next = { k:focusK, label:fr.label, reason:reasonOf(focusK, fr.stepId, 3), position:fsec ? { index:Math.min(fsec.total, fsec.entered + 1), total:fsec.total } : null, section:fr.stepId, sectionTitle:(fsec || {}).title || fr.step, sheet:fr.sheet, tier:3, finding:'', why:fr.help || '', help:fr.help || '', kind:'focus', focused:true }; } }
   var sg = next ? safe(function(){ var fl = R.field(next.k); return fl && typeof fl.sug === 'function' ? fl.sug(s) : null; }, null) : null;
   if(next && sg && sg.v != null) next.suggest = { value:sg.v, text:safe(function(){ return window.bkKindFmt(R.field(next.k), sg.v); }, String(sg.v)), why:sg.why || '', from:'the guide\'s own suggestion' };
   if(next && s._imp){ var im = s._imp.fields && s._imp.fields[next.k]; next.document = im ? { source:s._imp.source, note:im.why || 'read from the document with low confidence; confirm it', level:im.l } : { source:s._imp.source, note:'The document on file (' + s._imp.source + ') did not give a value for this.' }; }
@@ -80,7 +87,8 @@ function reading(s){
     pages:pages, missing:missing, invalid:invalid, warnings:warnings, confirmations:confirm, conditional:conditional, findings:F.filter(function(f){ return f.tier <= 4; }), skipped:skippedList,
     can:!rd || rd.canCalculate !== false, readiness:rd, next:next, fingerprint:window.bkFingerprint(s) };
 }
-window.bkCompletion = function(s){ return window.bkReadScratch(function(){ return reading(); }); };
+/* focusK: ask about this input instead of the next one in the walk (the person chose it: a Go button, a conflict link, a section) */
+window.bkCompletion = function(s, focusK){ return window.bkReadScratch(function(){ return reading(undefined, focusK); }); };
 /* the same reading for a saved project that is not open: on a scratch copy of its inputs, nothing written */
 window.bkCompletionFor = function(snap){ if(!snap) return window.bkCompletion(); return typeof window.bkScenarioRun === 'function' ? window.bkScenarioRun(snap, function(){ return window.bkCompletion(); }) : null; };
 window.BK_COMPLETION_LABELS = LABEL;
