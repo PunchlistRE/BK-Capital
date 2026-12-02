@@ -25,6 +25,13 @@ const A = require(path.join(__dirname, 'deal.js'));
   await p.click('#as-pri'); await p.waitForTimeout(1500);
   const sv = await p.evaluate(() => { const s = bkLoad(); return { v: s.acqLTV, rec: s._assist && s._assist.accepted && s._assist.accepted.acqLTV, next: bkCompletion().next && bkCompletion().next.k, box: (document.querySelector('#ae-acqLTV') || {}).value }; });
   check('Confirm saves the entered value through the page’s own box (0.70), records it as accepted, and moves on to the next input', Math.abs(Number(sv.v) - 0.7) < 1e-9 && !!sv.rec && sv.next !== 'acqLTV', JSON.stringify(sv));
+  /* an input the person chose (Go, a section, a conflict link) that already has a value: editing it and pressing Review keeps the page and the card where they are */
+  const fo = await open(1440, 900, { acqLTV: '' }); await fo.evaluate(() => bkAssistFocus('units')); await fo.waitForTimeout(1800);
+  const f0 = await fo.evaluate(() => currentSheet); await fo.fill('#as-in', '121'); await fo.click('#as-pri'); await fo.waitForTimeout(2200);
+  const f1 = await fo.evaluate(() => ({ sheet: currentSheet, txt: (document.querySelector('#bk-as-card .as-t') || {}).textContent, pri: (document.querySelector('#bk-as-card .as-pri') || {}).textContent, spot: !!document.getElementById('bk-spot'), saved: bkLoad().units }));
+  check('on an input the person chose that already has a value, editing it and pressing Review keeps the page where it is, the input lit, and nothing saved until Confirm', f1.sheet === f0 && /Units/.test(f1.txt) && f1.pri === 'Confirm 121' && f1.spot && f1.saved === 120, JSON.stringify([f0, f1]));
+  await fo.click('#as-pri'); await fo.waitForTimeout(1800); const f2 = await fo.evaluate(() => ({ saved: bkLoad().units, rec: !!(bkLoad()._assist && bkLoad()._assist.accepted && bkLoad()._assist.accepted.units) }));
+  check('Confirm then saves it (121) and records it', f2.saved === 121 && f2.rec, JSON.stringify(f2)); await fo.close();
   /* the hard block */
   const rv = await p.evaluate(() => ({ typo: bkAssistReview('exitCap', '0.5'), ok: bkAssistReview('exitCap', '5.75'), pct: bkAssistReview('acqLTV', '150'), neg: bkAssistReview('purchasePrice', '-5'), none: bkAssistReview('acqRate', 'abc'), raw: JSON.stringify(bkLoad()) }));
   check('a value that creates a conflict (an exit cap of 0.5%) is blocked, with what conflicts and why; a sound value (5.75%) is not', rv.typo.blocked && /exit cap/i.test(rv.typo.problems[0].what) && !!rv.typo.problems[0].why && !rv.ok.blocked, JSON.stringify([rv.typo.problems[0], rv.ok.blocked]));

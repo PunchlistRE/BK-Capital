@@ -207,10 +207,10 @@ function later(){ if(!queued){ queued = true; (window.requestAnimationFrame || s
 
 /* an accepted answer: after the page's own handler has saved it, re-read the whole project; when the input the guide asked for is answered, go to what comes next */
 var tm = null;
-function settle(){ if(!isOn()) return; clearTimeout(tm); tm = setTimeout(function(){ var c = window.bkCompletion();
+function settle(){ if(!isOn()) return; clearTimeout(tm); tm = setTimeout(function(){ if(S.focus){ paint(true); return; } var c = window.bkCompletion();
   if(!isPaused() && S.expect && !c.missing.some(function(m){ return m.k === S.expect; }) && !(c.next && c.next.k === S.expect)){ S.expect = null; if(c.next){ S.expect = c.next.k; window.bkInputsGo(c.next.k); } }
   paint(true); }, 400); }
-document.addEventListener('change', settle, true);
+document.addEventListener('change', function(e){ if(e.target && e.target.closest && e.target.closest('#bk-as-card')) return; settle(); }, true);   /* typing in the card\u2019s own box is not an answer on the page */
 function start(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(later).observe(vp, { childList:true, subtree:true }); later(); if(typeof window.bkOnDealChange === 'function') window.bkOnDealChange(settle); }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 /* opening or creating a project: the assistant starts off for it (a session choice, not a saved one) */
