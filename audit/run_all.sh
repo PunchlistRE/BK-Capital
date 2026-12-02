@@ -140,5 +140,6 @@ echo "== Guide every input (the card asks about each input with the right contro
 echo "== Guide debt figures (debt service and lender DSCR on the card equal the certified debt engine, NOI before and after reserves; the Debt page shows the same)"; node audit/guide_debt_figures_test.js index.html | tail -1
 echo "== Guide states (navigation, pause / resume / off, saved answer, undo, layout from desktop to small phone in light and dark, nothing obscured)"; node audit/guide_states_test.js index.html | tail -1
 echo "== Guide style (Quick shortens the wording only: same data, checks, review, conflicts and walk; the preference is the person's, kept across projects and sessions; every step of every analysis has both wordings)"; node audit/guide_quick_test.js index.html | tail -1
+echo "== Guide reach (with the long pages one group at a time, every input chosen in the Guide is opened, visible, lit and dimmed)"; node audit/guide_reach_test.js index.html | tail -1
 echo "== ui";                                 node audit/ui_test.js index.html | tail -1
 echo "ALL AUDITS PASSED"

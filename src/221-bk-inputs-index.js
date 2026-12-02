@@ -69,16 +69,19 @@ function targetOf(r){
 /* the box for an input that is not an editor field: a keyed row (data-bk-key), or any control whose change handler names the key, on the page the step names or the pages that hold the loan, capital and rent-roll boxes */
 function locate(k){ var v = document.getElementById('viewport'); if(!v) return null; var K = k.charAt(0).toUpperCase() + k.slice(1); return v.querySelector('#ae-' + k + ', [data-bk-key="' + k + '"], [onchange*="\'' + k + '\'"], [onchange*="Set' + K + '("]'); }   /* the last form is a typed setter (bkSetDebtEnabled for debtEnabled) */
 var SEARCH = ['Deal Underwrite', 'Debt', 'Capital Allocation', 'Rent Roll', 'Tenants'];
-function flashEl(el){ var box = el.closest('tr, label, div') || el; try { box.scrollIntoView({ block:'center' }); } catch(e){} box.classList.add('bk-ask-flash'); setTimeout(function(){ box.classList.remove('bk-ask-flash'); }, 3200); }
+function flashEl(el){ var box = el.closest('tr, label, div') || el; try { if(typeof window.bkDuShowFor === 'function') window.bkDuShowFor(box); } catch(e){} try { var pn = box.closest('.bk-pt-pane'); if(pn && pn.classList.contains('bk-pt-hide') && pn.parentElement){ var br = pn.parentElement.querySelector(':scope > .bk-pt-bar'), tb = br && br.querySelectorAll('.ae-tab')[Number(pn.getAttribute('data-i'))]; if(tb) tb.click(); } } catch(e){} try { box.scrollIntoView({ block:'center' }); } catch(e){} box.classList.add('bk-ask-flash'); setTimeout(function(){ box.classList.remove('bk-ask-flash'); }, 3200); }
 window.bkInputTargetOf = function(row){ return row ? targetOf(row) : null; };   /* the page an input is on (the completion reading groups by page) */
+/* each call cancels the search an earlier call left running: the search is a chain of timed page changes, and an old one finishing late must not move the person away from what they chose since */
+var GOSEQ = 0;
 window.bkInputsGo = function(k){
-  var go = TARGET[k]; if(!go){ var row = collect(bkLoad()).rows.filter(function(r){ return r.k === k; })[0]; if(row) go = TARGET[k] = targetOf(row); } if(!go) return;
+  var my = ++GOSEQ, go = TARGET[k]; if(!go){ var row = collect(bkLoad()).rows.filter(function(r){ return r.k === k; })[0]; if(row) go = TARGET[k] = targetOf(row); } if(!go) return;
   if(go.field){ if(typeof window.bkAskGo === 'function') window.bkAskGo(go); return; }
   var list = [go.sheet].concat(SEARCH).filter(function(x, i, a){ return RENDERERS[x] && a.indexOf(x) === i; }), i = 0;
   (function next(){
+    if(my !== GOSEQ) return;
     if(i >= list.length){   /* no page draws it: an input that is only asked in the guide (the plan for the property) opens there, at its step */
-      if(typeof window.bkGuideOn === 'function' && typeof window.bkGuideGo === 'function' && go.step){ window.bkGuideOn(); setTimeout(function(){ window.bkGuideGo(go.step); }, 250); } return; }
-    showSheet(list[i++]); setTimeout(function(){ var el = locate(k); if(el){ flashEl(el); setTimeout(function(){ var e2 = locate(k), b2 = e2 && (e2.closest('tr, label, div') || e2); if(b2 && !b2.classList.contains('bk-ask-flash')) flashEl(e2); }, 900); } else next(); }, 260);   /* a page that finishes drawing after the first look replaces its rows: highlight again */
+      if(typeof window.bkGuideOn === 'function' && typeof window.bkGuideGo === 'function' && go.step){ window.bkGuideOn(); setTimeout(function(){ if(my === GOSEQ) window.bkGuideGo(go.step); }, 250); } return; }
+    showSheet(list[i++]); setTimeout(function(){ if(my !== GOSEQ) return; var el = locate(k); if(el){ flashEl(el); setTimeout(function(){ if(my !== GOSEQ) return; var e2 = locate(k), b2 = e2 && (e2.closest('tr, label, div') || e2); if(b2 && !b2.classList.contains('bk-ask-flash')) flashEl(e2); }, 900); } else next(); }, 260);   /* a page that finishes drawing after the first look replaces its rows: highlight again */
   })();
 };
 window.bkInputsJump = function(g){ var d = document.querySelector('#viewport details[data-ix-g="' + g + '"]'); if(!d) return; d.open = true; try { d.scrollIntoView({ block:'start', behavior:'smooth' }); } catch(e){} };

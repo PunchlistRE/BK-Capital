@@ -32,6 +32,8 @@ function note(fn){ var s = safe(function(){ return bkLoad(); }, null); if(!s) re
 
 /* ---- the stage light: one input is lit alone (a solo), a section's outstanding inputs are lit together (a group); the rest of the page is dimmed. Presentation only: the light has no pointer events, never touches the project, and goes out on a change, Esc, a click elsewhere or a new page. */
 var SP = { els:[], raf:0, sheet:'' };
+/* an input can be on the page but hidden (a tab or group that is not the open one): open what holds it, and only count it as found once it can be seen */
+function reveal(el){ if(!el) return false; if(el.getClientRects().length) return true; try { var row = el.closest('tr') || el; if(typeof window.bkDuShowFor === 'function') window.bkDuShowFor(row); var pane = el.closest('.bk-pt-pane'); if(pane && pane.classList.contains('bk-pt-hide') && pane.parentElement){ var bar = pane.parentElement.querySelector(':scope > .bk-pt-bar'), tab = bar && bar.querySelectorAll('.ae-tab')[Number(pane.getAttribute('data-i'))]; if(tab) tab.click(); } var d = el.closest('details'); while(d){ d.open = true; d = d.parentElement && d.parentElement.closest ? d.parentElement.closest('details') : null; } } catch(e){} return el.getClientRects().length > 0; }
 function spotEls(keys){ var v = document.getElementById('viewport'); if(!v) return []; var out = [];
   keys.forEach(function(k){ var K = k.charAt(0).toUpperCase() + k.slice(1), el = v.querySelector('#ae-' + k + ', [data-bk-key="' + k + '"], [onchange*="\'' + k + '\'"], [onchange*="Set' + K + '("]'); if(el && out.indexOf(el) < 0) out.push(el); });
   return out; }
@@ -43,7 +45,7 @@ function spotDraw(){ SP.raf = 0; var o = document.getElementById('bk-spot'); if(
 function dimEl(){ var d = document.getElementById('bk-dim'); if(!d){ d = document.createElement('div'); d.id = 'bk-dim'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); } return d; }
 function spotQueue(){ if(!SP.raf && SP.els.length) SP.raf = (window.requestAnimationFrame || setTimeout)(spotDraw); }
 function spotOff(){ SPT++; SP.els = []; var o = document.getElementById('bk-spot'); if(o) o.remove(); var dm = document.getElementById('bk-dim'); if(dm) dm.remove(); document.documentElement.classList.remove('bk-spot-on', 'bk-spot-arm'); }
-function spotOn(keys){ var els = spotEls(keys); if(!els.length) return false; SP.els = els; SP.sheet = safe(function(){ return currentSheet; }, '');
+function spotOn(keys){ var els = spotEls(keys).filter(reveal); if(!els.length) return false; SP.els = els; SP.sheet = safe(function(){ return currentSheet; }, '');
   var o = document.getElementById('bk-spot'); if(!o){ o = document.createElement('div'); o.id = 'bk-spot'; o.setAttribute('aria-hidden', 'true'); document.body.appendChild(o); }
   o.className = els.length > 1 ? 'grp' : 'solo'; document.documentElement.classList.add('bk-spot-on');
   try { els[0].scrollIntoView({ block:'center' }); } catch(e){} spotDraw(); return true; }
@@ -113,7 +115,7 @@ function realEl(k){ var v = document.getElementById('viewport'); return v ? safe
 function kindOf(k){ var f = fieldOf(k), el = realEl(k); if(f && f.kind === 'bool') return 'bool'; if(el && el.tagName === 'SELECT') return 'choice'; return f && f.kind || 'num'; }
 function fmtM(v){ v = Number(v); if(!isFinite(v)) return '—'; var a = Math.abs(v), sg = v < 0 ? '-' : ''; return a >= 1e6 ? sg + '$' + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : a >= 1e3 ? sg + '$' + Math.round(a / 1e3) + 'K' : sg + '$' + Math.round(a); }
 function showVal(k, v){ var kd = kindOf(k); if(v == null || v === '') return ''; if(kd === 'pct') return (Number(v) * 100).toFixed(2); if(kd === 'money' || kd === 'int') return String(Math.round(Number(v))); return String(v); }
-function dispVal(k, txt){ var kd = kindOf(k); if(txt === '' || txt == null) return ''; if(kd === 'choice' || kd === 'bool'){ var o = optionsOf(k).filter(function(x){ return String(x.v) === String(txt); })[0]; return o ? o.t : String(txt); } if(kd === 'pct') return Number(txt).toFixed(2) + '%'; if(kd === 'money') return fmtM(Number(txt)).replace(/^\$(\d+)$/, '$$$1'); return String(txt); }
+function dispVal(k, txt){ var kd = kindOf(k); if(txt === '' || txt == null) return ''; if(kd === 'choice' || kd === 'bool'){ var o = optionsOf(k).filter(function(x){ return String(x.v) === String(txt); })[0]; return o ? o.t : String(txt); } if(kd === 'pct') return Number(txt).toFixed(2) + '%'; if(kd === 'money') return '$' + Number(txt).toLocaleString('en-US', { maximumFractionDigits:2 }); return String(txt); }
 function parseVal(k, txt){ var kd = kindOf(k); if(kd === 'bool') return txt === true || String(txt) === 'true'; var t = String(txt == null ? '' : txt).replace(/[$,%\s]/g, ''); if(kd === 'choice' || kd === 'text' || kd === 'date') return String(txt == null ? '' : txt).trim(); if(t === '' || !isFinite(Number(t))) return null; return kd === 'pct' ? Number(t) / 100 : kd === 'int' ? Math.round(Number(t)) : Number(t); }
 function unitOf(k){ var kd = kindOf(k); return kd === 'pct' ? '%' : kd === 'money' ? '$' : ''; }
 function optionsOf(k){ var el = realEl(k); return el && el.tagName === 'SELECT' ? [].map.call(el.options, function(o){ return { v:o.value, t:o.text }; }) : []; }
