@@ -14,7 +14,10 @@ function place(){
 var EDGE = 48, HOT = 90, lastSc = null, nearBottom = false, overBar = false;
 function scroller(){ if(lastSc && lastSc.isConnected && lastSc.scrollHeight > lastSc.clientHeight + 4) return lastSc; return document.scrollingElement || document.documentElement; }
 function atEdge(){ var sc = scroller(), top = sc.scrollTop, room = sc.scrollHeight - sc.clientHeight; return room <= EDGE * 2 || top <= EDGE || room - top <= EDGE; }
-var KPK = 'bk-kpi-open'; function isOpen(){ try { return localStorage.getItem(KPK) !== '0'; } catch(e){ return true; } } function setOpen(v){ try { localStorage.setItem(KPK, v ? '1' : '0'); } catch(e){} }
+/* the key figures are hidden unless the user opens them with the "Key figures" tab; they close again on a new page and on a reload */
+var KOPEN = false, KSHEET = '';
+function curSheet(){ try { return currentSheet; } catch(e){ return ''; } }
+function isOpen(){ if(KOPEN && curSheet() !== KSHEET) KOPEN = false; return KOPEN; } function setOpen(v){ KOPEN = !!v; KSHEET = curSheet(); }
 function tab(){ var t = document.getElementById('bk-kpitab'); if(!t){ t = document.createElement('button'); t.type = 'button'; t.id = 'bk-kpitab'; t.textContent = 'Key figures';
     t.addEventListener('mouseenter', function(){ overBar = true; update(); }); t.addEventListener('mouseleave', function(){ overBar = false; update(); }); t.addEventListener('click', function(){ setOpen(!isOpen()); update(); });
     document.body.appendChild(t); } return t; }
