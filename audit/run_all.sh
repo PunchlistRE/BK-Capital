@@ -141,5 +141,6 @@ echo "== Guide debt figures (debt service and lender DSCR on the card equal the 
 echo "== Guide states (navigation, pause / resume / off, saved answer, undo, layout from desktop to small phone in light and dark, nothing obscured)"; node audit/guide_states_test.js index.html | tail -1
 echo "== Guide style (Quick shortens the wording only: same data, checks, review, conflicts and walk; the preference is the person's, kept across projects and sessions; every step of every analysis has both wordings)"; node audit/guide_quick_test.js index.html | tail -1
 echo "== Guide reach (with the long pages one group at a time, every input chosen in the Guide is opened, visible, lit and dimmed)"; node audit/guide_reach_test.js index.html | tail -1
+echo "== End to end (all eight analyses, start to finish: every menu sheet opens with clean text, the report and its PDF carry the figures on screen, the CSV exports equal the engines and the pages that show them, the levered IRR reads the same on Home, Returns and the footer)"; node audit/e2e_workflow_test.js index.html | tail -1
 echo "== ui";                                 node audit/ui_test.js index.html | tail -1
 echo "ALL AUDITS PASSED"
