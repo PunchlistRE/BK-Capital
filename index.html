@@ -36389,7 +36389,7 @@ function spotDraw(){ SP.raf = 0; var o = document.getElementById('bk-spot'); if(
   placeCard(); }
 function dimEl(){ var d = document.getElementById('bk-dim'); if(!d){ d = document.createElement('div'); d.id = 'bk-dim'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); } return d; }
 function spotQueue(){ if(!SP.raf && SP.els.length) SP.raf = (window.requestAnimationFrame || setTimeout)(spotDraw); }
-function spotOff(){ SP.els = []; var o = document.getElementById('bk-spot'); if(o) o.remove(); var dm = document.getElementById('bk-dim'); if(dm) dm.remove(); document.documentElement.classList.remove('bk-spot-on', 'bk-spot-arm'); }
+function spotOff(){ SPT++; SP.els = []; var o = document.getElementById('bk-spot'); if(o) o.remove(); var dm = document.getElementById('bk-dim'); if(dm) dm.remove(); document.documentElement.classList.remove('bk-spot-on', 'bk-spot-arm'); }
 function spotOn(keys){ var els = spotEls(keys); if(!els.length) return false; SP.els = els; SP.sheet = safe(function(){ return currentSheet; }, '');
   var o = document.getElementById('bk-spot'); if(!o){ o = document.createElement('div'); o.id = 'bk-spot'; o.setAttribute('aria-hidden', 'true'); document.body.appendChild(o); }
   o.className = els.length > 1 ? 'grp' : 'solo'; document.documentElement.classList.add('bk-spot-on');
@@ -36400,7 +36400,9 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') spotOff
 document.addEventListener('change', function(e){ if(SP.els.some(function(x){ return x === e.target || x.contains(e.target); })) setTimeout(spotOff, 150); }, true);
 document.addEventListener('pointerdown', function(e){ if(!SP.els.length) return; var t = e.target; if(SP.els.some(function(x){ return x === t || x.contains(t); }) || (t.closest && t.closest('.as'))) return; spotOff(); }, true);
 setInterval(function(){ if(SP.els.length && safe(function(){ return currentSheet; }, '') !== SP.sheet) spotOff(); else if(SP.els.length) spotQueue(); }, 400);
-function spotAfter(keys, delay){ document.documentElement.classList.add('bk-spot-arm'); setTimeout(function(){ if(!spotOn(keys)) setTimeout(function(){ spotOn(keys); }, 500); }, delay || 450); }
+/* the light comes on as soon as the input is on the page: the page may take a while to draw (a slow device, a long search across pages), so keep trying for about six seconds instead of twice; a newer light, Pause or Turn off cancels it */
+var SPT = 0;
+function spotAfter(keys, delay){ var tok = ++SPT, n = 0; document.documentElement.classList.add('bk-spot-arm'); setTimeout(function tick(){ if(tok !== SPT || !isOn() || isPaused()) return; if(spotOn(keys)) return; if(++n < 24) setTimeout(tick, 250); }, Math.min(delay || 450, 450)); }
 
 /* ---- actions */
 window.bkAssistOn = function(){ if(!active()) return; var o = stored(); o.on = true; o.paused = false; store(o); window.bkAssistNext(true); paintToggle(); paint(true); };
