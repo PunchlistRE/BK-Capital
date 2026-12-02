@@ -36274,7 +36274,7 @@ var LABEL = { completed:'Completed', started:'In Progress', review:'Needs Review
 /* The copy carries a marker key, so the results the model memoises by deal state (the integrity checks, the credit gate) are kept apart from the real deal's: a reading can then never answer for, or hide a change in, the open project. */
 window.bkReadScratch = function(fn){ var real = bkLoad(), copy = JSON.parse(JSON.stringify(real)), L = window.bkLoad, S = window.bkSave; copy._bkReading = 1; window.bkLoad = function(){ return copy; }; window.bkSave = function(d){ Object.assign(copy, d); return d; };
   try { return fn(copy); } finally { window.bkLoad = L; window.bkSave = S; } };
-function reading(s){
+function reading(s, focusK){
   s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
   var q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, { findings:[] }), F = q.findings || [];
   var cf = safe(function(){ return window.bkConflicts(); }, []) || [], rd = safe(function(){ return window.bkDealReadiness(); }, null);
@@ -36325,6 +36325,8 @@ var REASON = { acqLTV:'it determines how much debt the project can support', acq
   for(var i = 0; i < ordered.length && !next; i++){ var f = ordered[i]; var k = f.field || (f.fieldsOf && f.fieldsOf[0]); if(!k || skipped[k] || later[k]) continue; var r = rows.filter(function(x){ return x.k === k; })[0]; if(!r) continue;
     var secNow = secs.filter(function(x){ return x.id === fStep(f); })[0] || null;
     next = { k:k, label:r.label, reason:reasonOf(k, fStep(f), f.tier), position:secNow ? { index:Math.min(secNow.total, secNow.entered + 1), total:secNow.total } : null, section:fStep(f), sectionTitle:(secs.filter(function(x){ return x.id === fStep(f); })[0] || {}).title || r.step, sheet:r.sheet, tier:f.tier, finding:f.title, why:why(f, r), help:r.help || '', kind:f.kind }; }
+  if(focusK){ var fr = rows.filter(function(x){ return x.k === focusK; })[0]; if(fr){ var fsec = secs.filter(function(x){ return x.id === fr.stepId; })[0] || null;
+    next = { k:focusK, label:fr.label, reason:reasonOf(focusK, fr.stepId, 3), position:fsec ? { index:Math.min(fsec.total, fsec.entered + 1), total:fsec.total } : null, section:fr.stepId, sectionTitle:(fsec || {}).title || fr.step, sheet:fr.sheet, tier:3, finding:'', why:fr.help || '', help:fr.help || '', kind:'focus', focused:true }; } }
   var sg = next ? safe(function(){ var fl = R.field(next.k); return fl && typeof fl.sug === 'function' ? fl.sug(s) : null; }, null) : null;
   if(next && sg && sg.v != null) next.suggest = { value:sg.v, text:safe(function(){ return window.bkKindFmt(R.field(next.k), sg.v); }, String(sg.v)), why:sg.why || '', from:'the guide\'s own suggestion' };
   if(next && s._imp){ var im = s._imp.fields && s._imp.fields[next.k]; next.document = im ? { source:s._imp.source, note:im.why || 'read from the document with low confidence; confirm it', level:im.l } : { source:s._imp.source, note:'The document on file (' + s._imp.source + ') did not give a value for this.' }; }
@@ -36334,7 +36336,8 @@ var REASON = { acqLTV:'it determines how much debt the project can support', acq
     pages:pages, missing:missing, invalid:invalid, warnings:warnings, confirmations:confirm, conditional:conditional, findings:F.filter(function(f){ return f.tier <= 4; }), skipped:skippedList,
     can:!rd || rd.canCalculate !== false, readiness:rd, next:next, fingerprint:window.bkFingerprint(s) };
 }
-window.bkCompletion = function(s){ return window.bkReadScratch(function(){ return reading(); }); };
+/* focusK: ask about this input instead of the next one in the walk (the person chose it: a Go button, a conflict link, a section) */
+window.bkCompletion = function(s, focusK){ return window.bkReadScratch(function(){ return reading(undefined, focusK); }); };
 /* the same reading for a saved project that is not open: on a scratch copy of its inputs, nothing written */
 window.bkCompletionFor = function(snap){ if(!snap) return window.bkCompletion(); return typeof window.bkScenarioRun === 'function' ? window.bkScenarioRun(snap, function(){ return window.bkCompletion(); }) : null; };
 window.BK_COMPLETION_LABELS = LABEL;
@@ -36364,7 +36367,8 @@ function dealKey(){ var s = safe(function(){ return bkLoad(); }, {}) || {}; retu
 var SK = function(){ return 'bk-assist:' + dealKey(); };
 function stored(){ try { return JSON.parse(sessionStorage.getItem(SK()) || '{}') || {}; } catch(e){ return {}; } }
 function store(o){ try { sessionStorage.setItem(SK(), JSON.stringify(o)); } catch(e){} }
-var S = { expect:null, last:'' };
+var S = { expect:null, last:'', focus:null };
+function cmp(){ return window.bkCompletion(undefined, S.focus); }
 function isOn(){ return active() && !!stored().on; }
 function isPaused(){ return !!stored().paused; }
 function mode(){ var s = safe(function(){ return bkLoad(); }, {}) || {}; return s._guideMode === 'guide' ? 'guide' : 'manual'; }
@@ -36400,11 +36404,11 @@ function spotAfter(keys, delay){ document.documentElement.classList.add('bk-spot
 
 /* ---- actions */
 window.bkAssistOn = function(){ if(!active()) return; var o = stored(); o.on = true; o.paused = false; store(o); window.bkAssistNext(true); paintToggle(); paint(true); };
-window.bkAssistOff = function(){ var o = stored(); o.on = false; o.paused = false; store(o); S.expect = null; paintToggle(); paint(true); };
-window.bkAssistPause = function(){ var o = stored(); o.paused = true; store(o); paint(true); };
-window.bkAssistResume = function(){ var o = stored(); o.paused = false; store(o); paint(true); };
-window.bkAssistNext = function(auto){ var c = window.bkCompletion(), n = c.next; if(!n){ S.expect = null; paint(true); return; } S.expect = n.k; spotOff(); window.bkInputsGo(n.k); spotAfter([n.k]); setTimeout(function(){ paint(true); }, 350); };
-window.bkAssistSkip = function(k){ note(function(a){ a.skipped[k] = true; }); window.bkAssistNext(); };
+window.bkAssistOff = function(){ var o = stored(); o.on = false; o.paused = false; store(o); S.expect = null; S.focus = null; spotOff(); paintToggle(); paint(true); };
+window.bkAssistPause = function(){ var o = stored(); o.paused = true; store(o); spotOff(); paint(true); };
+window.bkAssistResume = function(){ var o = stored(); o.paused = false; store(o); paint(true); var c = cmp(), n = c.next; if(n){ CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotAfter([n.k], 100); setTimeout(function(){ paint(true); }, 250); } };
+window.bkAssistNext = function(auto){ S.focus = null; var c = window.bkCompletion(), n = c.next; if(!n){ S.expect = null; paint(true); return; } S.expect = n.k; spotOff(); window.bkInputsGo(n.k); spotAfter([n.k]); setTimeout(function(){ paint(true); }, 350); };
+window.bkAssistSkip = function(k){ S.focus = null; note(function(a){ a.skipped[k] = true; }); window.bkAssistNext(); };
 window.bkAssistUnskip = function(k){ note(function(a){ delete a.skipped[k]; }); paint(true); };
 window.bkAssistUse = function(k){ var c = window.bkCompletion(); if(!c.next || c.next.k !== k || !c.next.suggest) return; var v = c.next.suggest.value;
   note(function(a, s){ s[k] = v; a.accepted[k] = { v:v, at:new Date().toISOString().slice(0, 10), from:c.next.suggest.from }; });
@@ -36412,8 +36416,9 @@ window.bkAssistUse = function(k){ var c = window.bkCompletion(); if(!c.next || c
   if(window.BK_TAX_RATES && window.BK_TAX_RATES[k] && typeof window.bkTaxRateConfirm === 'function') safe(function(){ window.bkTaxRateConfirm(k); });
   else if(typeof window.bkModelDefaultStatus === 'function' && window.bkModelDefaultStatus(k) && typeof window.bkModelDefaultConfirm === 'function') safe(function(){ window.bkModelDefaultConfirm(k); });
   window.bkAssistNext(); };
-window.bkAssistGo = function(k, sheet){ if(k) window.bkInputsGo(k); else if(sheet && typeof showSheet === 'function') showSheet(sheet); };
-window.bkAssistSection = function(id){ var c = window.bkCompletion(), sec = c.sections.filter(function(x){ return x.id === id; })[0]; if(!sec) return; var m = sec.missing[0]; if(m){ spotOff(); window.bkInputsGo(m.k); spotAfter(sec.missing.map(function(x){ return x.k; }), 600); } else if(sec.sheet && typeof showSheet === 'function') showSheet(sec.sheet); };
+window.bkAssistFocus = function(k){ if(!k) return; S.focus = k; S.expect = k; CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotOff(); window.bkInputsGo(k); spotAfter([k]); setTimeout(function(){ paint(true); }, 350); };
+window.bkAssistGo = function(k, sheet){ if(k) window.bkAssistFocus(k); else if(sheet && typeof showSheet === 'function') showSheet(sheet); };
+window.bkAssistSection = function(id){ var c = window.bkCompletion(), sec = c.sections.filter(function(x){ return x.id === id; })[0]; if(!sec) return; var m = sec.missing[0]; if(m){ S.focus = m.k; S.expect = m.k; CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotOff(); window.bkInputsGo(m.k); spotAfter(sec.missing.map(function(x){ return x.k; }), 600); setTimeout(function(){ paint(true); }, 650); } else if(sec.sheet && typeof showSheet === 'function') showSheet(sec.sheet); };
 window.bkAssistActive = isOn;
 window.bkAssistReview = function(k, val){ return reviewValue(k, String(val)); };   /* the scratch-copy review of one entry (nothing is saved): used by the card and by the tests */
 
@@ -36449,35 +36454,35 @@ function detail(c){ var h = '';
 /* ---- the card: the Guide sits beside the input it is asking about (a bottom sheet on a phone). One obvious action; Next and Skip are quiet links; the rest is behind the menu. Nothing is saved until a value is confirmed. */
 var CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false };
 function fieldOf(k){ return safe(function(){ return window.BKReg.field(k); }, null); }
-function realEl(k){ var v = document.getElementById('viewport'); return v ? safe(function(){ var K = k.charAt(0).toUpperCase() + k.slice(1); return v.querySelector('#ae-' + k + ', [data-bk-key="' + k + '"], [onchange*="\'' + k + '\'"], [onchange*="Set' + K + '("]'); }, null) : null; }
-function kindOf(k){ var f = fieldOf(k), el = realEl(k); if(el && el.tagName === 'SELECT') return 'choice'; return f && f.kind || 'num'; }
+function realEl(k){ var v = document.getElementById('viewport'); return v ? safe(function(){ var K = k.charAt(0).toUpperCase() + k.slice(1), e = v.querySelector('#ae-' + k + ', [data-bk-key="' + k + '"], [onchange*="\'' + k + '\'"], [onchange*="Set' + K + '("]'); if(e && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)) e = e.querySelector('input:not([type=hidden]),select,textarea,[contenteditable="true"]') || e; return e; }, null) : null; }
+function kindOf(k){ var f = fieldOf(k), el = realEl(k); if(f && f.kind === 'bool') return 'bool'; if(el && el.tagName === 'SELECT') return 'choice'; return f && f.kind || 'num'; }
 function fmtM(v){ v = Number(v); if(!isFinite(v)) return '—'; var a = Math.abs(v), sg = v < 0 ? '-' : ''; return a >= 1e6 ? sg + '$' + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : a >= 1e3 ? sg + '$' + Math.round(a / 1e3) + 'K' : sg + '$' + Math.round(a); }
 function showVal(k, v){ var kd = kindOf(k); if(v == null || v === '') return ''; if(kd === 'pct') return (Number(v) * 100).toFixed(2); if(kd === 'money' || kd === 'int') return String(Math.round(Number(v))); return String(v); }
-function dispVal(k, txt){ var kd = kindOf(k); if(txt === '' || txt == null) return ''; if(kd === 'pct') return Number(txt).toFixed(2) + '%'; if(kd === 'money') return fmtM(Number(txt)).replace(/^\$(\d+)$/, '$$$1'); return String(txt); }
-function parseVal(k, txt){ var kd = kindOf(k), t = String(txt == null ? '' : txt).replace(/[$,%\s]/g, ''); if(kd === 'choice' || kd === 'text' || kd === 'date') return String(txt || ''); if(t === '' || !isFinite(Number(t))) return null; return kd === 'pct' ? Number(t) / 100 : Number(t); }
+function dispVal(k, txt){ var kd = kindOf(k); if(txt === '' || txt == null) return ''; if(kd === 'choice' || kd === 'bool'){ var o = optionsOf(k).filter(function(x){ return String(x.v) === String(txt); })[0]; return o ? o.t : String(txt); } if(kd === 'pct') return Number(txt).toFixed(2) + '%'; if(kd === 'money') return fmtM(Number(txt)).replace(/^\$(\d+)$/, '$$$1'); return String(txt); }
+function parseVal(k, txt){ var kd = kindOf(k); if(kd === 'bool') return txt === true || String(txt) === 'true'; var t = String(txt == null ? '' : txt).replace(/[$,%\s]/g, ''); if(kd === 'choice' || kd === 'text' || kd === 'date') return String(txt == null ? '' : txt).trim(); if(t === '' || !isFinite(Number(t))) return null; return kd === 'pct' ? Number(t) / 100 : kd === 'int' ? Math.round(Number(t)) : Number(t); }
 function unitOf(k){ var kd = kindOf(k); return kd === 'pct' ? '%' : kd === 'money' ? '$' : ''; }
 function optionsOf(k){ var el = realEl(k); return el && el.tagName === 'SELECT' ? [].map.call(el.options, function(o){ return { v:o.value, t:o.text }; }) : []; }
-function curTxt(k){ var el = realEl(k); return el && 'value' in el ? String(el.value || '') : ''; }
+function curTxt(k){ var el = realEl(k); if(!el) return ''; if('value' in el) return String(el.value || ''); if(el.isContentEditable) return String(el.textContent || '').replace(/[$,%\s]/g, ''); return ''; }
 /* the card's starting value: the guide's suggestion for an empty box, else what is there now (a model default, or a figure read from a document) */
 function initOf(n){ var cur = curTxt(n.k), blank = cur === '' || cur === '-' || /^0(\.0+)?$/.test(cur) && n.kind === 'missing'; if(n.suggest && (blank || !cur)) return { txt:showVal(n.k, n.suggest.value), from:'suggest' }; return { txt:cur, from:cur ? 'current' : 'none' }; }
 function rangeOf(n){ var m = /\((\d+(?:\.\d+)?)% to (\d+(?:\.\d+)?)%\)/.exec(String(n.why || '')); return m ? { lo:Number(m[1]), hi:Number(m[2]) } : null; }
 /* ---- the review: on a scratch copy of the project, so nothing is saved. A conflict that involves this input, or that this value newly causes, blocks confirming. */
 function snap(){ var inv = safe(function(){ return window.bkCompletion().invalid; }, []) || [], d = safe(function(){ return bkDebt(); }, {}) || {}, m = safe(function(){ return bkMonthlyReturns(); }, {}) || {};
   return { inv:inv, loan:Number(d.loan), equity:Number(d.equity), dscr:Number(d.dscr), irr:Number(m.irr), pmt:Number(d.pmt), binding:String(d.binding || ''), rate:Number((bkLoad() || {}).acqRate), amort:Number((bkLoad() || {}).acqAmort) }; }
-function dsOf(x){ if(!(x.rate > 0) || !(x.amort > 0)) return 'Debt service and DSCR appear once the ' + (!(x.rate > 0) ? 'interest rate' : 'amortization') + ' is entered.'; return isFinite(x.pmt) && x.pmt > 0 ? 'Debt service <b>' + fmtM(x.pmt) + '/mo</b> · <b>' + fmtM(x.pmt * 12) + '/yr</b>' + (isFinite(x.dscr) ? ' · DSCR <b>' + x.dscr.toFixed(2) + 'x</b>' : '') : ''; }
+function dsOf(x){ if(!(x.rate > 0) || !(x.amort > 0)) return 'Debt service and lender DSCR appear once the ' + (!(x.rate > 0) ? 'interest rate' : 'amortization') + ' is entered.'; return isFinite(x.pmt) && x.pmt > 0 ? 'Debt service <b>' + fmtM(x.pmt) + '/mo</b> · <b>' + fmtM(x.pmt * 12) + '/yr</b>' + (isFinite(x.dscr) ? ' · Lender DSCR <b>' + x.dscr.toFixed(2) + 'x</b>' : '') : ''; }
 function debtSnap(k, txt){ var v = parseVal(k, txt); if(v === null) return null; return safe(function(){ return window.bkReadScratch(function(){ var s = bkLoad(); s[k] = v; bkSave(s); var d = bkDebt(); return { loan:Number(d.loan), pmt:Number(d.pmt), dscr:Number(d.dscr), binding:String(d.binding || ''), rate:Number(s.acqRate), amort:Number(s.acqAmort) }; }); }, null); }
 function dsLine(k, txt){ var x = debtSnap(k, txt); if(!x) return ''; var l = dsOf(x); return l ? 'At ' + (dispVal(k, txt) || txt) + ': loan <b>' + fmtM(x.loan) + '</b> · ' + l.replace(/^Debt service/, 'debt service') : ''; }
 var DEBTIN = { acqLTV:1, acqLTC:1, acqRate:1, acqAmort:1, acqMinDSCR:1, acqDSCR:1, acqOrigFee:1, acqIO:1, minDSCR:1, lenderDSCR:1, minDebtYield:1 };
 function isDebtIn(n){ return n && (n.section === 'debt' && kindOf(n.k) !== 'choice' || DEBTIN[n.k]) && kindOf(n.k) !== 'choice'; }
 function reviewValue(k, val){ var kd = kindOf(k), v = parseVal(k, val), out = { v:v, txt:val, blocked:false, problems:[], range:null, impact:null };
-  if(kd !== 'choice' && kd !== 'text' && kd !== 'date'){ if(v === null){ out.blocked = true; out.problems.push({ what:'There is no number to check.', why:'Enter a figure in the box.', fix:[] }); return out; }
+  if(kd !== 'choice' && kd !== 'bool' && kd !== 'text' && kd !== 'date'){ if(v === null){ out.blocked = true; out.problems.push({ what:'There is no number to check.', why:'Enter a figure in the box.', fix:[] }); return out; }
     if(kd === 'pct' && (v < 0 || v > 1)){ out.blocked = true; out.problems.push({ what:'A percentage has to be between 0% and 100%.', why:'The model reads this box as a share, so a value outside that range cannot be right.', fix:[] }); return out; }
     if((kd === 'money' || kd === 'int') && v < 0){ out.blocked = true; out.problems.push({ what:'This cannot be negative.', why:'An amount below zero would reverse what the input means.', fix:[] }); return out; } }
   var r = safe(function(){ return window.bkReadScratch(function(){ var b = snap(), s = bkLoad(); s[k] = v; bkSave(s); var a = snap(); return { b:b, a:a }; }); }, null);
   if(!r) return out; out.after = r.a; out.before = r.b; var ids = {}; r.b.inv.forEach(function(x){ ids[x.id] = 1; });
   r.a.inv.forEach(function(x){ if((x.fields || []).indexOf(k) >= 0 || !ids[x.id]) out.problems.push({ what:x.message, why:x.why, fix:(x.fields || []).filter(function(f){ return f !== k; }), sheet:x.sheet }); });
   out.blocked = out.problems.length > 0;
-  var n = window.bkCompletion().next, rg = n && n.k === k ? rangeOf(n) : null; if(rg && kd === 'pct'){ var pv = v * 100; out.range = { lo:rg.lo, hi:rg.hi, within:pv >= rg.lo && pv <= rg.hi }; }
+  var n = cmp().next, rg = n && n.k === k ? rangeOf(n) : null; if(rg && kd === 'pct'){ var pv = v * 100; out.range = { lo:rg.lo, hi:rg.hi, within:pv >= rg.lo && pv <= rg.hi }; }
   /* the impact is shown only when it moves something that matters */
   var A = r.a, B = r.b, rel = function(x, y){ return isFinite(x) && isFinite(y) && Math.abs(x - y) > Math.max(1, Math.abs(y) * 0.01); };
   var rows = []; if(rel(A.loan, B.loan)) rows.push(['Loan', fmtM(B.loan), fmtM(A.loan)]); if(rel(A.equity, B.equity)) rows.push(['Equity required', fmtM(B.equity), fmtM(A.equity)]);
@@ -36490,21 +36495,21 @@ function reviewValue(k, val){ var kd = kindOf(k), v = parseVal(k, val), out = { 
   return out; }
 function labelOf(k){ var f = fieldOf(k); return f && f.label || k; }
 /* ---- applying a value: through the page's own box where there is one (so its handler, undo and recalculation all run), else straight into the project */
-function applyValue(k, v, txt){ var el = realEl(k); if(el && 'value' in el){ el.focus && el.focus(); el.value = el.tagName === 'SELECT' ? String(txt) : (kindOf(k) === 'pct' ? String(Number(txt)) : String(txt)); el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); return true; }
+function applyValue(k, v, txt){ var el = realEl(k); if(el && !('value' in el) && el.isContentEditable){ var tr = el.closest('tr'), fm = tr && tr.getAttribute('data-bk-fmt'); el.focus(); el.textContent = fm === 'pct' ? String(txt) + '%' : String(txt); el.blur(); return true; } if(el && 'value' in el){ el.focus && el.focus(); el.value = el.tagName === 'SELECT' ? String(txt) : (kindOf(k) === 'pct' ? String(Number(txt)) : String(txt)); el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); return true; }
   note(function(a, s){ s[k] = v; }); return true; }
 function confirmIt(k){ if(window.BK_TAX_RATES && window.BK_TAX_RATES[k] && typeof window.bkTaxRateConfirm === 'function') safe(function(){ window.bkTaxRateConfirm(k); }); else if(typeof window.bkModelDefaultStatus === 'function' && window.bkModelDefaultStatus(k) && typeof window.bkModelDefaultConfirm === 'function') safe(function(){ window.bkModelDefaultConfirm(k); }); }
-function commit(n, txt, from){ var k = n.k, v = parseVal(k, txt); S.expect = null; spotOff(); applyValue(k, v, txt); confirmIt(k); note(function(a){ a.accepted[k] = { v:v, at:new Date().toISOString().slice(0, 10), from:from }; delete a.later; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; setTimeout(function(){ window.bkAssistNext(); }, 350); }
-window.bkAssistPrimary = function(){ var c = window.bkCompletion(), n = c.next; if(!n) return; var inp = document.getElementById('as-in'), txt = inp ? inp.value : CS.val, changed = String(txt) !== String(CS.init);
+function commit(n, txt, from){ var k = n.k, v = parseVal(k, txt); S.expect = null; S.focus = null; spotOff(); applyValue(k, v, txt); confirmIt(k); note(function(a){ a.accepted[k] = { v:v, at:new Date().toISOString().slice(0, 10), from:from }; delete a.later; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; setTimeout(function(){ window.bkAssistNext(); }, 350); }
+window.bkAssistPrimary = function(){ var c = cmp(), n = c.next; if(!n) return; var inp = document.getElementById('as-in'), txt = inp ? inp.value : CS.val, changed = String(txt) !== String(CS.init);
   if(CS.phase === 'review'){ if(CS.rev && !CS.rev.blocked) commit(n, CS.rev.txt, 'entered'); return; }
   var r = reviewValue(n.k, txt); CS.val = txt; CS.rev = r;
   if(r.blocked || changed){ CS.phase = 'review'; paint(true); return; }
   commit(n, txt, n.suggest ? 'suggestion' : 'confirmed'); };
 window.bkAssistEdit = function(){ CS.phase = 'ask'; CS.rev = null; paint(true); };
 window.bkAssistReset = function(){ CS.val = CS.init; CS.phase = 'ask'; CS.rev = null; paint(true); };
-window.bkAssistLater = function(k){ note(function(a){ a.later = a.later || {}; a.later[k] = true; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; window.bkAssistNext(); };
+window.bkAssistLater = function(k){ S.focus = null; note(function(a){ a.later = a.later || {}; a.later[k] = true; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; window.bkAssistNext(); };
 window.bkAssistDetails = function(){ CS.details = !CS.details; paint(true); };
-window.bkAssistFix = function(k, sheet){ spotOff(); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; if(k) window.bkInputsGo(k); else if(sheet) showSheet(sheet); };
-window.bkAssistLive = function(){ var inp = document.getElementById('as-in'), b = document.getElementById('as-pri'); if(!inp || !b) return; CS.val = inp.value; var ch = String(inp.value) !== String(CS.init), n = window.bkCompletion().next; if(!n) return; var shown = dispVal(n.k, inp.value) || inp.value;
+window.bkAssistFix = function(k, sheet){ if(k) return window.bkAssistFocus(k); spotOff(); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; if(sheet) showSheet(sheet); };
+window.bkAssistLive = function(){ var inp = document.getElementById('as-in'), b = document.getElementById('as-pri'); if(!inp || !b) return; CS.val = inp.value; var ch = String(inp.value) !== String(CS.init), n = cmp().next; if(!n) return; var shown = dispVal(n.k, inp.value) || inp.value;
   b.textContent = (!inp.value ? 'Enter a value' : ch ? 'Review ' + shown : (CS.from === 'suggest' ? 'Use ' : 'Confirm ') + shown); b.disabled = !inp.value; var rs = document.getElementById('as-reset'); if(rs) rs.hidden = !ch; var dsEl = document.getElementById('as-ds'); if(dsEl){ clearTimeout(CS.dt); CS.dt = setTimeout(function(){ var e2 = document.getElementById('as-ds'), i2 = document.getElementById('as-in'); if(e2 && i2) e2.innerHTML = dsLine(n.k, i2.value); }, 250); } };
 document.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target && e.target.id === 'as-in'){ e.preventDefault(); window.bkAssistPrimary(); } });
 function menuHtml(c){ var cur = safe(function(){ return currentSheet; }, ''), here = c.sections.filter(function(x){ return x.sheet === cur; }), outstanding = here.reduce(function(t, x){ return t + x.missing.length; }, 0);
@@ -36525,7 +36530,7 @@ function cardHtml(c){ var n = c.next, head, body;
     if(r.impact){ h += '<p class="as-imp">' + r.impact.line + '</p><div class="as-lks as-lks1"><button type="button" class="as-lk" onclick="bkAssistDetails()">' + (CS.details ? 'Hide details ▴' : 'Show details ▾') + '</button></div>'; if(CS.details) h += '<table class="as-dt"><tr><th></th><th>Before</th><th>After</th></tr>' + r.impact.rows.map(function(x){ return '<tr><td>' + esc(x[0]) + '</td><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td></tr>'; }).join('') + '</table>'; }
     return bar + h + '<button type="button" class="as-pri" id="as-pri" onclick="bkAssistPrimary()">Confirm ' + esc(shown) + '</button><div class="as-lks"><button type="button" class="as-lk" onclick="bkAssistEdit()">Edit</button></div></div>'; }
   var cap = sg && CS.from === 'suggest' ? 'Suggested · ' + (sg.why || '') : doc && CS.from === 'current' ? 'From your document · ' + doc.note : CS.from === 'current' ? 'Model default · not yet confirmed' : (n.help || ''), changed = String(CS.val) !== String(CS.init), shown = dispVal(n.k, CS.val) || CS.val;
-  var ctl; if(kd === 'choice'){ var opts = optionsOf(n.k); ctl = '<select id="as-in" class="as-in" oninput="bkAssistLive()" onchange="bkAssistLive()">' + opts.map(function(o){ return '<option value="' + esc(o.v) + '"' + (String(o.v) === String(CS.val) ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('') + '</select>'; }
+  var ctl; if(kd === 'choice' || kd === 'bool'){ var opts = optionsOf(n.k); ctl = '<select id="as-in" class="as-in" oninput="bkAssistLive()" onchange="bkAssistLive()">' + opts.map(function(o){ return '<option value="' + esc(o.v) + '"' + (String(o.v) === String(CS.val) ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('') + '</select>'; }
   else ctl = (unit === '$' ? '<span class="as-u">$</span>' : '') + '<input id="as-in" class="as-in" type="text" inputmode="decimal" autocomplete="off" value="' + esc(CS.val) + '" oninput="bkAssistLive()" aria-label="' + esc(n.label) + '">' + (unit === '%' ? '<span class="as-u">%</span>' : '');
   var dsl = isDebtIn(n) && CS.val ? dsLine(n.k, CS.val) : '';
   var lab = !CS.val ? 'Enter a value' : changed ? 'Review ' + shown : (CS.from === 'suggest' ? 'Use ' : 'Confirm ') + shown;
@@ -36533,16 +36538,20 @@ function cardHtml(c){ var n = c.next, head, body;
     + '<button type="button" class="as-pri" id="as-pri" onclick="bkAssistPrimary()"' + (CS.val ? '' : ' disabled') + '>' + esc(lab) + '</button><div class="as-lks"><button type="button" class="as-lk" onclick="bkAssistLater(\'' + esc(n.k) + '\')">Next</button><button type="button" class="as-lk" onclick="bkAssistSkip(\'' + esc(n.k) + '\')">Skip for now</button><button type="button" class="as-lk" id="as-reset" onclick="bkAssistReset()"' + (changed ? '' : ' hidden') + '>Reset</button></div></div>'; }
 function pausedHtml(c){ return '<div class="as-pz"><b>Guide paused</b><span>' + c.progress.entered + ' of ' + c.progress.total + ' inputs</span><button type="button" class="as-pri as-pri-s" onclick="bkAssistResume()">Resume</button><button type="button" class="as-lk" onclick="bkAssistOff()">Turn off</button></div>'; }
 /* where the card sits: to the right of the lit input (or to its left, or docked) on a wide screen; a bottom sheet on a phone */
-function placeCard(){ var el = document.getElementById('bk-as-card'); if(!el) return; if(window.innerWidth <= 760 || el.classList.contains('paused')){ el.style.left = el.style.top = ''; el.classList.toggle('as-sheet', window.innerWidth <= 760); return; } el.classList.remove('as-sheet');
-  var r = spotRect(), W = el.offsetWidth || 320, H = el.offsetHeight || 260, vw = window.innerWidth, vh = window.innerHeight, fb = document.querySelector('.bk-flow'), top0 = (fb ? fb.getBoundingClientRect().bottom : 0) + 8, bot = vh - 64;
-  if(!r){ el.style.left = Math.max(12, vw - W - 24) + 'px'; el.style.top = Math.max(top0, bot - H) + 'px'; return; }
-  var left = r.r + 150; if(left + W > vw - 12) left = r.l - W - 24; if(left < 12) left = Math.max(12, vw - W - 12);
-  var top = Math.min(Math.max(top0, r.t - 16), Math.max(top0, bot - H)); el.style.left = left + 'px'; el.style.top = top + 'px'; el.classList.toggle('as-left', left < r.l); }
+function placeCard(){ var el = document.getElementById('bk-as-card'); if(!el) return; var vw = window.innerWidth, vh = window.innerHeight, root = document.documentElement;
+  if(el.classList.contains('paused')){ el.style.left = el.style.top = ''; el.classList.toggle('as-sheet', vw <= 760); root.classList.remove('as-sheet-on'); return; }
+  var r = spotRect(), W = 320, bar = document.getElementById('bk-kpibar'), barOpen = bar && vw > 900 && getComputedStyle(bar).display !== 'none' && !bar.classList.contains('bk-away'), bot = vh - (barOpen ? (bar.offsetHeight || 92) + 36 : 40), fb = document.querySelector('.bk-flow'), top0 = (fb ? fb.getBoundingClientRect().bottom : 0) + 8, left = null;
+  /* beside the lit input when there is room on its right or left; otherwise (a phone, a narrow tablet, a wide group) a bottom sheet */
+  if(vw > 760 && r){ if(r.r + 150 + W <= vw - 12) left = r.r + 150; else if(r.l - W - 24 >= 12) left = r.l - W - 24; } else if(vw > 760 && !r){ left = Math.max(12, vw - W - 24); }
+  if(left === null){ el.classList.add('as-sheet'); el.style.left = el.style.top = ''; var sh = el.offsetHeight; root.style.setProperty('--as-sheet-h', sh + 'px'); root.classList.add('as-sheet-on');
+    if(r && r.b > vh - sh - 8 && !el.__scrolled){ el.__scrolled = true; try { window.scrollBy(0, Math.round(r.b - (vh - sh - 24))); } catch(e){} } return; }
+  el.classList.remove('as-sheet'); root.classList.remove('as-sheet-on'); var H = el.offsetHeight || 260, top = r ? Math.min(Math.max(top0, r.t - 16), Math.max(top0, bot - H)) : Math.max(top0, bot - H);
+  el.style.left = left + 'px'; el.style.top = top + 'px'; el.classList.toggle('as-left', !!r && left < r.l); }
 
 var queued = false;
 function paint(force){ queued = false; var v = document.getElementById('viewport'); paintToggle(); var old = document.getElementById('bk-as-card'), fr = v && v.querySelector('.sheet-frame'), cur = safe(function(){ return currentSheet; }, '');
-  if(!v || !fr || !isOn() || cur === 'Home' || cur === 'Guide'){ if(old) old.remove(); return; }
-  var c = window.bkCompletion(), key = [cur, c.fingerprint, JSON.stringify(c.skipped), isPaused(), c.next && c.next.k, CS.phase, CS.details].join('|');
+  if(!v || !fr || !isOn() || cur === 'Home' || cur === 'Guide'){ if(old) old.remove(); document.documentElement.classList.remove('as-sheet-on'); return; }
+  var c = cmp(), key = [cur, c.fingerprint, JSON.stringify(c.skipped), isPaused(), c.next && c.next.k, S.focus, CS.phase, CS.details].join('|');
   if(old && old.getAttribute('data-k') === key && !force) { placeCard(); return; } var open = old && old.querySelector('.as-det') && old.querySelector('.as-det').open, kept = document.activeElement && document.activeElement.id === 'as-in' ? document.activeElement.value : null; if(old) old.remove();
   var el = document.createElement('div'); el.id = 'bk-as-card'; el.className = 'as as-card' + (isPaused() ? ' paused' : ''); el.setAttribute('data-k', key); el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Guide'); el.innerHTML = isPaused() ? pausedHtml(c) : cardHtml(c);
   if(open && el.querySelector('.as-det')) el.querySelector('.as-det').open = true; document.body.appendChild(el); placeCard();
@@ -36580,6 +36589,7 @@ var css = [
   '.as-chips{display:flex;flex-wrap:wrap;gap:6px;margin:var(--ds-s2) 0}.as-card .as-sec{height:24px;padding:0 11px;border:0;border-radius:var(--ds-r3);background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;font-size:var(--ds-t-s)}.as-sec i{font-style:normal;margin-right:6px;font-weight:700}.as-sec.completed i{color:var(--ds-pos)}.as-sec.review i{color:var(--ds-warn)}.as-sec.started i{color:var(--ds-accent)}',
   '.as-pop h5{margin:var(--ds-s3) 0 2px;font-size:var(--ds-t-xs);letter-spacing:.08em;text-transform:uppercase;opacity:.8}.as-pop ul{list-style:none;margin:0;padding:0}.as-pop li{display:flex;justify-content:space-between;gap:var(--ds-s3);padding:3px 0;border-top:1px solid color-mix(in srgb,currentColor 8%,transparent)}.as-pop li.more{opacity:.7}.as-go{border:0;background:none;color:var(--ds-accent);font-weight:600;text-decoration:underline;padding:0 6px}.as-btns{display:flex;gap:var(--ds-s4);margin-top:var(--ds-s3)}.as-btns button{border:0;background:none;color:inherit;text-decoration:underline;padding:0;opacity:.75}',
   '.as-card.paused{width:auto;right:16px;left:auto !important;top:auto !important;bottom:60px;border-left-width:1px;border-top:3px solid var(--ds-accent)}.as-pz{display:flex;align-items:center;gap:var(--ds-s3);padding:var(--ds-s2) var(--ds-s3);font-size:var(--ds-t-s)}.as-pz span{opacity:.7}',
+  'html.as-sheet-on body{padding-bottom:calc(var(--as-sheet-h, 0px) + 16px) !important}',
   '.as-card.as-sheet{left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;max-width:none;max-height:72vh;overflow:auto;border-left:0;border-top:3px solid var(--ds-accent);z-index:95}.as-card.as-sheet.paused{left:auto !important;right:12px !important;bottom:12px !important}',
   '.as-card::before{content:"";position:absolute;left:-9px;top:20px;border:7px solid transparent;border-right-color:var(--ds-accent);border-left:0}.as-card.as-left::before{left:auto;right:-9px;border:7px solid transparent;border-left-color:var(--ds-accent);border-right:0}.as-card.as-sheet::before,.as-card.paused::before{display:none}'
 ].join('');

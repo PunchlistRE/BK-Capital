@@ -77,7 +77,7 @@ const KEY_SHEETS = ['Sources & Uses', 'Debt', 'Returns', 'Liquidity', 'Dev Draws
   /* 4c. the longer label fits the bottom band: at every width the band is shown (901 px and up) the label wraps to two lines at most, is not clipped, its figure is not truncated, and the band is no taller than the room the page keeps for it */
   { const p = await open(V, {}); await p.evaluate(() => showSheet('Property CF')); const bad = [];
     for (const w of [1920, 1440, 1280, 1180, 1100, 1024, 960, 901]) {
-      await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(250);
+      await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(250); await p.evaluate(() => { const t = document.getElementById('bk-kpitab'); if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); }); await p.waitForTimeout(250);
       const r = await p.evaluate(() => { const bar = document.getElementById('bk-kpibar'), pad = parseFloat(getComputedStyle(document.body).paddingBottom), c = [...bar.querySelectorAll('.kb-c')].find((x) => /^total equity$/i.test(x.querySelector('.kb-k').textContent.trim())); if (!c) return null; const k = c.querySelector('.kb-k'), v = c.querySelector('.kb-v'), lh = parseFloat(getComputedStyle(k).lineHeight) || 13;
         return { lines: Math.round(k.getBoundingClientRect().height / lh), clipK: k.scrollWidth > k.clientWidth + 1, clipV: v.scrollWidth > v.clientWidth + 1, h: bar.getBoundingClientRect().height, pad }; });
       if (!r || r.lines > 2 || r.clipK || r.clipV || r.h > r.pad) bad.push(w + ': ' + JSON.stringify(r)); }

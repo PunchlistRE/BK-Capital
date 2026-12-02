@@ -25,7 +25,7 @@ var LABEL = { completed:'Completed', started:'In Progress', review:'Needs Review
 /* The copy carries a marker key, so the results the model memoises by deal state (the integrity checks, the credit gate) are kept apart from the real deal's: a reading can then never answer for, or hide a change in, the open project. */
 window.bkReadScratch = function(fn){ var real = bkLoad(), copy = JSON.parse(JSON.stringify(real)), L = window.bkLoad, S = window.bkSave; copy._bkReading = 1; window.bkLoad = function(){ return copy; }; window.bkSave = function(d){ Object.assign(copy, d); return d; };
   try { return fn(copy); } finally { window.bkLoad = L; window.bkSave = S; } };
-function reading(s){
+function reading(s, focusK){
   s = s || bkLoad(); var R = window.BKReg, a = R.of(s), ix = window.bkInputsIndex(), rows = ix.rows || [], steps = R.workflow(a.id) || [];
   var q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, { findings:[] }), F = q.findings || [];
   var cf = safe(function(){ return window.bkConflicts(); }, []) || [], rd = safe(function(){ return window.bkDealReadiness(); }, null);
@@ -76,6 +76,8 @@ var REASON = { acqLTV:'it determines how much debt the project can support', acq
   for(var i = 0; i < ordered.length && !next; i++){ var f = ordered[i]; var k = f.field || (f.fieldsOf && f.fieldsOf[0]); if(!k || skipped[k] || later[k]) continue; var r = rows.filter(function(x){ return x.k === k; })[0]; if(!r) continue;
     var secNow = secs.filter(function(x){ return x.id === fStep(f); })[0] || null;
     next = { k:k, label:r.label, reason:reasonOf(k, fStep(f), f.tier), position:secNow ? { index:Math.min(secNow.total, secNow.entered + 1), total:secNow.total } : null, section:fStep(f), sectionTitle:(secs.filter(function(x){ return x.id === fStep(f); })[0] || {}).title || r.step, sheet:r.sheet, tier:f.tier, finding:f.title, why:why(f, r), help:r.help || '', kind:f.kind }; }
+  if(focusK){ var fr = rows.filter(function(x){ return x.k === focusK; })[0]; if(fr){ var fsec = secs.filter(function(x){ return x.id === fr.stepId; })[0] || null;
+    next = { k:focusK, label:fr.label, reason:reasonOf(focusK, fr.stepId, 3), position:fsec ? { index:Math.min(fsec.total, fsec.entered + 1), total:fsec.total } : null, section:fr.stepId, sectionTitle:(fsec || {}).title || fr.step, sheet:fr.sheet, tier:3, finding:'', why:fr.help || '', help:fr.help || '', kind:'focus', focused:true }; } }
   var sg = next ? safe(function(){ var fl = R.field(next.k); return fl && typeof fl.sug === 'function' ? fl.sug(s) : null; }, null) : null;
   if(next && sg && sg.v != null) next.suggest = { value:sg.v, text:safe(function(){ return window.bkKindFmt(R.field(next.k), sg.v); }, String(sg.v)), why:sg.why || '', from:'the guide\'s own suggestion' };
   if(next && s._imp){ var im = s._imp.fields && s._imp.fields[next.k]; next.document = im ? { source:s._imp.source, note:im.why || 'read from the document with low confidence; confirm it', level:im.l } : { source:s._imp.source, note:'The document on file (' + s._imp.source + ') did not give a value for this.' }; }
@@ -85,7 +87,8 @@ var REASON = { acqLTV:'it determines how much debt the project can support', acq
     pages:pages, missing:missing, invalid:invalid, warnings:warnings, confirmations:confirm, conditional:conditional, findings:F.filter(function(f){ return f.tier <= 4; }), skipped:skippedList,
     can:!rd || rd.canCalculate !== false, readiness:rd, next:next, fingerprint:window.bkFingerprint(s) };
 }
-window.bkCompletion = function(s){ return window.bkReadScratch(function(){ return reading(); }); };
+/* focusK: ask about this input instead of the next one in the walk (the person chose it: a Go button, a conflict link, a section) */
+window.bkCompletion = function(s, focusK){ return window.bkReadScratch(function(){ return reading(undefined, focusK); }); };
 /* the same reading for a saved project that is not open: on a scratch copy of its inputs, nothing written */
 window.bkCompletionFor = function(snap){ if(!snap) return window.bkCompletion(); return typeof window.bkScenarioRun === 'function' ? window.bkScenarioRun(snap, function(){ return window.bkCompletion(); }) : null; };
 window.BK_COMPLETION_LABELS = LABEL;
