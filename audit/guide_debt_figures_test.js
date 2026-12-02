@@ -10,7 +10,7 @@ const A = require(path.join(__dirname, 'deal.js'));
   for (const basis of ['', 'after']) {
     const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.route(/supabase\.co|vercel\.app|fonts\.g|cdn\.jsdelivr|newyorkfed/, r => r.abort()); await p.goto('file://' + path.resolve(process.argv[2])); await p.waitForTimeout(700);
-    await p.evaluate(([A, basis]) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(A); const s = bkLoad(); s.lenderNoiBasis = basis; s.acqLTV = ''; bkSave(s); showSheet('Home'); bkAssistOn(); }, [A, basis]); await p.waitForTimeout(2800);
+    await p.evaluate(([A, basis]) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(A); const s = bkLoad(); s.lenderNoiBasis = basis; s.acqLTV = ''; bkSave(s); showSheet('Home'); bkAssistOn(); }, [A, basis]); await p.waitForFunction(() => document.getElementById('bk-spot') && document.getElementById('bk-as-card'), null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(300);
     const label = basis ? 'NOI after reserves' : 'NOI before reserves';
     const rows = [];
     for (const v of ['40', '55', '60', '65', '70']) rows.push(await p.evaluate((v) => { const r = bkAssistReview('acqLTV', v); const x = bkReadScratch(() => { const s = bkLoad(); s.acqLTV = Number(v) / 100; bkSave(s); const d = bkDebt(), n = d.dscrNoi, r = s.acqRate / 12, N = s.acqAmort * 12, pm = d.loan * r / (1 - Math.pow(1 + r, -N)); return { loan: d.loan, pmt: d.pmt, dscr: d.dscr, noi: n, pmtF: pm, noiBefore: bkCalc().noi, res: Number(s.reserves) || 0, binding: d.binding }; }); return { v, card: r.after, x }; }, v));

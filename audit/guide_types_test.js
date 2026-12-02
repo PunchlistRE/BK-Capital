@@ -15,12 +15,14 @@ const A = require(path.join(__dirname, 'deal.js')), V = require(path.join(__dirn
     const keys = await p.evaluate(() => bkInputsIndex().rows.filter(r => r.status !== 'na').map(r => r.k));
     const fails = [], skipped = [], done = [], kinds = {};
     for (const k of keys) { try {
-      await p.evaluate(k => bkAssistFocus(k), k); await p.waitForTimeout(600);
+      await p.evaluate(k => bkAssistFocus(k), k); await p.waitForFunction(k => { const c = document.getElementById('bk-as-card'); return c && c.getAttribute('data-k') && (document.getElementById('as-in') || c.querySelector('.as-t')) && c.getAttribute('data-k').split('|').indexOf(k) >= 0; }, k, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(250);
       const info = await p.evaluate((k) => { const c = document.getElementById('bk-as-card'), el = c && c.querySelector('#as-in'); const f = BKReg.field(k); return { card: !!c, ctl: el ? el.tagName : '', kind: f && f.kind, sheet: currentSheet, title: c && c.querySelector('.as-t') ? c.querySelector('.as-t').textContent : '' }; }, k);
       if (!info.card || !info.ctl) { skipped.push(k + '@' + info.sheet + (info.card ? ' (no control: ' + info.title + ')' : '')); continue; }
       kinds[info.kind + ':' + info.ctl] = (kinds[info.kind + ':' + info.ctl] || 0) + 1;
+      if (!(await p.evaluate(() => !!document.getElementById('as-in')))) { await p.waitForFunction(() => document.getElementById('as-in'), null, { timeout: 8000 }).catch(() => {}); }
+      if (!(await p.evaluate(() => !!document.getElementById('as-in')))) { skipped.push(k + ' (card did not paint a box)'); fails.push(k + ': the card did not paint its box within 8s'); continue; }
       const smp = await p.evaluate((k) => { const el = document.getElementById('as-in'), f = BKReg.field(k); let cur = el.value;
-        if (el.tagName === 'SELECT') { const o = [...el.options].map(x => x.value).find(v => v !== cur); return o === undefined ? null : o; }
+        if (el.tagName === 'SELECT') { const o = [...el.options].map(x => x.value).find(v => v !== cur && v !== ''); return o === undefined ? null : o; }
         if (f.kind === 'pct') return String((Number(cur) || 5) + 1); if (f.kind === 'money') return String((Number(String(cur).replace(/[$,]/g, '')) || 1000) + 111); if (f.kind === 'int') return String((Number(cur) || 3) + 1); if (f.kind === 'num') return String((Number(cur) || 1) + 1);
         if (/^closing$/.test(k) || /date/i.test(k)) return '2/1/2027'; return String(cur || 'x') + ' B'; }, k);
       if (smp === null) { skipped.push(k + ' (one option)'); continue; }
@@ -30,10 +32,11 @@ const A = require(path.join(__dirname, 'deal.js')), V = require(path.join(__dirn
       if (before !== after) { fails.push(k + ': the review changed the saved project'); continue; }
       if (rv.blocked) { skipped.push(k + ' blocked: ' + rv.prob.slice(0, 50)); continue; }
       await p.evaluate(([k, v]) => { const el = document.getElementById('as-in'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, [k, smp]);
-      const c1 = await p.evaluate(() => { const bt = document.getElementById('as-pri'); if (!bt || bt.disabled) return false; bt.click(); return true; }); if (!c1) { skipped.push(k + ' no action'); continue; } await p.waitForTimeout(500);
+      const c1 = await p.evaluate(() => { const bt = document.getElementById('as-pri'); if (!bt || bt.disabled) return false; bt.click(); return true; }); if (!c1) { skipped.push(k + ' no action'); continue; } await p.waitForFunction(() => { const c = document.getElementById('bk-as-card'); return !c || /^(Confirm|Resolve)/.test((c.querySelector('.as-pri') || {}).textContent || ''); }, null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(150);
       const rev = await p.evaluate(() => { const c = document.getElementById('bk-as-card'); return c ? c.querySelector('.as-t').textContent + ' | ' + (c.querySelector('.as-pri') || {}).textContent : 'nocard'; });
       const clicked = await p.evaluate(() => { const bt = document.getElementById('as-pri'); if (!bt || bt.disabled) return false; bt.click(); return true; }); await p.waitForTimeout(1500);
       if (!clicked) { skipped.push(k + ' held in review: ' + rev.slice(0, 70)); continue; }
+      await p.waitForFunction(k => { const s = bkLoad(); return !!(s._assist && s._assist.accepted && s._assist.accepted[k]); }, k, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
       const got = await p.evaluate((k) => { const get = (o, p) => String(p).split('.').reduce((a, x) => a == null ? a : a[x], o); const s = bkLoad(); return { v: get(s, k), rec: !!(s._assist && s._assist.accepted && s._assist.accepted[k]) }; }, k);
       const same = typeof rv.v === 'number' ? Math.abs(Number(got.v) - rv.v) < 1e-9 : String(got.v) === String(rv.v) || (rv.v === '' && (got.v == null || got.v === ''));
       if (!same) fails.push(k + ': reviewed value ' + JSON.stringify(rv.v) + ' but the page saved ' + JSON.stringify(got.v) + ' (' + info.kind + ')');

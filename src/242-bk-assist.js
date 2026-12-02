@@ -14,7 +14,7 @@ function dealKey(){ var s = safe(function(){ return bkLoad(); }, {}) || {}; retu
 var SK = function(){ return 'bk-assist:' + dealKey(); };
 function stored(){ try { return JSON.parse(sessionStorage.getItem(SK()) || '{}') || {}; } catch(e){ return {}; } }
 function store(o){ try { sessionStorage.setItem(SK(), JSON.stringify(o)); } catch(e){} }
-var S = { expect:null, last:'', focus:null };
+var S = { expect:null, last:'', focus:null, seq:0 };   /* seq: a newer choice by the person cancels a step the guide had scheduled */
 function cmp(){ return window.bkCompletion(undefined, S.focus); }
 function isOn(){ return active() && !!stored().on; }
 function isPaused(){ return !!stored().paused; }
@@ -36,7 +36,7 @@ function spotDraw(){ SP.raf = 0; var o = document.getElementById('bk-spot'); if(
   placeCard(); }
 function dimEl(){ var d = document.getElementById('bk-dim'); if(!d){ d = document.createElement('div'); d.id = 'bk-dim'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); } return d; }
 function spotQueue(){ if(!SP.raf && SP.els.length) SP.raf = (window.requestAnimationFrame || setTimeout)(spotDraw); }
-function spotOff(){ SP.els = []; var o = document.getElementById('bk-spot'); if(o) o.remove(); var dm = document.getElementById('bk-dim'); if(dm) dm.remove(); document.documentElement.classList.remove('bk-spot-on', 'bk-spot-arm'); }
+function spotOff(){ SPT++; SP.els = []; var o = document.getElementById('bk-spot'); if(o) o.remove(); var dm = document.getElementById('bk-dim'); if(dm) dm.remove(); document.documentElement.classList.remove('bk-spot-on', 'bk-spot-arm'); }
 function spotOn(keys){ var els = spotEls(keys); if(!els.length) return false; SP.els = els; SP.sheet = safe(function(){ return currentSheet; }, '');
   var o = document.getElementById('bk-spot'); if(!o){ o = document.createElement('div'); o.id = 'bk-spot'; o.setAttribute('aria-hidden', 'true'); document.body.appendChild(o); }
   o.className = els.length > 1 ? 'grp' : 'solo'; document.documentElement.classList.add('bk-spot-on');
@@ -47,7 +47,9 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') spotOff
 document.addEventListener('change', function(e){ if(SP.els.some(function(x){ return x === e.target || x.contains(e.target); })) setTimeout(spotOff, 150); }, true);
 document.addEventListener('pointerdown', function(e){ if(!SP.els.length) return; var t = e.target; if(SP.els.some(function(x){ return x === t || x.contains(t); }) || (t.closest && t.closest('.as'))) return; spotOff(); }, true);
 setInterval(function(){ if(SP.els.length && safe(function(){ return currentSheet; }, '') !== SP.sheet) spotOff(); else if(SP.els.length) spotQueue(); }, 400);
-function spotAfter(keys, delay){ document.documentElement.classList.add('bk-spot-arm'); setTimeout(function(){ if(!spotOn(keys)) setTimeout(function(){ spotOn(keys); }, 500); }, delay || 450); }
+/* the light comes on as soon as the input is on the page: the page may take a while to draw (a slow device, a long search across pages), so keep trying for about six seconds instead of twice; a newer light, Pause or Turn off cancels it */
+var SPT = 0;
+function spotAfter(keys, delay){ var tok = ++SPT, n = 0; document.documentElement.classList.add('bk-spot-arm'); setTimeout(function tick(){ if(tok !== SPT || !isOn() || isPaused()) return; if(spotOn(keys)) return; if(++n < 24) setTimeout(tick, 250); }, Math.min(delay || 450, 450)); }
 
 /* ---- actions */
 window.bkAssistOn = function(){ if(!active()) return; var o = stored(); o.on = true; o.paused = false; store(o); window.bkAssistNext(true); paintToggle(); paint(true); };
@@ -55,7 +57,7 @@ window.bkAssistOff = function(){ var o = stored(); o.on = false; o.paused = fals
 window.bkAssistPause = function(){ var o = stored(); o.paused = true; store(o); spotOff(); paint(true); };
 window.bkAssistResume = function(){ var o = stored(); o.paused = false; store(o); paint(true); var c = cmp(), n = c.next; if(n){ CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotAfter([n.k], 100); setTimeout(function(){ paint(true); }, 250); } };
 window.bkAssistNext = function(auto){ S.focus = null; var c = window.bkCompletion(), n = c.next; if(!n){ S.expect = null; paint(true); return; } S.expect = n.k; spotOff(); window.bkInputsGo(n.k); spotAfter([n.k]); setTimeout(function(){ paint(true); }, 350); };
-window.bkAssistSkip = function(k){ S.focus = null; note(function(a){ a.skipped[k] = true; }); window.bkAssistNext(); };
+window.bkAssistSkip = function(k){ S.seq++; S.focus = null; note(function(a){ a.skipped[k] = true; }); window.bkAssistNext(); };
 window.bkAssistUnskip = function(k){ note(function(a){ delete a.skipped[k]; }); paint(true); };
 window.bkAssistUse = function(k){ var c = window.bkCompletion(); if(!c.next || c.next.k !== k || !c.next.suggest) return; var v = c.next.suggest.value;
   note(function(a, s){ s[k] = v; a.accepted[k] = { v:v, at:new Date().toISOString().slice(0, 10), from:c.next.suggest.from }; });
@@ -63,9 +65,9 @@ window.bkAssistUse = function(k){ var c = window.bkCompletion(); if(!c.next || c
   if(window.BK_TAX_RATES && window.BK_TAX_RATES[k] && typeof window.bkTaxRateConfirm === 'function') safe(function(){ window.bkTaxRateConfirm(k); });
   else if(typeof window.bkModelDefaultStatus === 'function' && window.bkModelDefaultStatus(k) && typeof window.bkModelDefaultConfirm === 'function') safe(function(){ window.bkModelDefaultConfirm(k); });
   window.bkAssistNext(); };
-window.bkAssistFocus = function(k){ if(!k) return; S.focus = k; S.expect = k; CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotOff(); window.bkInputsGo(k); spotAfter([k]); setTimeout(function(){ paint(true); }, 350); };
+window.bkAssistFocus = function(k){ if(!k) return; S.seq++; S.focus = k; S.expect = k; CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotOff(); window.bkInputsGo(k); spotAfter([k]); setTimeout(function(){ paint(true); }, 350); };
 window.bkAssistGo = function(k, sheet){ if(k) window.bkAssistFocus(k); else if(sheet && typeof showSheet === 'function') showSheet(sheet); };
-window.bkAssistSection = function(id){ var c = window.bkCompletion(), sec = c.sections.filter(function(x){ return x.id === id; })[0]; if(!sec) return; var m = sec.missing[0]; if(m){ S.focus = m.k; S.expect = m.k; CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotOff(); window.bkInputsGo(m.k); spotAfter(sec.missing.map(function(x){ return x.k; }), 600); setTimeout(function(){ paint(true); }, 650); } else if(sec.sheet && typeof showSheet === 'function') showSheet(sec.sheet); };
+window.bkAssistSection = function(id){ S.seq++; var c = window.bkCompletion(), sec = c.sections.filter(function(x){ return x.id === id; })[0]; if(!sec) return; var m = sec.missing[0]; if(m){ S.focus = m.k; S.expect = m.k; CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; spotOff(); window.bkInputsGo(m.k); spotAfter(sec.missing.map(function(x){ return x.k; }), 600); setTimeout(function(){ paint(true); }, 650); } else if(sec.sheet && typeof showSheet === 'function') showSheet(sec.sheet); };
 window.bkAssistActive = isOn;
 window.bkAssistReview = function(k, val){ return reviewValue(k, String(val)); };   /* the scratch-copy review of one entry (nothing is saved): used by the card and by the tests */
 
@@ -145,7 +147,7 @@ function labelOf(k){ var f = fieldOf(k); return f && f.label || k; }
 function applyValue(k, v, txt){ var el = realEl(k); if(el && !('value' in el) && el.isContentEditable){ var tr = el.closest('tr'), fm = tr && tr.getAttribute('data-bk-fmt'); el.focus(); el.textContent = fm === 'pct' ? String(txt) + '%' : String(txt); el.blur(); return true; } if(el && 'value' in el){ el.focus && el.focus(); el.value = el.tagName === 'SELECT' ? String(txt) : (kindOf(k) === 'pct' ? String(Number(txt)) : String(txt)); el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); return true; }
   note(function(a, s){ s[k] = v; }); return true; }
 function confirmIt(k){ if(window.BK_TAX_RATES && window.BK_TAX_RATES[k] && typeof window.bkTaxRateConfirm === 'function') safe(function(){ window.bkTaxRateConfirm(k); }); else if(typeof window.bkModelDefaultStatus === 'function' && window.bkModelDefaultStatus(k) && typeof window.bkModelDefaultConfirm === 'function') safe(function(){ window.bkModelDefaultConfirm(k); }); }
-function commit(n, txt, from){ var k = n.k, v = parseVal(k, txt); S.expect = null; S.focus = null; spotOff(); applyValue(k, v, txt); confirmIt(k); note(function(a){ a.accepted[k] = { v:v, at:new Date().toISOString().slice(0, 10), from:from }; delete a.later; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; setTimeout(function(){ window.bkAssistNext(); }, 350); }
+function commit(n, txt, from){ var k = n.k, v = parseVal(k, txt); S.expect = null; S.focus = null; spotOff(); applyValue(k, v, txt); confirmIt(k); note(function(a){ a.accepted[k] = { v:v, at:new Date().toISOString().slice(0, 10), from:from }; delete a.later; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; var my = ++S.seq; setTimeout(function(){ if(S.seq === my) window.bkAssistNext(); }, 350); }
 window.bkAssistPrimary = function(){ var c = cmp(), n = c.next; if(!n) return; var inp = document.getElementById('as-in'), txt = inp ? inp.value : CS.val, changed = String(txt) !== String(CS.init);
   if(CS.phase === 'review'){ if(CS.rev && !CS.rev.blocked) commit(n, CS.rev.txt, 'entered'); return; }
   var r = reviewValue(n.k, txt); CS.val = txt; CS.rev = r;
@@ -153,7 +155,7 @@ window.bkAssistPrimary = function(){ var c = cmp(), n = c.next; if(!n) return; v
   commit(n, txt, n.suggest ? 'suggestion' : 'confirmed'); };
 window.bkAssistEdit = function(){ CS.phase = 'ask'; CS.rev = null; paint(true); };
 window.bkAssistReset = function(){ CS.val = CS.init; CS.phase = 'ask'; CS.rev = null; paint(true); };
-window.bkAssistLater = function(k){ S.focus = null; note(function(a){ a.later = a.later || {}; a.later[k] = true; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; window.bkAssistNext(); };
+window.bkAssistLater = function(k){ S.seq++; S.focus = null; note(function(a){ a.later = a.later || {}; a.later[k] = true; }); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; window.bkAssistNext(); };
 window.bkAssistDetails = function(){ CS.details = !CS.details; paint(true); };
 window.bkAssistFix = function(k, sheet){ if(k) return window.bkAssistFocus(k); spotOff(); CS = { k:null, phase:'ask', val:'', init:'', rev:null, details:false }; if(sheet) showSheet(sheet); };
 window.bkAssistLive = function(){ var inp = document.getElementById('as-in'), b = document.getElementById('as-pri'); if(!inp || !b) return; CS.val = inp.value; var ch = String(inp.value) !== String(CS.init), n = cmp().next; if(!n) return; var shown = dispVal(n.k, inp.value) || inp.value;
@@ -207,10 +209,10 @@ function later(){ if(!queued){ queued = true; (window.requestAnimationFrame || s
 
 /* an accepted answer: after the page's own handler has saved it, re-read the whole project; when the input the guide asked for is answered, go to what comes next */
 var tm = null;
-function settle(){ if(!isOn()) return; clearTimeout(tm); tm = setTimeout(function(){ var c = window.bkCompletion();
+function settle(){ if(!isOn()) return; clearTimeout(tm); tm = setTimeout(function(){ if(S.focus){ paint(true); return; } var c = window.bkCompletion();
   if(!isPaused() && S.expect && !c.missing.some(function(m){ return m.k === S.expect; }) && !(c.next && c.next.k === S.expect)){ S.expect = null; if(c.next){ S.expect = c.next.k; window.bkInputsGo(c.next.k); } }
   paint(true); }, 400); }
-document.addEventListener('change', settle, true);
+document.addEventListener('change', function(e){ if(e.target && e.target.closest && e.target.closest('#bk-as-card')) return; settle(); }, true);   /* typing in the card\u2019s own box is not an answer on the page */
 function start(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(later).observe(vp, { childList:true, subtree:true }); later(); if(typeof window.bkOnDealChange === 'function') window.bkOnDealChange(settle); }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 /* opening or creating a project: the assistant starts off for it (a session choice, not a saved one) */

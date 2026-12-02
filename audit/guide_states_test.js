@@ -11,7 +11,7 @@ const A = require(path.join(__dirname, 'deal.js'));
     await p.evaluate(([A, patch, scheme]) => { document.documentElement.classList.add('bk-auth-ok'); if (scheme === 'dark' && window.bkTheme) bkTheme.set('dark'); bkCreateNewDeal(A); const s = bkLoad(); Object.assign(s, patch); bkSave(s); showSheet('Home'); }, [A, patch || { acqLTV: '' }, scheme]); await p.waitForTimeout(800); return p; };
   const st = p => p.evaluate(() => { const c = document.getElementById('bk-as-card'), sp = document.getElementById('bk-spot'), dm = document.getElementById('bk-dim'), z = document.querySelector('.as-pz'); return { card: !!c, paused: !!z, spot: !!sp, dim: !!dm, sheet: currentSheet, txt: c ? c.innerText.replace(/\s+/g, ' ').slice(0, 90) : '', toggle: (document.getElementById('pl-guide-toggle') || {}).className }; });
   /* ---- navigation and pause / resume / off */
-  let p = await open(1440, 900); await p.evaluate(() => bkAssistOn()); await p.waitForTimeout(2800);
+  let p = await open(1440, 900); await p.evaluate(() => bkAssistOn()); await p.waitForFunction(() => document.getElementById('bk-spot') && document.getElementById('bk-as-card'), null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(300);
   const s1 = await st(p), nx = await p.evaluate(() => bkCompletion().next.k);
   check('Guide on from Home: the card opens on the page that holds the first input, with the input lit and the page dimmed', s1.card && s1.spot && s1.dim && s1.sheet !== 'Home' && /Loan-to-value/.test(s1.txt), JSON.stringify(s1));
   await p.evaluate(() => showSheet('Returns')); await p.waitForTimeout(1200); const s2 = await st(p);
@@ -60,7 +60,7 @@ const A = require(path.join(__dirname, 'deal.js'));
   for (const scheme of ['light', 'dark']) {
     const bads = [], notes = [];
     for (const [w, h, nm] of sizes) {
-      const q = await open(w, h, scheme); await q.evaluate(() => bkAssistOn()); await q.waitForTimeout(2800);
+      const q = await open(w, h, scheme); await q.evaluate(() => bkAssistOn()); await q.waitForFunction(() => document.getElementById('bk-spot') && document.getElementById('bk-as-card'), null, { timeout: 20000 }).catch(() => {}); await q.waitForTimeout(300);
       for (const kpi of [false, true]) {
         if (kpi && w <= 900) continue;
         if (kpi) { await q.evaluate(() => { const t = document.getElementById('bk-kpitab'); if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); }); await q.waitForTimeout(700); await q.evaluate(() => bkAssistFocus('acqLTV')); await q.waitForTimeout(1500); }
