@@ -139,5 +139,6 @@ echo "== Guide card (a card beside the input with one action; Next / Skip quiet;
 echo "== Guide every input (the card asks about each input with the right control; the scratch review equals what the page saves; one Undo; the answer is recorded)"; node audit/guide_types_test.js index.html | tail -1
 echo "== Guide debt figures (debt service and lender DSCR on the card equal the certified debt engine, NOI before and after reserves; the Debt page shows the same)"; node audit/guide_debt_figures_test.js index.html | tail -1
 echo "== Guide states (navigation, pause / resume / off, saved answer, undo, layout from desktop to small phone in light and dark, nothing obscured)"; node audit/guide_states_test.js index.html | tail -1
+echo "== Guide style (Quick shortens the wording only: same data, checks, review, conflicts and walk; the preference is the person's, kept across projects and sessions; every step of every analysis has both wordings)"; node audit/guide_quick_test.js index.html | tail -1
 echo "== ui";                                 node audit/ui_test.js index.html | tail -1
 echo "ALL AUDITS PASSED"
