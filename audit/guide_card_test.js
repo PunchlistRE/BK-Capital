@@ -32,6 +32,11 @@ const A = require(path.join(__dirname, 'deal.js'));
   check('on an input the person chose that already has a value, editing it and pressing Review keeps the page where it is, the input lit, and nothing saved until Confirm', f1.sheet === f0 && /Units/.test(f1.txt) && f1.pri === 'Confirm 121' && f1.spot && f1.saved === 120, JSON.stringify([f0, f1]));
   await fo.click('#as-pri'); await fo.waitForTimeout(1800); const f2 = await fo.evaluate(() => ({ saved: bkLoad().units, rec: !!(bkLoad()._assist && bkLoad()._assist.accepted && bkLoad()._assist.accepted.units) }));
   check('Confirm then saves it (121) and records it', f2.saved === 121 && f2.rec, JSON.stringify(f2)); await fo.close();
+  /* a newer choice cancels a step the guide had scheduled: confirm one input, and straight away choose another; the guide must not then move on from it */
+  const rc = await open(1440, 900, { acqLTV: '' }); await rc.fill('#as-in', '70'); await rc.click('#as-pri'); await rc.waitForTimeout(500); await rc.click('#as-pri'); await rc.waitForTimeout(60);
+  await rc.evaluate(() => bkAssistFocus('units')); await rc.waitForTimeout(2200);
+  const rc1 = await rc.evaluate(() => ({ title: (document.querySelector('#bk-as-card .as-t') || {}).textContent, sheet: currentSheet, spot: !!document.getElementById('bk-spot') }));
+  check('choosing another input right after confirming one is respected (the guide\u2019s own scheduled move to the next input does not override it)', /Units/.test(rc1.title) && rc1.sheet === 'Property' && rc1.spot, JSON.stringify(rc1)); await rc.close();
   /* the hard block */
   const rv = await p.evaluate(() => ({ typo: bkAssistReview('exitCap', '0.5'), ok: bkAssistReview('exitCap', '5.75'), pct: bkAssistReview('acqLTV', '150'), neg: bkAssistReview('purchasePrice', '-5'), none: bkAssistReview('acqRate', 'abc'), raw: JSON.stringify(bkLoad()) }));
   check('a value that creates a conflict (an exit cap of 0.5%) is blocked, with what conflicts and why; a sound value (5.75%) is not', rv.typo.blocked && /exit cap/i.test(rv.typo.problems[0].what) && !!rv.typo.problems[0].why && !rv.ok.blocked, JSON.stringify([rv.typo.problems[0], rv.ok.blocked]));
