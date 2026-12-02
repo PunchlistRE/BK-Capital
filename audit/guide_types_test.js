@@ -22,7 +22,7 @@ const A = require(path.join(__dirname, 'deal.js')), V = require(path.join(__dirn
       if (!(await p.evaluate(() => !!document.getElementById('as-in')))) { await p.waitForFunction(() => document.getElementById('as-in'), null, { timeout: 8000 }).catch(() => {}); }
       if (!(await p.evaluate(() => !!document.getElementById('as-in')))) { skipped.push(k + ' (card did not paint a box)'); fails.push(k + ': the card did not paint its box within 8s'); continue; }
       const smp = await p.evaluate((k) => { const el = document.getElementById('as-in'), f = BKReg.field(k); let cur = el.value;
-        if (el.tagName === 'SELECT') { const o = [...el.options].map(x => x.value).find(v => v !== cur); return o === undefined ? null : o; }
+        if (el.tagName === 'SELECT') { const o = [...el.options].map(x => x.value).find(v => v !== cur && v !== ''); return o === undefined ? null : o; }
         if (f.kind === 'pct') return String((Number(cur) || 5) + 1); if (f.kind === 'money') return String((Number(String(cur).replace(/[$,]/g, '')) || 1000) + 111); if (f.kind === 'int') return String((Number(cur) || 3) + 1); if (f.kind === 'num') return String((Number(cur) || 1) + 1);
         if (/^closing$/.test(k) || /date/i.test(k)) return '2/1/2027'; return String(cur || 'x') + ' B'; }, k);
       if (smp === null) { skipped.push(k + ' (one option)'); continue; }
