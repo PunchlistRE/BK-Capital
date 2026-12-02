@@ -51,6 +51,7 @@ html body #viewport a{ color:var(--ae-accent); }
 #bk-kpibar .kb-v{ font-size:21px; line-height:1.15; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #bk-kpibar .kb-s{ font-size:10.5px; color:#8FB4E3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 body.bk-has-kpibar{ padding-bottom:68px; }
+body.bk-has-kpibar.bk-kpi-closed{ padding-bottom:34px; }
 @media (max-width:900px){ #bk-kpibar{ display:none !important; } body.bk-has-kpibar{ padding-bottom:0; } }
 @media print{ #bk-kpibar{ display:none !important; } body.bk-has-kpibar{ padding-bottom:0; } }
 
