@@ -308,7 +308,7 @@ window.bkPackOpen = function(scope){
           var el = document.getElementById('pl-pack-n'); if(el) el.textContent = name + ' · ' + n + ' page' + (n === 1 ? '' : 's');
           var w = f.parentNode.clientWidth, sc = Math.min(1, (w - 24) / 816); if(sc < 1){ var fh = parseFloat(f.style.height) || 0; f.parentNode.style.overflowX = 'hidden'; f.style.transformOrigin = '0 0'; f.style.transform = 'scale(' + sc.toFixed(4) + ')'; f.style.margin = '0 0 ' + (-(fh * (1 - sc))).toFixed(1) + 'px ' + Math.max(0, (w - 816 * sc) / 2).toFixed(1) + 'px'; }   /* a transform with the height taken back, not CSS zoom: the same on every phone browser, and no blank space after the last page */ } catch(e){ var el2 = document.getElementById('pl-pack-n'); if(el2) el2.textContent = 'The report could not be laid out: ' + (e && e.message || e); } };
       (doc.fonts && doc.fonts.ready ? Promise.race([doc.fonts.ready, sleep(1500)]) : Promise.resolve()).then(run, run); });
-    f.srcdoc = html; busy = false;
+    f.srcdoc = typeof window.bkStampHtml === 'function' ? window.bkStampHtml(html, true) : html; busy = false;
   })().catch(function(e){ busy = false; window.bkPackClose(); modal('The report could not be built: ' + esc(e && e.message || e)); });
 };
 

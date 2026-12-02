@@ -1230,6 +1230,11 @@
 "close": "</script>"
 },
 {
+"file": "245-bk-prepare.js",
+"open": "\n<script id=\"bk-prepare\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"
