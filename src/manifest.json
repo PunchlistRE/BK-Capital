@@ -1320,6 +1320,11 @@
 "close": "</style>"
 },
 {
+"file": "248-bk-declutter.css",
+"open": "\n<style id=\"bk-declutter-css\">",
+"close": "</style>"
+},
+{
 "file": "163-markup.html",
 "open": "",
 "close": ""

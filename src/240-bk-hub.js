@@ -95,7 +95,7 @@ var home = function(){
   var o = prev.apply(this, arguments); if(!o || typeof o !== 'object') return o; var s = active() ? safe(function(){ return bkLoad(); }, null) : null, open = s && (s.name || s.dealId);
   /* no project open: the setup page's own analysis cards and document links stay exactly as they were, under the project list */
   if(!open) return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(false) + dropSaved(String(o.main || ''), true) });
-  return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(true) + '<div class="hub-cur">' + dropSaved(String(o.main || ''), false) + '</div>' }); };
+  return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(false) + '<div class="hub-cur">' + dropSaved(String(o.main || ''), false) + '</div>' }); };
 /* the hub lists the saved projects (and carries the heading), so the overview's own "Saved deals" list and the setup hero are not repeated under it */
 function dropSaved(html, hero){ var t = document.createElement('template'); t.innerHTML = html; var hs = t.content.querySelectorAll('.pl-h'); Array.prototype.forEach.call(hs, function(h){ if(/^saved deals$/i.test((h.textContent || '').trim())){ var n = h.nextElementSibling; if(n && n.classList.contains('pl-deals')) n.remove(); h.remove(); } }); if(hero){ var hh = t.content.querySelector('.pl-hero'); if(hh) hh.remove(); } return t.innerHTML; }
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Home', home); else RENDERERS['Home'] = home;
