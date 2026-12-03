@@ -27,7 +27,7 @@ function sig(list){ return list.map(function(f){ return f.id; }).join('|'); }
 
 /* ---- on the section */
 function sectionHtml(sheet, s){ var L = look(s).filter(function(f){ return homeOf(f) === sheet && !shownElsewhere(f, sheet); }); if(!L.length) return '';
-  return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b> to look at<span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
+  return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b><em class="bk-rb-t"> to look at</em><span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
 window.bkReviewBadgeHtml = sectionHtml;
 var queued = false, force = false;
 function paint(){ queued = false; var v = document.getElementById('viewport'); if(!v) return; var cur = safe(function(){ return currentSheet; }, ''), fr = v.querySelector('.sheet-frame'), has = v.querySelector('.bk-rb');
@@ -56,6 +56,7 @@ var css = [
   '#viewport .bk-rb[open] > summary::before,#viewport .bk-rs-all[open] > summary::before,#viewport .bk-rb-why[open] > summary::before{content:"\\25BE"}',
   '.bk-rb > summary{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;list-style:none;min-width:0}.bk-rb > summary::-webkit-details-marker{display:none}',
   '.bk-rb > summary b,.bk-rs-n{background:' + TINT('var(--ds-warn)', 14) + ';color:var(--ds-warn);font-weight:700;font-size:var(--ds-t-s);padding:1px 9px;border-radius:var(--ds-r3);white-space:nowrap}',
+  '.bk-rb > summary .bk-rb-t{font-style:normal;white-space:nowrap;flex:0 0 auto;margin-left:-4px}',
   '.bk-rb > summary span{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}',
   '.bk-rs-h{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}.bk-rs-h b{font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:700}',
   '.bk-rs-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}',

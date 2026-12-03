@@ -142,5 +142,6 @@ echo "== Guide states (navigation, pause / resume / off, saved answer, undo, lay
 echo "== Guide style (Quick shortens the wording only: same data, checks, review, conflicts and walk; the preference is the person's, kept across projects and sessions; every step of every analysis has both wordings)"; node audit/guide_quick_test.js index.html | tail -1
 echo "== Guide reach (with the long pages one group at a time, every input chosen in the Guide is opened, visible, lit and dimmed)"; node audit/guide_reach_test.js index.html | tail -1
 echo "== End to end (all eight analyses, start to finish: every menu sheet opens with clean text, the report and its PDF carry the figures on screen, the CSV exports equal the engines and the pages that show them, the levered IRR reads the same on Home, Returns and the footer)"; node audit/e2e_workflow_test.js index.html | tail -1
+echo "== Page rhythm and tidy-ups (12px between related blocks and 24px between sections on every sheet; the review row on one line; Print / PDF in the title row; callouts as one card; the empty state)"; node audit/rhythm_test.js index.html | tail -1
 echo "== ui";                                 node audit/ui_test.js index.html | tail -1
 echo "ALL AUDITS PASSED"
