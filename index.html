@@ -35211,7 +35211,7 @@ function sig(list){ return list.map(function(f){ return f.id; }).join('|'); }
 
 /* ---- on the section */
 function sectionHtml(sheet, s){ var L = look(s).filter(function(f){ return homeOf(f) === sheet && !shownElsewhere(f, sheet); }); if(!L.length) return '';
-  return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b> to look at<span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
+  return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b><em class="bk-rb-t"> to look at</em><span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
 window.bkReviewBadgeHtml = sectionHtml;
 var queued = false, force = false;
 function paint(){ queued = false; var v = document.getElementById('viewport'); if(!v) return; var cur = safe(function(){ return currentSheet; }, ''), fr = v.querySelector('.sheet-frame'), has = v.querySelector('.bk-rb');
@@ -35240,6 +35240,7 @@ var css = [
   '#viewport .bk-rb[open] > summary::before,#viewport .bk-rs-all[open] > summary::before,#viewport .bk-rb-why[open] > summary::before{content:"\\25BE"}',
   '.bk-rb > summary{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;list-style:none;min-width:0}.bk-rb > summary::-webkit-details-marker{display:none}',
   '.bk-rb > summary b,.bk-rs-n{background:' + TINT('var(--ds-warn)', 14) + ';color:var(--ds-warn);font-weight:700;font-size:var(--ds-t-s);padding:1px 9px;border-radius:var(--ds-r3);white-space:nowrap}',
+  '.bk-rb > summary .bk-rb-t{font-style:normal;white-space:nowrap;flex:0 0 auto;margin-left:-4px}',
   '.bk-rb > summary span{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}',
   '.bk-rs-h{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}.bk-rs-h b{font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:700}',
   '.bk-rs-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}',
@@ -36827,6 +36828,21 @@ var css = [
   '@media (max-width:720px){.bkp-r{grid-template-columns:minmax(0,1fr) auto auto}.bkp-r .bkp-c{grid-column:1 / -1;justify-self:start}#bkp{padding:0}.bkp-box{max-height:100vh;height:100%;border-radius:0}}@media print{#bkp,.bkp-card{display:none !important}}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-prepare-css'; st.textContent = css; document.head.appendChild(st);
+})();
+</script>
+<script id="bk-rhythm">/* PAGE RHYTHM AND TIDY-UPS (presentation only; no figure, rule or handler changes).
+   - the "Print / save as PDF" button of the pro-forma pages sits in the title row beside "Color key" (the same button and handler; it only changes place);
+   - with no project open, the page says so: html.bk-nodeal (the sidebar shows only its group headings and the step strip is hidden until there is a project to step through). */
+(function(){
+'use strict';
+var root = document.documentElement;
+function active(){ try { return typeof window.bkHasActiveDeal === 'function' ? !!window.bkHasActiveDeal() : true; } catch(e){ return true; } }
+function sync(){ root.classList.toggle('bk-nodeal', !active()); }
+function moveBar(){ var v = document.getElementById('viewport'); if(!v) return; var btn = v.querySelector('.pf > .pf-bar .pf-print'), wrap = v.querySelector('.title-block .bk-key-wrap'); if(!btn || !wrap) return;
+  var bar = btn.parentElement; wrap.insertBefore(btn, wrap.firstChild); if(bar && !bar.children.length) bar.remove(); }
+var queued = false; function later(){ if(queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function(){ queued = false; moveBar(); }); }
+function start(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(later).observe(vp, { childList:true, subtree:true }); later(); sync(); if(typeof window.bkOnDealChange === 'function') window.bkOnDealChange(sync); setInterval(sync, 700); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,
@@ -39243,6 +39259,30 @@ html body .bk-flow .bk-steps{ background:linear-gradient(to right, rgba(237,241,
 html body #viewport table.fin.bk-kv tbody tr > td:is(.v,:last-child){text-align:right !important}
 html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
 @media (max-width:720px){#viewport table.bk-kv td.rowlabel{white-space:normal}}
+</style>
+<style id="bk-rhythm-css">/* PAGE RHYTHM: two steps. 12px between related blocks; 24px between sections (the notes at the foot of a page, a heading that opens a new group). The pages used 0, 4, 6, 8, 10, 14, 16, 18 and 20px between blocks as well;
+   those all become 12. Spacing only: nothing is hidden, resized or reordered. */
+html body #viewport .main-col > :not(.bk-notes){ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .main-col > .bk-notes{ margin-top:24px !important; margin-bottom:12px !important; }
+html body #viewport .bk-pt-pane{ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .bk-pt-pane + .bk-pt-pane{ margin-top:0 !important; }
+html body #viewport .pf > *{ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .pf > h3{ margin:24px 0 8px !important; }
+html body #viewport .bk-pt-pane > .bk-notes{ margin-top:24px !important; }
+
+/* the pro-forma callouts read as one card with hairline dividers instead of separate boxes */
+html body #viewport .pf-ins{ display:block; gap:0; margin:12px 0 0; padding:0; border:1px solid var(--ae-line); background:var(--ae-cell); }
+html body #viewport .pf-ins li{ margin:0 !important; border:0 !important; border-top:1px solid var(--ae-line) !important; border-radius:0 !important; box-shadow:none !important; padding:10px 14px !important; }
+html body #viewport .pf-ins li:first-child{ border-top:0 !important; }
+
+/* Print / save as PDF in the title row, beside Color key */
+html body #viewport .title-block .bk-key-wrap{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+html body #viewport .title-block .bk-key-wrap > .pf-print{ order:-1; }
+@media print{ .bk-key-wrap .pf-print{ display:none !important; } }
+
+/* no project open: only the sidebar's group headings, and no step strip */
+html.bk-nodeal body .rail .rail-sub{ display:none !important; }
+html.bk-nodeal body .bk-flow .bk-steps{ display:none !important; }
 </style>
 </body>
 </html>

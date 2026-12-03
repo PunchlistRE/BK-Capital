@@ -1,0 +1,23 @@
+/* PAGE RHYTHM: two steps. 12px between related blocks; 24px between sections (the notes at the foot of a page, a heading that opens a new group). The pages used 0, 4, 6, 8, 10, 14, 16, 18 and 20px between blocks as well;
+   those all become 12. Spacing only: nothing is hidden, resized or reordered. */
+html body #viewport .main-col > :not(.bk-notes){ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .main-col > .bk-notes{ margin-top:24px !important; margin-bottom:12px !important; }
+html body #viewport .bk-pt-pane{ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .bk-pt-pane + .bk-pt-pane{ margin-top:0 !important; }
+html body #viewport .pf > *{ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .pf > h3{ margin:24px 0 8px !important; }
+html body #viewport .bk-pt-pane > .bk-notes{ margin-top:24px !important; }
+
+/* the pro-forma callouts read as one card with hairline dividers instead of separate boxes */
+html body #viewport .pf-ins{ display:block; gap:0; margin:12px 0 0; padding:0; border:1px solid var(--ae-line); background:var(--ae-cell); }
+html body #viewport .pf-ins li{ margin:0 !important; border:0 !important; border-top:1px solid var(--ae-line) !important; border-radius:0 !important; box-shadow:none !important; padding:10px 14px !important; }
+html body #viewport .pf-ins li:first-child{ border-top:0 !important; }
+
+/* Print / save as PDF in the title row, beside Color key */
+html body #viewport .title-block .bk-key-wrap{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+html body #viewport .title-block .bk-key-wrap > .pf-print{ order:-1; }
+@media print{ .bk-key-wrap .pf-print{ display:none !important; } }
+
+/* no project open: only the sidebar's group headings, and no step strip */
+html.bk-nodeal body .rail .rail-sub{ display:none !important; }
+html.bk-nodeal body .bk-flow .bk-steps{ display:none !important; }
