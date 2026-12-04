@@ -1235,6 +1235,11 @@
 "close": "</script>"
 },
 {
+"file": "246-bk-polish-pass.css",
+"open": "\n<style id=\"bk-polish-pass-css\">",
+"close": "</style>"
+},
+{
 "file": "246-bk-rhythm.js",
 "open": "\n<script id=\"bk-rhythm\">",
 "close": "</script>"

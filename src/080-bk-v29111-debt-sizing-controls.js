@@ -107,10 +107,10 @@ function panel(){
 
   /* --- constraint panel --- */
   var rows = [
-    ['Maximum LTV',          d.byLTV,        'acqLTV '   + pct(s.acqLTV) + ' \u00d7 ' + window.bkLtvBasisLabel(s, true), 'LTV'],
-    ['Maximum LTC',          d.byLTC,        'acqLTC '   + pct(s.acqLTC),        'LTC'],
-    ['Lender Minimum DSCR',  d.byDSCR,       'acqDSCR '  + (Number(s.acqDSCR)||0).toFixed(2)+'x', 'DSCR'],
-    ['Minimum Debt Yield',   d.byDebtYield,  Number(s.acqDebtYield)>0 ? 'acqDebtYield '+pct(s.acqDebtYield) : 'not applied', 'DEBT YIELD']
+    ['Maximum LTV',          d.byLTV,        'Max LTV '   + pct(s.acqLTV) + ' \u00d7 ' + window.bkLtvBasisLabel(s, true), 'LTV'],
+    ['Maximum LTC',          d.byLTC,        'Max LTC '   + pct(s.acqLTC),        'LTC'],
+    ['Lender Minimum DSCR',  d.byDSCR,       'Min Lender DSCR '  + (Number(s.acqDSCR)||0).toFixed(2)+'x', 'DSCR'],
+    ['Minimum Debt Yield',   d.byDebtYield,  Number(s.acqDebtYield)>0 ? 'Min debt yield '+pct(s.acqDebtYield) : 'not applied', 'DEBT YIELD']
   ];
   var body = rows.map(function(r){
     var isBinding = !off && d.binding === r[3];

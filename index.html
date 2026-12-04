@@ -10681,10 +10681,10 @@ function panel(){
 
   /* --- constraint panel --- */
   var rows = [
-    ['Maximum LTV',          d.byLTV,        'acqLTV '   + pct(s.acqLTV) + ' \u00d7 ' + window.bkLtvBasisLabel(s, true), 'LTV'],
-    ['Maximum LTC',          d.byLTC,        'acqLTC '   + pct(s.acqLTC),        'LTC'],
-    ['Lender Minimum DSCR',  d.byDSCR,       'acqDSCR '  + (Number(s.acqDSCR)||0).toFixed(2)+'x', 'DSCR'],
-    ['Minimum Debt Yield',   d.byDebtYield,  Number(s.acqDebtYield)>0 ? 'acqDebtYield '+pct(s.acqDebtYield) : 'not applied', 'DEBT YIELD']
+    ['Maximum LTV',          d.byLTV,        'Max LTV '   + pct(s.acqLTV) + ' \u00d7 ' + window.bkLtvBasisLabel(s, true), 'LTV'],
+    ['Maximum LTC',          d.byLTC,        'Max LTC '   + pct(s.acqLTC),        'LTC'],
+    ['Lender Minimum DSCR',  d.byDSCR,       'Min Lender DSCR '  + (Number(s.acqDSCR)||0).toFixed(2)+'x', 'DSCR'],
+    ['Minimum Debt Yield',   d.byDebtYield,  Number(s.acqDebtYield)>0 ? 'Min debt yield '+pct(s.acqDebtYield) : 'not applied', 'DEBT YIELD']
   ];
   var body = rows.map(function(r){
     var isBinding = !off && d.binding === r[3];
@@ -17509,7 +17509,7 @@ html body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr.gap > td{ height:6px 
       else if(r==='actions'){ var bw=0, bs=c.querySelectorAll('button'); [].forEach.call(bs,function(e){ var cs=getComputedStyle(e); bw+=e.offsetWidth+(parseFloat(cs.marginLeft)||0)+(parseFloat(cs.marginRight)||0)+4; }); var ccs=getComputedStyle(c); m=Math.max(m,bw+(parseFloat(ccs.paddingLeft)||0)+(parseFloat(ccs.paddingRight)||0)+4); }
       else if(r==='status'){ var ch=c.querySelector('.status-chip'); m=Math.max(m,ch?Math.max(tw(ch,t(ch))+44,ch.getBoundingClientRect().width+18):tw(c,own(c))+22); }   /* the label as drawn (letter spacing, marker, padding), not an estimate */
       else if(r==='amount'||r==='rate'||r==='period'){ var x=own(c), chp=c.querySelector('.status-chip'); if(chp){ m=Math.max(m,tw(chp,t(chp))+44,chp.getBoundingClientRect().width+18); chipW=Math.max(chipW,Math.ceil(chp.getBoundingClientRect().width+18)); } else if(/^(num|calc|empty)/.test(c.getAttribute('data-bk-kind')||'')||FIG.test(x)) m=Math.max(m,tw(c,x)+24); else if(x) txt=Math.max(txt,tw(c,x)+24); }
-      else m=Math.max(m,tw(c,own(c))+22); });
+      else { m=Math.max(m,tw(c,own(c))+22); var chs=c.querySelector('.status-chip'); if(chs) chipW=Math.max(chipW,Math.ceil(chs.getBoundingClientRect().width+18)); } });   /* a status chip in a text column ("Provisional" above its note) sets the column's least width: it never wraps */
     /* no column is narrower than its longest unbreakable word (an identifier, a long figure): text may wrap between words, never inside one */
     var word=0; o.body.concat([{cells:o.hs}]).forEach(function(row){ var c=row.cells[i]; if(!c || c.querySelector('select,input')) return; own(c).split(/\s+/).forEach(function(wd){ if(wd.length>1) word=Math.max(word,tw(c,wd)); }); });
     var res=Math.max(Math.ceil(word+24),Math.min(CEIL[r],Math.max(FLOOR[r],Math.ceil(m)))), full=Math.ceil(tw(o.hs[i],t(o.hs[i]))+22);
@@ -17586,7 +17586,7 @@ html body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr.gap > td{ height:6px 
       /* the least a column that takes spare width keeps: a note 160 px to stay readable, but never more than its longest note needs on one line */
       function fmin(o,r,i){ if(r!=='note') return r==='short'?96:(r==='amount'||r==='rate')?(need[r]||96):96; var m=wordMin(o,i); o.body.forEach(function(row){ var c=row.cells[i]; if(c && !c.querySelector('select,input')){ var cs=getComputedStyle(c); m=Math.max(m,tw(c,own(c))+(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)+4); } }); return Math.min(160,Math.ceil(m)); }
       units.forEach(function(L){ var n=L[0].roles.length, W=Math.min.apply(null,L.map(function(o){ return o.W; }));
-        L.forEach(function(o){ o.lmin=Math.min(labelNat(o),Math.max(o.W*0.24,140)); });
+        L.forEach(function(o){ o.lmin=Math.max(labelWord(o),Math.min(labelNat(o),Math.max(o.W*0.24,140))); });   /* never below the longest word of its header or its labels ("Assumption" was crushed) */
         function col(i){ var v=0; for(var j=0;j<L.length;j++){ if(L[j].w[i]==null) return null; v=Math.max(v,L[j].w[i]); } return v; }
         function lab(){ return Math.max.apply(null,L.map(function(o){ return o.w[0]!=null?o.w[0]:o.lmin; })); }
         function rest(){ var t=0; for(var i=1;i<n;i++){ var c=col(i); t+=c!=null?c:Math.max.apply(null,L.map(function(o){ return fmin(o,o.roles[i],i); })); } return t; }
@@ -17595,6 +17595,7 @@ html body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr.gap > td{ height:6px 
         if(over()) L.forEach(function(o){ if(o.w[0]!=null) o.w[0]=Math.max(W*0.2,W-rest()); });
         if(over()) L.forEach(function(o){ o.roles.forEach(function(r,i){ if(i && o.w[i]!=null && (r==='amount'||r==='rate')) o.w[i]=Math.max(Math.min(o.w[i],o.w[i]-12),figMin(o,i)); }); });
         if(over()) L.forEach(function(o){ o.roles.forEach(function(r,i){ if(i && o.w[i]!=null && (r==='amount'||r==='rate')) o.w[i]=Math.min(o.w[i],figMin(o,i)); }); });
+        if(over()) L.forEach(function(o){ o.roles.forEach(function(r,i){ if(i && o.w[i]!=null && r==='short'){ var mn=Math.max(96,figMin(o,i)); if(mn<o.w[i]) o.w[i]=mn; } }); });   /* short text wraps between its words before the table scrolls: the section-wide short width (up to its ceiling) was never given back */
         if(over()){ var ex=rest()+lab()-W; L.forEach(function(o){ var sl={}, tot=0; o.roles.forEach(function(r,i){ if(i && o.w[i]!=null && (r==='choice'||r==='input'||r==='status')){ var v=Math.max(0,o.w[i]-(r==='status'?figMin(o,i):fieldMin(o,r,i))); if(v){ sl[i]=v; tot+=v; } } });
             Object.keys(sl).forEach(function(i){ o.w[i]-=Math.min(sl[i],Math.ceil(ex*sl[i]/tot)); }); }); }   /* fields and status columns give back last, in proportion to the room each has (a badge never below its own width) */
         if(over()){ var lw0=Math.max.apply(null,L.map(function(o){ return labelWord(o); })), room=Math.max(lw0,W-rest()); L.forEach(function(o){ if(o.w[0]!=null) o.w[0]=room; else o.lmin=Math.min(o.lmin,room); }); }
@@ -23594,8 +23595,8 @@ function build(s, oldMain){
     + (kpis.length ? '<div class="pl-kpis">' + kpis.map(function(k){ return '<button type="button" class="pl-kpi ' + k[3] + '" ' + go(k[4]) + '><div class="k">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + esc(k[2]) + '</div></button>'; }).join('') + '</div>' : '')
     + '<div class="pl-next"><div><div class="t">Next step</div><div class="m">' + next[0] + '</div><div class="d">' + next[1] + '</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">' + ((gate && gate.capacity && gate.capacity.overage > 0) ? '<button type="button" class="pl-btn ghost" onclick="bkSizeLoanDialog()">Size loan to policy</button>' : '') + '<button type="button" class="pl-btn" ' + go(next[2]) + '>' + esc(next[3]) + ' &rarr;</button></div></div>'
     + '<div class="pl-h">Review checklist</div><div class="pl-check">' + rows.map(function(r, i){ return [r, i]; }).sort(function(a, b){ var o = { fail:0, warn:1, '':2, pass:3 }; return (o[a[0][0]] == null ? 2 : o[a[0][0]]) - (o[b[0][0]] == null ? 2 : o[b[0][0]]) || a[1] - b[1]; }).map(function(x){ var r = x[0]; return '<div class="pl-row ' + r[0] + '" role="button" tabindex="0" ' + go(r[3]) + '><span class="dot"></span><span class="l">' + r[1] + '</span><span class="r" title="' + esc(plain(r[2])) + '">' + r[2] + '</span><span class="go">Open &rarr;</span></div>'; }).join('') + '</div>'
-    + '<div class="pl-h">Go to</div><div class="pl-acts">' + acts.map(function(a){ return '<button type="button" class="pl-act" title="' + esc(a[1]) + '" ' + go(a[2]) + '><b>' + a[0] + '</b></button>'; }).join('') + '</div>'
-    + dealsBlock(L) + (inList ? '' : '<div style="margin-top:12px"><button type="button" class="status-chip" onclick="bkPortfolioAddCurrent()">SAVE THIS DEAL TO THE PORTFOLIO</button></div>')
+    + '<div class="pl-h">Go to</div><div class="pl-acts">' + acts.map(function(a){ return '<button type="button" class="pl-act" title="' + esc(a[1]) + '" ' + go(a[2]) + '><b>' + a[0] + '</b></button>'; }).join('') + (inList ? '' : '<button type="button" class="pl-act" title="Add this deal to the portfolio" onclick="bkPortfolioAddCurrent()"><b>Save this deal to the portfolio</b></button>') + '</div>'
+    + dealsBlock(L)
     + '<details class="pl-detail"><summary>Certification and module detail</summary>' + oldMain + '</details></div>';
 }
 RENDERERS['Home'] = function(){
@@ -36841,6 +36842,23 @@ var css = [
 var st = document.createElement('style'); st.id = 'bk-prepare-css'; st.textContent = css; document.head.appendChild(st);
 })();
 </script>
+<style id="bk-polish-pass-css">/* POLISH PASS (presentation only, on the design-system tokens: no color, font size or radius of its own). Three things a page-by-page review found, each on the shared component so every page that uses it is fixed together:
+   1  Text is wrapped, never cut off with "...": the Home review checklist, the model-defaults "Used for" notes and the Inputs index sub-lines lost words to an ellipsis.
+   2  The breadcrumb above a page title was 10px; it is the design system's smallest text size (11px) on every width.
+   3  On a phone the small labels in the strip under a page title (Property, Deal type, Status ...) were 9px; they are 11px, the design system's smallest text size. */
+/* Home checklist: rows stay ONE height (an earlier decision, pinned by audit/polish_test.js), so on a wide screen every row takes the height of the tallest and no row is cut off; on a phone every row shows two lines. */
+html body #viewport .pl-check{ display:grid; grid-auto-rows:1fr; }
+html body #viewport .pl-row{ height:auto; min-height:40px; padding-top:var(--ds-s2); padding-bottom:var(--ds-s2); }
+html body #viewport .pl-row .r{ white-space:normal; overflow:visible; text-overflow:clip; }
+@media (max-width:640px){ html body #viewport .pl-check{ display:block; } html body #viewport .pl-row{ height:80px; } html body #viewport .pl-row .r{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } }
+html body #viewport .bk-md-list li{ height:auto; min-height:34px; padding-top:var(--ds-s1); padding-bottom:var(--ds-s1); }
+html body #viewport .bk-md-u{ white-space:normal; overflow:visible; text-overflow:clip; }
+/* The review line's label ("2 to look at") is a bare text node: with a long message beside it, it shrank to a column ("to / look / at"). It stays on one line; the message beside it still ends with an ellipsis. */
+html body #viewport .bk-rb > summary{ white-space:nowrap; }
+html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
+html body .title-block .crumbs, html:not([data-theme="light"]) body .title-block .crumbs{ font-size:var(--ds-t-xs); }
+@media (max-width:760px){ html body .meta-strip .k, html:not([data-theme="light"]) body .meta-strip .k{ font-size:var(--ds-t-xs); } }
+</style>
 <script id="bk-rhythm">/* PAGE RHYTHM AND TIDY-UPS (presentation only; no figure, rule or handler changes).
    - the "Print / save as PDF" button of the pro-forma pages sits in the title row beside "Color key" (the same button and handler; it only changes place);
    - with no project open, the page says so: html.bk-nodeal (the sidebar shows only its group headings and the step strip is hidden until there is a project to step through). */
@@ -38711,7 +38729,7 @@ html:where(.bk-printing) body #viewport td:has(> .status-chip){ min-width:112px 
 html:where(.bk-printing) body #viewport table.fin.fin.fin td[data-bk-kind] .status-chip.status-chip:not(button){ white-space:nowrap !important; min-width:0 !important }
 
 /* a figure is never broken across two lines; a table too wide for its card scrolls sideways instead */
-html body #viewport table.fin td[data-bk-align="num"], html body #viewport table.fin td.bk-a-num{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important }
+html body #viewport table.fin td[data-bk-align="num"]:not([data-bk-kind="text"]), html body #viewport table.fin td.bk-a-num:not([data-bk-kind="text"]){ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important }   /* a figure never breaks; a sentence in a figure column ("$4,944,000 of $24,720,000 (20.00%)", which the table standard tags as text) wraps between its words */
 html body #viewport table.fin td[data-bk-kind="num"]{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important; padding-left:6px !important; padding-right:8px !important }
 html body #viewport table.fin.bk-yrs{ font-size:12.5px }
 /* bottom figures bar: the same navy, 7% see-through (no blur, no color shift) */
