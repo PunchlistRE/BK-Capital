@@ -1235,6 +1235,11 @@
 "close": "</script>"
 },
 {
+"file": "246-bk-rhythm.js",
+"open": "\n<script id=\"bk-rhythm\">",
+"close": "</script>"
+},
+{
 "file": "194-bk-nav.js",
 "open": "\n<script id=\"bk-nav\">",
 "close": "</script>"
@@ -1317,6 +1322,11 @@
 {
 "file": "210-bk-controls.css",
 "open": "\n<style id=\"bk-controls-css\">",
+"close": "</style>"
+},
+{
+"file": "246-bk-rhythm.css",
+"open": "\n<style id=\"bk-rhythm-css\">",
 "close": "</style>"
 },
 {

@@ -141,6 +141,23 @@ echo "== Guide debt figures (debt service and lender DSCR on the card equal the 
 echo "== Guide states (navigation, pause / resume / off, saved answer, undo, layout from desktop to small phone in light and dark, nothing obscured)"; node audit/guide_states_test.js index.html | tail -1
 echo "== Guide style (Quick shortens the wording only: same data, checks, review, conflicts and walk; the preference is the person's, kept across projects and sessions; every step of every analysis has both wordings)"; node audit/guide_quick_test.js index.html | tail -1
 echo "== Guide reach (with the long pages one group at a time, every input chosen in the Guide is opened, visible, lit and dimmed)"; node audit/guide_reach_test.js index.html | tail -1
+echo "== Control names (every input, select and text area on every sheet has a name a screen reader can say; both decks)"; node audit/control_names_test.js index.html | tail -1
+echo "== Property CF print (one 6.5 pt statement size on every table, months across, nothing below the 6 pt floor, 5 and 10 year holds)"; node audit/pcf_print_test.js index.html | tail -1
 echo "== End to end (all eight analyses, start to finish: every menu sheet opens with clean text, the report and its PDF carry the figures on screen, the CSV exports equal the engines and the pages that show them, the levered IRR reads the same on Home, Returns and the footer)"; node audit/e2e_workflow_test.js index.html | tail -1
+echo "== Page rhythm and tidy-ups (12px between related blocks and 24px between sections on every sheet; the review row on one line; Print / PDF in the title row; callouts as one card; the empty state)"; node audit/rhythm_test.js index.html | tail -1
+echo "== Debt structure (loan type, rate structure fixed / fixed SOFR-based / floating, repayment and terms, covenants, all calculated by the one debt engine)"; node audit/debt_structure_test.js index.html | tail -1
+echo "== Valuation engine (PV, NPV, FV, break-even rate, maximum supportable purchase price over the deal's own dated monthly cash flows)"; node audit/valuation_engine_test.js index.html | tail -1
+echo "== Valuation workspace on the Present Value Report (the hierarchy table equals the valuation engine; pricing at a proposed price)"; node audit/valuation_workspace_test.js index.html | tail -1
+echo "== Investment Target (the required annual return = (target / capital)^(1 / years) - 1 through the valuation engine, on Debt > Compare)"; node audit/investment_target_test.js index.html | tail -1
+echo "== Hold & Disposition analysis (sell today vs hold, from the hold engine; its page, report, menus, summary tiles and checks)"; node audit/hold_analysis_test.js index.html | tail -1
+echo "== Portfolio Analysis (the saved deals added up from the existing per-deal and consolidated engines)"; node audit/portfolio_analysis_test.js index.html | tail -1
+echo "== Business Valuation & Underwriting analysis (summary, checks and report read from the business engine)"; node audit/business_analysis_test.js index.html | tail -1
+echo "== Waterfall one-page summary (one US Letter page at every hold, nothing clipped, totals tie to the engine)"; node audit/waterfall_summary_test.js index.html | tail -1
+echo "== Bottom key-figure band (order, no LTV text in the Loan Amount cell, fill and legibility)"; node audit/footer_test.js index.html | tail -1
+echo "== Cell states (the financial-model convention: input blue on pale yellow, calculated plain, linked green, N/A grey, in Light and Night)"; node audit/cell_state_test.js index.html | tail -1
+echo "== Keyboard and phone menu (the sheet list is reachable and operable from the keyboard; group headings fold and say which they are)"; node audit/nav_keyboard_test.js index.html | tail -1
+echo "== Phone layout and controls (no sheet cut off at the right edge, no drop-down showing part of its value, tap targets)"; node audit/phone_layout_test.js index.html | tail -1
+echo "== Print / PDF on the page (a printout is the light theme on US Letter, every year of the hold present, nothing past the margins)"; node audit/print_light_test.js index.html | tail -1
+echo "== Print parity (the same words and the same picture of every page, for the investor PDF, the waterfall summary and the key sheet prints)"; node audit/print_parity_test.js index.html | tail -1
 echo "== ui";                                 node audit/ui_test.js index.html | tail -1
 echo "ALL AUDITS PASSED"

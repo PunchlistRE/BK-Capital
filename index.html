@@ -29443,7 +29443,7 @@ function num(x){ var v = Number(x); return isFinite(v) ? v : NaN; }
 function M(v){ return !isFinite(v) ? '—' : (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US'); }
 function P2(v){ return !isFinite(v) ? '—' : (v * 100).toFixed(2) + '%'; }
 
-var CSS = 'table.bk-measure-wrap td,table.bk-measure-wrap th{white-space:normal !important}table.bk-measure-wrap .status-chip{white-space:nowrap !important}#bk-print-head,#bk-print-foot,.bk-print-sel{display:none}table.bk-print-clone{display:none}.bk-pcf-pm-set{position:absolute;left:0;top:0;width:1px;height:0;overflow:hidden;visibility:hidden;margin:0;padding:0}#viewport table.bk-print-own-m,#viewport table.bk-print-own-m th,#viewport table.bk-print-own-m thead th,#viewport table.bk-print-own-m td{font-size:6.5pt !important;padding:2px 3px !important;min-width:0 !important;letter-spacing:normal !important}#viewport table.bk-print-own-m caption{display:none !important}#viewport table.pf-tbl.bk-print-own-m td:first-child,#viewport table.pf-tbl.bk-print-own-m th:first-child{white-space:normal !important}#viewport table.pf-tbl.bk-print-own-m td:not(:first-child),#viewport table.pf-tbl.bk-print-own-m th:not(:first-child){white-space:nowrap !important}html body #viewport table.bk-print-own-m td,html body #viewport table.bk-print-own-m th,html body #viewport table.bk-print-own-m td[data-bk-kind="num"]{padding:2px 3px !important;font-size:6.5pt !important}.title-block{position:relative}.title-block .bk-print-btn{position:absolute;top:12px;right:128px;z-index:2}.title-block:not(:has(.bk-key-wrap)) .bk-print-btn{right:18px}@media (max-width:760px){.title-block .bk-print-btn{position:static;margin:6px 0 0}}'
+var CSS = 'table.bk-measure-wrap td,table.bk-measure-wrap th{white-space:normal !important}table.bk-measure-wrap .status-chip{white-space:nowrap !important}#bk-print-head,#bk-print-foot,.bk-print-sel{display:none}table.bk-print-clone{display:none}.bk-pcf-pm-set{position:absolute;left:0;top:0;width:1px;height:0;overflow:hidden;visibility:hidden;margin:0;padding:0}#viewport table.bk-print-own-m,#viewport table.bk-print-own-m th,#viewport table.bk-print-own-m thead th,#viewport table.bk-print-own-m td{font-size:6.5pt !important;padding:2px 3px !important;min-width:0 !important;letter-spacing:normal !important}#viewport table.bk-print-own-m caption{display:none !important}#viewport table.pf-tbl.bk-print-own-m td:first-child,#viewport table.pf-tbl.bk-print-own-m th:first-child{white-space:normal !important}#viewport table.pf-tbl.bk-print-own-m td:not(:first-child),#viewport table.pf-tbl.bk-print-own-m th:not(:first-child){white-space:nowrap !important}html body #viewport table.bk-print-own-m.bk-print-own-m td,html body #viewport table.bk-print-own-m.bk-print-own-m th,html body #viewport table.bk-print-own-m.bk-print-own-m td[data-bk-kind="num"]{padding:2px 3px !important;font-size:6.5pt !important}.title-block{position:relative}.title-block .bk-print-btn{position:absolute;top:12px;right:128px;z-index:2}.title-block:not(:has(.bk-key-wrap)) .bk-print-btn{right:18px}@media (max-width:760px){.title-block .bk-print-btn{position:static;margin:6px 0 0}}'
  + '@media print{#viewport table.fin td,#viewport table.fin th,#viewport table.rp-tbl td{white-space:normal !important;overflow-wrap:break-word}#viewport table .status-chip{white-space:nowrap !important}#viewport .tbl-wrap{overflow:visible !important}#viewport select.bk-print-hasval{display:none !important}#viewport .bk-print-sel{display:inline !important;font-weight:600}'
  + 'html,body{background:#fff !important;color:#14202b !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
  + '.rail,.brand-bar,.tabnav,.tabnav-primary,.bk-flow,.bk-stepnav,.bk-case,.side-col,.title-block,.bk-dui,.pf-bar,.rp-bar,.bk-rail-toggle,#bk-sync-status,#bk-auth-gate,#pl-palette,#pl-modal,#pl-tip,.color-key,.bk-key-wrap,.bk-print-btn,.ae-hint,.bk-notes,.bk-addrow,.bk-guide,#bk-guide,.bk-reqbar,.bk-undo,.bk-savebar,.bk-hint,.bk-scrollhint,.bk-scroll-hint,button,.pl-hbtn,.bk-btn,.pl-btn,select{display:none !important}'
@@ -34883,7 +34883,7 @@ html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(2){ --bk-
 html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(3){ --bk-cw:22% !important; width:22% !important; text-align:center !important; }
 html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(4){ --bk-cw:16% !important; width:16% !important; text-align:left !important; }
 html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:44px !important; vertical-align:middle; }
-html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ display:block; white-space:normal; overflow-wrap:anywhere; }   /* wraps: it was cut off with "...", and the table standard counts a cut-off cell as spilling out of it */
 @media (max-width:720px){ html body #viewport details.bk-ix-g table.bk-ix-t{ table-layout:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td){ width:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:auto; } html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; } }
 #viewport .bk-ix-rv{ display:block; text-align:right; }
 </style>
@@ -35215,7 +35215,7 @@ function sig(list){ return list.map(function(f){ return f.id; }).join('|'); }
 
 /* ---- on the section */
 function sectionHtml(sheet, s){ var L = look(s).filter(function(f){ return homeOf(f) === sheet && !shownElsewhere(f, sheet); }); if(!L.length) return '';
-  return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b> to look at<span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
+  return '<details class="bk-rb" data-sig="' + esc(sig(L)) + '"><summary><b>' + L.length + '</b><em class="bk-rb-t"> to look at</em><span>' + esc(L[0].title) + (L.length > 1 ? ' and ' + (L.length - 1) + ' more' : '') + '</span></summary>' + L.map(function(f){ return row(f, true); }).join('') + '</details>'; }
 window.bkReviewBadgeHtml = sectionHtml;
 var queued = false, force = false;
 function paint(){ queued = false; var v = document.getElementById('viewport'); if(!v) return; var cur = safe(function(){ return currentSheet; }, ''), fr = v.querySelector('.sheet-frame'), has = v.querySelector('.bk-rb');
@@ -35244,6 +35244,7 @@ var css = [
   '#viewport .bk-rb[open] > summary::before,#viewport .bk-rs-all[open] > summary::before,#viewport .bk-rb-why[open] > summary::before{content:"\\25BE"}',
   '.bk-rb > summary{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;list-style:none;min-width:0}.bk-rb > summary::-webkit-details-marker{display:none}',
   '.bk-rb > summary b,.bk-rs-n{background:' + TINT('var(--ds-warn)', 14) + ';color:var(--ds-warn);font-weight:700;font-size:var(--ds-t-s);padding:1px 9px;border-radius:var(--ds-r3);white-space:nowrap}',
+  '.bk-rb > summary .bk-rb-t{font-style:normal;white-space:nowrap;flex:0 0 auto;margin-left:-4px}',
   '.bk-rb > summary span{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}',
   '.bk-rs-h{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}.bk-rs-h b{font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:700}',
   '.bk-rs-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}',
@@ -35963,7 +35964,9 @@ window.bkScenarioCompare = function(A, B, opts){
 var selA = 'current', selB = 'case:Downside', selM = 'irr', result = null, busy = false;
 function fv(m, v){ if(v === null || v === undefined || !isFinite(v)) return 'n/a'; if(m.kind === 'money'){ var a = Math.abs(v), t = '$' + Math.round(a).toLocaleString('en-US'); return v < 0 ? '(' + t + ')' : t; } if(m.kind === 'pct') return (v * 100).toFixed(2) + '%'; return v.toFixed(2) + 'x'; }
 function fd(m, v){ if(v === null || v === undefined || !isFinite(v)) return 'n/a'; var s = v > 0 ? '+' : v < 0 ? '−' : ''; var a = Math.abs(v); if(Math.abs(v) < (m.kind === 'money' ? 0.5 : 5e-7)) return '–'; if(m.kind === 'money') return s + '$' + Math.round(a).toLocaleString('en-US'); if(m.kind === 'pct') return s + (a * 100).toFixed(2) + ' pts'; return s + a.toFixed(2) + 'x'; }
-function sel(id, cur){ var S = window.bkScenarioSources(); return '<select id="' + id + '" onchange="bkScenarioPick(\'' + id + '\',this.value)">' + S.map(function(o){ return '<option value="' + esc(o.key) + '"' + (o.key === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>'; }
+/* the two drop-downs sit inside a sentence ("Compare A with B"); a screen reader needs each one named */
+var SEL_NAME = { 'bk-sc-a':'Scenario A, the first state to compare', 'bk-sc-b':'Scenario B, the second state to compare' };
+function sel(id, cur){ var S = window.bkScenarioSources(); return '<select id="' + id + '" aria-label="' + (SEL_NAME[id] || 'Scenario') + '" onchange="bkScenarioPick(\'' + id + '\',this.value)">' + S.map(function(o){ return '<option value="' + esc(o.key) + '"' + (o.key === cur ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>'; }
 window.bkScenarioPick = function(id, v){ if(id === 'bk-sc-a') selA = v; else if(id === 'bk-sc-b') selB = v; else if(id === 'bk-sc-m') selM = v; if(id !== 'bk-sc-m') result = null; if(typeof showSheet === 'function') showSheet('Scenarios'); };
 window.bkScenarioRunCompare = function(){ if(busy) return; busy = true; try { var A = window.bkScenarioInputs(selA), B = window.bkScenarioInputs(selB); result = A && B ? window.bkScenarioCompare(A, B) : { ok:false, errors:['One of the scenarios could not be found.'] }; result.labels = [selA, selB]; } finally { busy = false; } if(typeof showSheet === 'function') showSheet('Scenarios'); };
 window.bkScenarioSaveFromPage = function(){ var n = document.getElementById('bk-sc-name'), nt = document.getElementById('bk-sc-note'); var id = window.bkScenarioSave(n && n.value, nt && nt.value); if(id && typeof showSheet === 'function') showSheet('Scenarios'); };
@@ -36661,9 +36664,9 @@ var LAB = { completed:'Completed', started:'In Progress', review:'Needs Review',
 var cache = { fp:'', pages:null };
 function pages(){ var s = safe(function(){ return bkLoad(); }, null); if(!s) return null; var fp = window.bkFingerprint(s) + '|' + (s.dealType || '') + '|' + (s.analysisType || ''); if(cache.fp === fp && cache.pages) return cache.pages; var c = safe(function(){ return window.bkCompletion(); }, null); cache = { fp:fp, pages:c ? c.pages : null }; return cache.pages; }
 function roll(list){ return window.bkRollStatus(list); }
-function mark(st, tip){ var i = document.createElement('i'); i.className = 'pg-st ' + st; i.setAttribute('role', 'img'); i.setAttribute('aria-label', LAB[st]); i.title = tip || LAB[st]; return i; }
+function mark(st, tip, pct){ var i = document.createElement('i'); i.className = 'pg-st ' + st; i.setAttribute('role', 'img'); i.setAttribute('aria-label', LAB[st]); i.title = tip || LAB[st]; if(st === 'started' && pct != null) i.style.setProperty('--pg-p', String(Math.max(8, Math.min(92, pct)))); return i; }   /* an in-progress ring fills by the share of the page's inputs entered (never fully empty or full: those are the other two statuses) */
 /* every box goes in one column at the right of the row, whatever the row is (a page, a group heading, a tab), so the column reads straight down the sidebar */
-function put(el, st, tip){ el.appendChild(mark(st, tip)); }
+function put(el, st, tip, pct){ el.appendChild(mark(st, tip, pct)); }
 /* a section heading (a sidebar tab) says its status in words, centred between its title and its count: absolutely placed, so it can never change the row's height or width */
 function putText(el, st, tip){ var t = document.createElement('span'); t.className = 'pg-tx ' + st; t.textContent = LAB[st]; t.title = tip || LAB[st]; el.appendChild(t); }
 function decorate(){ var rail = document.getElementById('rail'); if(!rail) return; var P = active() ? pages() : null;
@@ -36671,7 +36674,7 @@ function decorate(){ var rail = document.getElementById('rail'); if(!rail) retur
   var any = false;
   Array.prototype.forEach.call(rail.querySelectorAll('.rail-group'), function(g){ var inGroup = [], subs = {}, curSub = null;
     Array.prototype.forEach.call(g.children, function(el){ if(el.classList.contains('rail-sub')){ curSub = el; subs[curSub.textContent] = { el:el, sts:[] }; }
-      else if(el.classList.contains('rail-item')){ var q = P[el.dataset.sheet]; if(q){ put(el, q.status, LAB[q.status] + (q.total ? ': ' + q.entered + ' of ' + q.total + ' inputs entered' : '')); inGroup.push(q.status); any = true; if(curSub) subs[curSub.textContent].sts.push(q.status); } } });
+      else if(el.classList.contains('rail-item')){ var q = P[el.dataset.sheet]; if(q){ put(el, q.status, LAB[q.status] + (q.total ? ': ' + q.entered + ' of ' + q.total + ' inputs entered' : ''), q.total ? Math.round(100 * q.entered / q.total) : null); inGroup.push(q.status); any = true; if(curSub) subs[curSub.textContent].sts.push(q.status); } } });
     var lab = g.querySelector('.rail-group-label'), r = roll(inGroup); if(lab && r){ putText(lab, r, 'This section: ' + LAB[r].toLowerCase()); lab.setAttribute('data-pg', r); lab.setAttribute('title', (lab.textContent.replace(LAB[r], '').replace(/\d+\s*$/, '').trim() || '') + ': ' + LAB[r]); } });
   if(any){ var lg = document.createElement('div'); lg.className = 'pg-legend'; lg.setAttribute('aria-label', 'Status key'); lg.innerHTML = ['completed', 'started', 'review', 'notstarted', 'na'].map(function(k){ return '<span><i class="pg-st ' + k + '" aria-hidden="true"></i>' + LAB[k] + '</span>'; }).join('');
     var first = rail.querySelector('.rail-group'); if(first && first.parentNode) first.parentNode.insertBefore(lg, first); else rail.insertBefore(lg, rail.firstChild); } }
@@ -36683,20 +36686,25 @@ if(typeof window.bkOnDealChange === 'function') window.bkOnDealChange(later);   
 var css = [
   /* small solid boxes in one column at the right of each row, directly under the input-count badges (a heading's own box sits just left of its count). The vivid fills are the app's existing dark-theme status colours: the sidebar is dark in both themes, so they hold 4.5:1 or better against it and 3:1 against its selected row. */
   '.rail .rail-item,.rail .rail-sub,.rail .rail-group-label{position:relative}',
-  '.pg-st{position:absolute;right:15px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:2px;box-sizing:border-box;font-style:normal;flex:0 0 auto}',
+  '.pg-st{position:absolute;right:16px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;box-sizing:border-box;font-style:normal;flex:0 0 auto;border:1.5px solid transparent}',
+  /* one shape per status, so colour is never the only signal: solid circle = completed; ring filled by the share entered = in progress; diamond = needs review; hollow ring = not started; dashed ring = n/a */
+  '.pg-st.completed{background:var(--ds-st-done);border-color:var(--ds-st-done)}',
+  '.pg-st.started{border-color:var(--ds-st-start);background:conic-gradient(var(--ds-st-start) calc(var(--pg-p,50) * 1%),transparent 0)}',
+  '.pg-st.review{width:8px;height:8px;margin-top:-4px;border:0;border-radius:1.5px;transform:rotate(45deg);background:var(--ds-st-review)}',
+  '.pg-st.notstarted{border-color:var(--ds-st-idle);background:transparent}',
+  '.pg-st.na{border:1px dashed var(--ds-st-idle);background:transparent;opacity:.7}',
   /* the section status as the app's own status pill (src/007 .status-chip: dot, small bold capitals, tinted fill, fully rounded), in the sidebar's vivid colours; absolute, so a row never grows */
   '.pg-tx{position:absolute;left:60%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 8px;border-radius:20px;pointer-events:none}',
   '.pg-tx::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}',
   '.pg-tx.completed{color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 16%,transparent)}.pg-tx.started{color:var(--ds-st-start);background:color-mix(in srgb,var(--ds-st-start) 16%,transparent)}.pg-tx.review{color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 16%,transparent)}',
   '.pg-tx.notstarted,.pg-tx.na{color:var(--ds-st-idle);background:color-mix(in srgb,var(--ds-st-idle) 14%,transparent)}',
-  '.pg-st.completed{background:var(--ds-st-done)}.pg-st.started{background:var(--ds-st-start)}.pg-st.review{background:var(--ds-st-review)}.pg-st.notstarted{background:var(--ds-st-idle)}.pg-st.na{background:transparent;border:1px dashed var(--ds-st-idle)}',
   /* collapsed sidebar: the group letter chips only, each with a small status dot; no page squares, pills or legend (the full rail has them) */
   'html.bk-rail-collapsed body #rail .rail-group .rail-item,html.bk-rail-collapsed body #rail .rail-group .rail-sub,html.bk-rail-collapsed #rail .pg-tx,html.bk-rail-collapsed #rail .pg-legend{display:none !important}',
   'html.bk-rail-collapsed .rail .rail-group-label{position:relative;height:28px;margin:0 auto}',
   'html.bk-rail-collapsed .rail .rail-group-label[data-pg]::after{content:"";display:block !important;position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1.5px solid transparent;background-clip:padding-box;opacity:1 !important}',
   'html.bk-rail-collapsed .rail .rail-group-label[data-pg="completed"]::after{background:var(--ds-st-done)}html.bk-rail-collapsed .rail .rail-group-label[data-pg="started"]::after{background:var(--ds-st-start)}html.bk-rail-collapsed .rail .rail-group-label[data-pg="review"]::after{background:var(--ds-st-review)}html.bk-rail-collapsed .rail .rail-group-label[data-pg="notstarted"]::after{background:var(--ds-st-idle)}html.bk-rail-collapsed .rail .rail-group-label[data-pg="na"]::after{background:transparent;border:1.5px dashed var(--ds-st-idle)}',
   '.pg-legend{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-s2) var(--ds-s3);margin:var(--ds-s3) var(--ds-s3) var(--ds-s3);padding:var(--ds-s3);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:var(--ds-r2);font-size:var(--ds-t-xs);line-height:1.2}.rail .pg-legend,.rail .pg-legend span{color:inherit}',
-  '.pg-legend::before{content:"Status";grid-column:1 / -1;font-size:var(--ds-t-xs);letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.85}.pg-legend span{display:flex;align-items:center;gap:var(--ds-s2)}.pg-legend .pg-st{position:static;margin:0;flex:0 0 10px}'
+  '.pg-legend::before{content:"Status";grid-column:1 / -1;font-size:var(--ds-t-xs);letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.85}.pg-legend span{display:flex;align-items:center;gap:var(--ds-s2)}.pg-legend .pg-st{position:static;margin:0 1px;flex:0 0 9px}.pg-legend .pg-st.review{margin:0 1px}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-pagestatus-css'; st.textContent = css; document.head.appendChild(st);
 })();
@@ -36831,6 +36839,21 @@ var css = [
   '@media (max-width:720px){.bkp-r{grid-template-columns:minmax(0,1fr) auto auto}.bkp-r .bkp-c{grid-column:1 / -1;justify-self:start}#bkp{padding:0}.bkp-box{max-height:100vh;height:100%;border-radius:0}}@media print{#bkp,.bkp-card{display:none !important}}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-prepare-css'; st.textContent = css; document.head.appendChild(st);
+})();
+</script>
+<script id="bk-rhythm">/* PAGE RHYTHM AND TIDY-UPS (presentation only; no figure, rule or handler changes).
+   - the "Print / save as PDF" button of the pro-forma pages sits in the title row beside "Color key" (the same button and handler; it only changes place);
+   - with no project open, the page says so: html.bk-nodeal (the sidebar shows only its group headings and the step strip is hidden until there is a project to step through). */
+(function(){
+'use strict';
+var root = document.documentElement;
+function active(){ try { return typeof window.bkHasActiveDeal === 'function' ? !!window.bkHasActiveDeal() : true; } catch(e){ return true; } }
+function sync(){ root.classList.toggle('bk-nodeal', !active()); }
+function moveBar(){ var v = document.getElementById('viewport'); if(!v) return; var btn = v.querySelector('.pf > .pf-bar .pf-print'), wrap = v.querySelector('.title-block .bk-key-wrap'); if(!btn || !wrap) return;
+  var bar = btn.parentElement; wrap.insertBefore(btn, wrap.firstChild); if(bar && !bar.children.length) bar.remove(); }
+var queued = false; function later(){ if(queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function(){ queued = false; moveBar(); }); }
+function start(){ var vp = document.getElementById('viewport'); if(vp) new MutationObserver(later).observe(vp, { childList:true, subtree:true }); later(); sync(); if(typeof window.bkOnDealChange === 'function') window.bkOnDealChange(sync); setInterval(sync, 700); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
 <script id="bk-nav">/* NAVIGATION, ONE DEFINITION (2.1, owner's November 2026 regrouping). Tab -> groups -> sheets, defined once here, drives all three: the top tabs (NAV_TABS), the sub-tab row under them and the side menu (the vertical version of the same tabs,
@@ -39247,6 +39270,30 @@ html body .bk-flow .bk-steps{ background:linear-gradient(to right, rgba(237,241,
 html body #viewport table.fin.bk-kv tbody tr > td:is(.v,:last-child){text-align:right !important}
 html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
 @media (max-width:720px){#viewport table.bk-kv td.rowlabel{white-space:normal}}
+</style>
+<style id="bk-rhythm-css">/* PAGE RHYTHM: two steps. 12px between related blocks; 24px between sections (the notes at the foot of a page, a heading that opens a new group). The pages used 0, 4, 6, 8, 10, 14, 16, 18 and 20px between blocks as well;
+   those all become 12. Spacing only: nothing is hidden, resized or reordered. */
+html body #viewport .main-col > :not(.bk-notes){ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .main-col > .bk-notes{ margin-top:24px !important; margin-bottom:12px !important; }
+html body #viewport .bk-pt-pane{ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .bk-pt-pane + .bk-pt-pane{ margin-top:0 !important; }
+html body #viewport .pf > *{ margin-top:0 !important; margin-bottom:12px !important; }
+html body #viewport .pf > h3{ margin:24px 0 8px !important; }
+html body #viewport .bk-pt-pane > .bk-notes{ margin-top:24px !important; }
+
+/* the pro-forma callouts read as one card with hairline dividers instead of separate boxes */
+html body #viewport .pf-ins{ display:block; gap:0; margin:12px 0 0; padding:0; border:1px solid var(--ae-line); background:var(--ae-cell); }
+html body #viewport .pf-ins li{ margin:0 !important; border:0 !important; border-top:1px solid var(--ae-line) !important; border-radius:0 !important; box-shadow:none !important; padding:10px 14px !important; }
+html body #viewport .pf-ins li:first-child{ border-top:0 !important; }
+
+/* Print / save as PDF in the title row, beside Color key */
+html body #viewport .title-block .bk-key-wrap{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+html body #viewport .title-block .bk-key-wrap > .pf-print{ order:-1; }
+@media print{ .bk-key-wrap .pf-print{ display:none !important; } }
+
+/* no project open: only the sidebar's group headings, and no step strip */
+html.bk-nodeal body .rail .rail-sub{ display:none !important; }
+html.bk-nodeal body .bk-flow .bk-steps{ display:none !important; }
 </style>
 <style id="bk-declutter-css">/* LESS ABOVE THE QUESTION (presentation only, design-system tokens only). On a Guide step the Ask box (a title, a sentence, a field and four example links), a three-row strip of eleven step chips and its key took
    about 330px before the question the person came to answer. Now the Ask box is one row (the examples appear when the field has focus) and the steps are the current step and "All N steps", as they already are on a
