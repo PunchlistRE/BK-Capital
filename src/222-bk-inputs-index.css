@@ -27,6 +27,6 @@ html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(2){ --bk-
 html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(3){ --bk-cw:22% !important; width:22% !important; text-align:center !important; }
 html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td):nth-child(4){ --bk-cw:16% !important; width:16% !important; text-align:left !important; }
 html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:44px !important; vertical-align:middle; }
-html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ display:block; white-space:normal; overflow-wrap:anywhere; }   /* wraps: it was cut off with "...", and the table standard counts a cut-off cell as spilling out of it */
 @media (max-width:720px){ html body #viewport details.bk-ix-g table.bk-ix-t{ table-layout:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td){ width:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:auto; } html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; } }
 #viewport .bk-ix-rv{ display:block; text-align:right; }
