@@ -10677,10 +10677,10 @@ function panel(){
 
   /* --- constraint panel --- */
   var rows = [
-    ['Maximum LTV',          d.byLTV,        'acqLTV '   + pct(s.acqLTV) + ' \u00d7 ' + window.bkLtvBasisLabel(s, true), 'LTV'],
-    ['Maximum LTC',          d.byLTC,        'acqLTC '   + pct(s.acqLTC),        'LTC'],
-    ['Lender Minimum DSCR',  d.byDSCR,       'acqDSCR '  + (Number(s.acqDSCR)||0).toFixed(2)+'x', 'DSCR'],
-    ['Minimum Debt Yield',   d.byDebtYield,  Number(s.acqDebtYield)>0 ? 'acqDebtYield '+pct(s.acqDebtYield) : 'not applied', 'DEBT YIELD']
+    ['Maximum LTV',          d.byLTV,        'Max LTV '   + pct(s.acqLTV) + ' \u00d7 ' + window.bkLtvBasisLabel(s, true), 'LTV'],
+    ['Maximum LTC',          d.byLTC,        'Max LTC '   + pct(s.acqLTC),        'LTC'],
+    ['Lender Minimum DSCR',  d.byDSCR,       'Min Lender DSCR '  + (Number(s.acqDSCR)||0).toFixed(2)+'x', 'DSCR'],
+    ['Minimum Debt Yield',   d.byDebtYield,  Number(s.acqDebtYield)>0 ? 'Min debt yield '+pct(s.acqDebtYield) : 'not applied', 'DEBT YIELD']
   ];
   var body = rows.map(function(r){
     var isBinding = !off && d.binding === r[3];
@@ -23591,8 +23591,8 @@ function build(s, oldMain){
     + (kpis.length ? '<div class="pl-kpis">' + kpis.map(function(k){ return '<button type="button" class="pl-kpi ' + k[3] + '" ' + go(k[4]) + '><div class="k">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + esc(k[2]) + '</div></button>'; }).join('') + '</div>' : '')
     + '<div class="pl-next"><div><div class="t">Next step</div><div class="m">' + next[0] + '</div><div class="d">' + next[1] + '</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">' + ((gate && gate.capacity && gate.capacity.overage > 0) ? '<button type="button" class="pl-btn ghost" onclick="bkSizeLoanDialog()">Size loan to policy</button>' : '') + '<button type="button" class="pl-btn" ' + go(next[2]) + '>' + esc(next[3]) + ' &rarr;</button></div></div>'
     + '<div class="pl-h">Review checklist</div><div class="pl-check">' + rows.map(function(r, i){ return [r, i]; }).sort(function(a, b){ var o = { fail:0, warn:1, '':2, pass:3 }; return (o[a[0][0]] == null ? 2 : o[a[0][0]]) - (o[b[0][0]] == null ? 2 : o[b[0][0]]) || a[1] - b[1]; }).map(function(x){ var r = x[0]; return '<div class="pl-row ' + r[0] + '" role="button" tabindex="0" ' + go(r[3]) + '><span class="dot"></span><span class="l">' + r[1] + '</span><span class="r" title="' + esc(plain(r[2])) + '">' + r[2] + '</span><span class="go">Open &rarr;</span></div>'; }).join('') + '</div>'
-    + '<div class="pl-h">Go to</div><div class="pl-acts">' + acts.map(function(a){ return '<button type="button" class="pl-act" title="' + esc(a[1]) + '" ' + go(a[2]) + '><b>' + a[0] + '</b></button>'; }).join('') + '</div>'
-    + dealsBlock(L) + (inList ? '' : '<div style="margin-top:12px"><button type="button" class="status-chip" onclick="bkPortfolioAddCurrent()">SAVE THIS DEAL TO THE PORTFOLIO</button></div>')
+    + '<div class="pl-h">Go to</div><div class="pl-acts">' + acts.map(function(a){ return '<button type="button" class="pl-act" title="' + esc(a[1]) + '" ' + go(a[2]) + '><b>' + a[0] + '</b></button>'; }).join('') + (inList ? '' : '<button type="button" class="pl-act" title="Add this deal to the portfolio" onclick="bkPortfolioAddCurrent()"><b>Save this deal to the portfolio</b></button>') + '</div>'
+    + dealsBlock(L)
     + '<details class="pl-detail"><summary>Certification and module detail</summary>' + oldMain + '</details></div>';
 }
 RENDERERS['Home'] = function(){
@@ -36838,6 +36838,23 @@ var css = [
 var st = document.createElement('style'); st.id = 'bk-prepare-css'; st.textContent = css; document.head.appendChild(st);
 })();
 </script>
+<style id="bk-polish-pass-css">/* POLISH PASS (presentation only, on the design-system tokens: no color, font size or radius of its own). Three things a page-by-page review found, each on the shared component so every page that uses it is fixed together:
+   1  Text is wrapped, never cut off with "...": the Home review checklist, the model-defaults "Used for" notes and the Inputs index sub-lines lost words to an ellipsis.
+   2  The breadcrumb above a page title was 10px; it is the design system's smallest text size (11px) on every width.
+   3  On a phone the small labels in the strip under a page title (Property, Deal type, Status ...) were 9px; they are 11px, the design system's smallest text size. */
+/* Home checklist: rows stay ONE height (an earlier decision, pinned by audit/polish_test.js), so on a wide screen every row takes the height of the tallest and no row is cut off; on a phone every row shows two lines. */
+html body #viewport .pl-check{ display:grid; grid-auto-rows:1fr; }
+html body #viewport .pl-row{ height:auto; min-height:40px; padding-top:var(--ds-s2); padding-bottom:var(--ds-s2); }
+html body #viewport .pl-row .r{ white-space:normal; overflow:visible; text-overflow:clip; }
+@media (max-width:640px){ html body #viewport .pl-check{ display:block; } html body #viewport .pl-row{ height:80px; } html body #viewport .pl-row .r{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } }
+html body #viewport .bk-md-list li{ height:auto; min-height:34px; padding-top:var(--ds-s1); padding-bottom:var(--ds-s1); }
+html body #viewport .bk-md-u{ white-space:normal; overflow:visible; text-overflow:clip; }
+/* The review line's label ("2 to look at") is a bare text node: with a long message beside it, it shrank to a column ("to / look / at"). It stays on one line; the message beside it still ends with an ellipsis. */
+html body #viewport .bk-rb > summary{ white-space:nowrap; }
+html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
+html body .title-block .crumbs, html:not([data-theme="light"]) body .title-block .crumbs{ font-size:var(--ds-t-xs); }
+@media (max-width:760px){ html body .meta-strip .k, html:not([data-theme="light"]) body .meta-strip .k{ font-size:var(--ds-t-xs); } }
+</style>
 <script id="bk-rhythm">/* PAGE RHYTHM AND TIDY-UPS (presentation only; no figure, rule or handler changes).
    - the "Print / save as PDF" button of the pro-forma pages sits in the title row beside "Color key" (the same button and handler; it only changes place);
    - with no project open, the page says so: html.bk-nodeal (the sidebar shows only its group headings and the step strip is hidden until there is a project to step through). */
