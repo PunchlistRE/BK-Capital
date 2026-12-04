@@ -212,7 +212,7 @@ html:where(.bk-printing) body #viewport td:has(> .status-chip){ min-width:112px 
 html:where(.bk-printing) body #viewport table.fin.fin.fin td[data-bk-kind] .status-chip.status-chip:not(button){ white-space:nowrap !important; min-width:0 !important }
 
 /* a figure is never broken across two lines; a table too wide for its card scrolls sideways instead */
-html body #viewport table.fin td[data-bk-align="num"], html body #viewport table.fin td.bk-a-num{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important }
+html body #viewport table.fin td[data-bk-align="num"]:not([data-bk-kind="text"]), html body #viewport table.fin td.bk-a-num:not([data-bk-kind="text"]){ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important }   /* a figure never breaks; a sentence in a figure column ("$4,944,000 of $24,720,000 (20.00%)", which the table standard tags as text) wraps between its words */
 html body #viewport table.fin td[data-bk-kind="num"]{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important; padding-left:6px !important; padding-right:8px !important }
 html body #viewport table.fin.bk-yrs{ font-size:12.5px }
 /* bottom figures bar: the same navy, 7% see-through (no blur, no color shift) */
