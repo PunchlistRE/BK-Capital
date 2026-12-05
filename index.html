@@ -21348,6 +21348,29 @@ rule('pol.override-unneeded', 'INFO', 'Credit Policy', 'IC Memo', function(s){
   var c = safe(function(){ return window.bkDebtCapacity(); }, null); if(c && c.overage <= (c.policy.maxDebtOverage || 0)) return { msg:'A credit override is recorded, but the loan is within house capacity.', why:'The override has no effect on this deal. Remove it so an old waiver does not carry over if the structure changes later.' };
 });
 
+/* ============================================ STRUCTURES THE MODEL DOES NOT SUPPORT
+   Informational only: each flags that a structure may apply, says plainly that the model does not support it, and does not approximate it. They can be acknowledged and never block anything.
+   The rules read the deal and the engine's own figures; they change no number. */
+function dealText(s){ return [s.name, s.propertyType, s.dealType, s.landReviewNote, s.landReviewTreatment, s.notes].map(function(v){ return String(v == null ? '' : v); }).join(' | '); }
+/* 1031 EXCHANGE: the after-tax returns tax the sale in full. Possible applicability is a taxable gain at sale on an investment property, or the deal's own text naming an exchange. */
+rule('struct.1031-exchange', 'INFO', 'Tax', 'Depreciation', function(s){
+  var named = /\b1031\b|like[- ]kind|exchange/i.test(dealText(s));
+  var at = safe(function(){ return window.bkRunWith({}, function(){ var a = window.bkAfterTaxV18(); return { tax:num(a.saleTax), gain:num(a.totalGain) }; }); }, null);
+  var taxed = at && at.tax > 0;
+  if(!taxed && !named) return;
+  return { msg:'A 1031 like-kind exchange may apply to this sale, and the model does not support it.',
+    why:(taxed ? 'The after-tax figures tax the sale in full (' + $(at.tax) + ' of tax at sale on a ' + $(at.gain) + ' gain). ' : 'The deal text mentions an exchange, but the model has no exchange. ')
+      + 'A tax-deferred exchange (IRC section 1031) can defer that tax into replacement property. The model does not represent replacement property, boot, the identification and closing deadlines, the carried-over basis or the deferred recapture, and it does not approximate them: after-tax proceeds, after-tax IRR and NPV assume a taxable sale. Whether an exchange applies is a tax-advisor decision. Acknowledge this check once you have noted it; it never blocks anything.' };
+});
+/* GROUND LEASE: land the property sits on is leased, not owned. The model has no ground-rent schedule, reversion or leasehold valuation. */
+rule('struct.ground-lease', 'INFO', 'Structure', 'Depreciation', function(s){
+  var lr = typeof window.bkLandReview === 'function' ? window.bkLandReview(s) : { treatment:'' };
+  var named = /ground[- ]?lease|ground rent|leasehold|master[- ]?lease/i.test(dealText(s)) || /ground lease/i.test(String(lr.treatment || ''));
+  if(!named) return;
+  return { msg:'This deal looks like a ground lease or leasehold, and the model does not support it.',
+    why:'The model values and finances the property as owned in fee. It has no ground-rent schedule (fixed steps, CPI or fair-market resets), no lease term running out against the hold, no reversion of the improvements to the landowner, no leasehold valuation and no leasehold-mortgage terms, and it does not approximate them. If ground rent is paid, it is only in the figures you entered as an expense, and the exit value assumes fee ownership. Treat the returns as indicative until those terms are modelled outside the model. Acknowledge this check once you have noted it; it never blocks anything.' };
+});
+
 /* ==================================================== evaluation */
 var LEVEL_ORDER = { ERROR:0, WARN:1, INFO:2 };
 function conflicts(){
