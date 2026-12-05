@@ -2171,7 +2171,7 @@ function bkWaterfallV07(opts){
  const gpDistTot=rows.reduce((z,r)=>z+r.gpDist,0), gpConTot=rows.reduce((z,r)=>z-r.gpCon,0);
  const lp={dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0};
  const gp={dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0};
- return{x,s,rows,lpIRR,gpIRR:(gpConTot>0?gpIRR:NaN),lp,gp,promote:cumProm};  /* no GP equity in: GP IRR is undefined, not the solver's boundary value */
+ return{x,s,rows,lpIRR,gpIRR,lp,gp,promote:cumProm};
 }
 function sheetEquityWaterfallV07(){const w=bkWaterfallV07(),s=w.s,m=n=>n<0?'('+bkFmt(-n)+')':bkFmt(n);const active=w.rows.filter(r=>r.dist>0||r.con>0).slice(-18);const rr=active.map(r=>`<tr><td>${r.m}</td><td>${m(r.con)}</td><td>${m(r.dist)}</td><td>${m(r.t1)}</td><td>${m(r.catchup)}</td><td>${m(r.t2)}</td><td>${m(r.t3)}</td><td>${m(r.t4)}</td><td>${m(r.promote)}</td></tr>`).join('');const main=`<div class="tbl-wrap"><table class="fin"><caption>Monthly Hurdle Waterfall - Live Engine</caption><thead><tr><th class="rowlabel-h">Metric</th><th>LP</th><th>GP</th><th>Total / Target</th></tr></thead><tbody><tr><td class="rowlabel">Equity Share</td><td>${bkPct(1-Number(s.gpShare))}</td><td>${bkPct(Number(s.gpShare))}</td><td>100.0%</td></tr><tr><td class="rowlabel">Contributions</td><td>${m(w.lp.contrib)}</td><td>${m(w.gp.contrib)}</td><td>${m(w.lp.contrib+w.gp.contrib)}</td></tr><tr><td class="rowlabel">Distributions</td><td>${m(w.lp.dist)}</td><td>${m(w.gp.dist)}</td><td>${m(w.lp.dist+w.gp.dist)}</td></tr><tr class="grandtotal"><td class="rowlabel">Partner XIRR</td><td>${isFinite(w.lpIRR)?bkPct(w.lpIRR):'-'}</td><td>${isFinite(w.gpIRR)?bkPct(w.gpIRR):'-'}</td><td>Excel baseline: 6.10%</td></tr><tr class="grandtotal"><td class="rowlabel">Equity Multiple</td><td>${w.lp.moic.toFixed(3)}x</td><td>${w.gp.moic.toFixed(3)}x</td><td>Excel baseline: 1.726x</td></tr><tr><td class="rowlabel">GP Promote</td><td>-</td><td>${m(w.promote)}</td><td>Excess over pro-rata</td></tr></tbody></table></div><div class="tbl-wrap" style="margin-top:16px;overflow:auto"><table class="fin"><caption>Waterfall Distribution Detail - Active Months</caption><thead><tr><th class="rowlabel-h">Month</th><th>Contribution</th><th>Available</th><th>Tier 1</th><th>Catch-Up</th><th>Tier 2</th><th>Tier 3</th><th>Tier 4</th><th>Promote</th></tr></thead><tbody>${rr}</tbody></table></div><div class="note-flag"><span>&#10003;</span><div><b>Waterfall engine -</b> monthly Tier 1 preferred return, GP catch-up, second and third IRR hurdles, residual split, LP/GP cash flows and promote are now calculated in-browser using the same hurdle-account sequence as the Excel Waterfall (M) engine. Claude's visual system is unchanged.</div></div>`;const sidebar=sidebarShell(`<div class="card"><div class="card-head">Live Waterfall</div><div class="metric-list"><div class="metric-row"><span class="k">Tier 1 Pref</span><span class="v">${bkPct(Number(s.pref))}</span></div><div class="metric-row"><span class="k">Tier 2 Hurdle</span><span class="v">${bkPct(Number(s.hurdle2))}</span></div><div class="metric-row"><span class="k">Tier 3 Hurdle</span><span class="v">${bkPct(Number(s.hurdle3))}</span></div><div class="metric-row"><span class="k">GP Promote</span><span class="v">${m(w.promote)}</span></div></div></div>${colorKeyCard()}`);return{title:'Equity Waterfall',crumbs:'Returns & Equity',desc:'Live monthly IRR-hurdle waterfall and partner economics.',meta:{Property:s.name,'GP Equity':bkPct(Number(s.gpShare)),Pref:bkPct(Number(s.pref)),Engine:'Monthly',Status:'Live'},main,sidebar};}
 RENDERERS['Equity Waterfall']=sheetEquityWaterfallV07;
@@ -4152,7 +4152,9 @@ RENDERERS['Portfolio Dashboard'] = function(){
 bkRefreshRailStatus();
 </script>
 
-<script id="bk-functional-v20-monthly-engine">
+<script id="bk-functional-v20-monthly-engine">/* GP IRR as shown: with no GP equity contributed the IRR has no meaning (the solver returns its boundary), so screens and reports show none. Display only: the waterfall's own figure is unchanged. */
+window.bkGpIrrShown = function(w){ return !w ? NaN : (w.gp && !(Number(w.gp.contrib) > 0)) ? NaN : w.gpIRR; };
+
 /* Punchlist Capital V2.0 - Monthly Engine group. Every sheet here reuses the already-verified engine
    (bkMonthlyReturns/bkWaterfallV07/bkAnnualCF/bkDebt) at its native monthly grain -- no separate
    or approximated calculation anywhere in this block. */
@@ -4166,7 +4168,7 @@ RENDERERS['Waterfall (M)'] = function(){
     <div class="note-flag"><span>&#10003;</span><div><b>Live -</b> every row is the waterfall engine's real per-month output, the same engine Equity Waterfall summarizes to its last 18 active months. This is the full, unabridged monthly detail.</div></div>`;
   const sidebar = sidebarShell(`<div class="card"><div class="card-head">Totals</div><div class="metric-list">
     <div class="metric-row"><span class="k">LP XIRR</span><span class="v">${isFinite(w.lpIRR)?bkPct(w.lpIRR):'-'}</span></div>
-    <div class="metric-row"><span class="k">GP XIRR</span><span class="v">${isFinite(w.gpIRR)?bkPct(w.gpIRR):'-'}</span></div>
+    <div class="metric-row"><span class="k">GP XIRR</span><span class="v">${isFinite(bkGpIrrShown(w))?bkPct(w.gpIRR):'-'}</span></div>
     <div class="metric-row"><span class="k">Total Promote</span><span class="v">${m(w.promote)}</span></div>
   </div></div>${modelInfoCard(`<div class="metric-row"><span class="k">Tab Group</span><span class="v">Monthly Engine</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>`)}${colorKeyCard()}`);
   return {title:'Waterfall (M)', crumbs:'Monthly Engine', desc:'Full monthly hurdle-account waterfall detail, every month of the hold.', meta:{Property:s.name,Months:w.rows.length,'LP XIRR':isFinite(w.lpIRR)?bkPct(w.lpIRR):'-',Currency:'USD'}, main, sidebar};
@@ -6986,7 +6988,7 @@ try{implement(document);}catch(e){}
     const dates=rows.map(r=>r.dt), lpVals=rows.map(r=>r.lpCF), gpVals=rows.map(r=>r.gpCF), _eq0=Number(x.rows[0]&&x.rows[0].eqDraw)||0;
     const lpIRR=bkXirrClose(lpVals,dates,x.closeDt,-_eq0*lpS), gpIRR=bkXirrClose(gpVals,dates,x.closeDt,-_eq0*gs);
     const lpDistTot=rows.reduce((z,r)=>z+r.lpDist,0), lpConTot=rows.reduce((z,r)=>z-r.lpCon,0), gpDistTot=rows.reduce((z,r)=>z+r.gpDist,0), gpConTot=rows.reduce((z,r)=>z-r.gpCon,0);
-    return {x,s,rows,lpIRR,gpIRR:(gpConTot>0?gpIRR:NaN),lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm,promoteOp:rows.reduce((z,r)=>z+r.promoteOp,0),promoteSale:rows.reduce((z,r)=>z+r.promoteSale,0)};
+    return {x,s,rows,lpIRR,gpIRR,lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm,promoteOp:rows.reduce((z,r)=>z+r.promoteOp,0),promoteSale:rows.reduce((z,r)=>z+r.promoteSale,0)};
   }
   function bkWaterfallV299(opts){
     const x=(opts&&opts.x)?opts.x:bkMonthlyReturns(),s=(opts&&opts.s)?opts.s:x.s;
@@ -7036,7 +7038,7 @@ try{implement(document);}catch(e){}
     const lpIRR=bkXirrClose(lpVals,dates,x.closeDt,-_eq0*(1-_gs)),gpIRR=bkXirrClose(gpVals,dates,x.closeDt,-_eq0*_gs);
     const lpDistTot=rows.reduce((z,r)=>z+r.lpDist,0), lpConTot=rows.reduce((z,r)=>z-r.lpCon,0);
     const gpDistTot=rows.reduce((z,r)=>z+r.gpDist,0), gpConTot=rows.reduce((z,r)=>z-r.gpCon,0);
-    return {x,s,rows,lpIRR,gpIRR:(gpConTot>0?gpIRR:NaN),lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm};
+    return {x,s,rows,lpIRR,gpIRR,lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm};
   }
   window.bkWaterfallV07=bkWaterfallV299;
 
@@ -7056,7 +7058,7 @@ try{implement(document);}catch(e){}
       <tr><td class="rowlabel">Tier 4 Residual Split</td><td>${bkPct(Number(s.t4LP))}</td><td>${bkPct(1-Number(s.t4LP))}</td><td>Above Tier 3</td></tr>
       <tr><td class="rowlabel">Contributions</td><td>${m(w.lp.contrib)}</td><td>${m(w.gp.contrib)}</td><td>${m(w.lp.contrib+w.gp.contrib)}</td></tr>
       <tr><td class="rowlabel">Distributions</td><td>${m(w.lp.dist)}</td><td>${m(w.gp.dist)}</td><td>${m(w.lp.dist+w.gp.dist)}</td></tr>
-      <tr class="grandtotal"><td class="rowlabel">Partner XIRR</td><td>${isFinite(w.lpIRR)?bkPct(w.lpIRR):'-'}</td><td>${isFinite(w.gpIRR)?bkPct(w.gpIRR):'-'}</td><td>${basis} waterfall</td></tr>
+      <tr class="grandtotal"><td class="rowlabel">Partner XIRR</td><td>${isFinite(w.lpIRR)?bkPct(w.lpIRR):'-'}</td><td>${isFinite(bkGpIrrShown(w))?bkPct(w.gpIRR):'-'}</td><td>${basis} waterfall</td></tr>
       <tr class="grandtotal"><td class="rowlabel">Equity Multiple</td><td>${w.lp.moic.toFixed(3)}x</td><td>${w.gp.moic.toFixed(3)}x</td><td>${basis} waterfall</td></tr>
       <tr><td class="rowlabel">GP Promote</td><td>-</td><td>${m(w.promote)}</td><td>Excess over pro-rata</td></tr>
       </tbody></table></div>
@@ -11639,7 +11641,7 @@ extend('Returns','w1Returns', function(o){
   if(w){
     partner = wrapTable('Partner Returns - cross-reference to the Equity Waterfall',
       '<tr><th class="rowlabel-h">Metric</th><th>LP</th><th>GP</th><th>Total</th></tr>',
-        '<tr>'+lbl('XIRR')+val(pct(w.lpIRR))+val(pct(w.gpIRR))+val('-')+'</tr>'
+        '<tr>'+lbl('XIRR')+val(pct(w.lpIRR))+val(pct(bkGpIrrShown(w)))+val('-')+'</tr>'
       + '<tr>'+lbl('Equity Multiple')+val(mult(w.lp&&w.lp.moic))+val(mult(w.gp&&w.gp.moic))+val('-')+'</tr>'
       + '<tr class="grandtotal">'+lbl('GP Promote')+val('-')+val(money(w.promote))+val(money(w.promote))+'</tr>')
       + note('&#9432;','These are the same figures the Equity Waterfall page computes - shown here as a cross-reference so the '
@@ -19468,7 +19470,7 @@ function headline(){
     if(isDev(s)){ try { var t = bkDevTakeoutV11(), ds = t.conHeldToSale ? Number(t.conHeldBalance || 0) * Math.max(0, Number(s.conRate || 0)) : Number(t.permPmt || 0) * 12, bal = t.conHeldToSale ? Number(t.conHeldBalance || 0) : Number(t.permLoan || 0), stabNOI = Number(t.stabPointNOI || t.noi || 0) - (function(){ if(bkLenderNoiBasis(s) !== 'after') return 0; var c = bkCalc(); return isFinite(c.after) && isFinite(c.noi) ? Math.max(0, c.noi - c.after) : 0; })();   /* owner decision B: the headline reads the deal's lender NOI basis */
       dv = { loan:Number(t.commit || 0), binding:'construction facility', equity:Number(t.equityTotal || 0), dscr:ds > 0 ? stabNOI / ds : NaN, yoc:Number(t.unlev) ? stabNOI / Number(t.unlev) : NaN, debtAtSale:bal, cost:Number(t.unlev || 0) }; } catch(e){ dv = null; } }
     return { c:c, s:s, levIRR:x.irr, levMOIC:x.moic, unlevIRR:x.u ? x.u.irr : NaN, unlevMOIC:x.u ? x.u.moic : NaN,
-      lpIRR:w ? w.lpIRR : NaN, gpIRR:w ? w.gpIRR : NaN, lpMOIC:w ? w.lp.moic : NaN, gpMOIC:w ? w.gp.moic : NaN,
+      lpIRR:w ? w.lpIRR : NaN, gpIRR:w ? bkGpIrrShown(w) : NaN, gpContrib:w && w.gp ? Number(w.gp.contrib) || 0 : NaN, lpMOIC:w ? w.lp.moic : NaN, gpMOIC:w ? w.gp.moic : NaN,
       loan:dv ? dv.loan : d.loan, binding:dv ? dv.binding : d.binding, equity:dv ? dv.equity : d.equity, dscr:dv ? dv.dscr : d.dscr, yoc:dv ? dv.yoc : (basis ? calc.noi/basis : NaN),
       profit:(x.dist||0) - (x.contrib||0), peak:dv ? dv.equity : Number(d.equity) + Number(s.rateCapCost || 0), contrib:x.contrib || 0, tce:isFinite(tce) ? tce : (x.contrib || 0), noi:calc.noi };
   });
@@ -19932,7 +19934,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && docum
         + tile('Equity Multiple', mult(h.levMOIC), money(h.profit) + ' profit', true)
         + tile('Unlevered IRR', pct(h.unlevIRR), mult(h.unlevMOIC) + ' multiple')
         + tile('LP IRR', pct(h.lpIRR), mult(h.lpMOIC) + ' LP multiple')
-        + tile('GP IRR', pct(h.gpIRR), isFinite(h.gpIRR) ? mult(h.gpMOIC) + ' GP multiple' : 'no GP equity contributed')
+        + (h.gpContrib === 0 ? tile('GP IRR', '—', 'no GP equity contributed') : tile('GP IRR', pct(h.gpIRR), mult(h.gpMOIC) + ' GP multiple'))   /* display only: with no GP equity in, an IRR has no meaning; the engine's figure is left as it is */
         + tile(capName('closingEquity', isDev(h.s)), money(h.peak), 'total contributed ' + money(h.contrib))
         + '</div>' + (o.main || '');
     } catch(e){}
@@ -20960,7 +20962,7 @@ register('IC Memo', function(){
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');   /* values right-aligned in every two-column table */
   var retRows = [
     ['Unlevered IRR / multiple', ret.u ? P(ret.u.irr) + ' / ' + X(ret.u.moic) : 'n/a'], ['Gross levered IRR / multiple', P(ret.irr) + ' / ' + X(ret.moic)],
-    ['Net LP IRR / multiple', w ? P(w.lpIRR) + ' / ' + X(w.lp && w.lp.contrib > 0 ? w.lp.dist / w.lp.contrib : null) : 'n/a'], ['GP IRR / promote', w ? P(w.gpIRR) + ' / ' + $(w.promote) : 'n/a'],
+    ['Net LP IRR / multiple', w ? P(w.lpIRR) + ' / ' + X(w.lp && w.lp.contrib > 0 ? w.lp.dist / w.lp.contrib : null) : 'n/a'], ['GP IRR / promote', w ? P(bkGpIrrShown(w)) + ' / ' + $(w.promote) : 'n/a'],
     ['Upside / downside IRR (±' + (c ? c.stressBps : 75) + ' bps)', c ? P(c.irrUpside, 1) + ' / ' + P(c.irrDownside, 1) : 'n/a']
   ].map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('');
   var fin = cap ? [
@@ -24312,7 +24314,7 @@ function waterfallPages(D, n, N, one, sep){
   /* what each partner received, by kind (the Equity Waterfall page's partner breakdown) */
   var parts = (function(){ var m = safe(function(){ return window.bkWaterfallSummary ? window.bkWaterfallSummary({ w:w }) : null; }, null); if(!m) return ''; var d = function(v){ return Math.abs(v) < 0.5 ? '&mdash;' : F(v); };
     return [['Return of capital', 'roc'], [m.prefLabel || 'Preferred return', 'pref'], ['Excess cash flow', 'excess'], ['Promote', 'promote']].map(function(r){ return '<tr><td class="l">' + esc(r[0]) + '</td><td>' + d(m.lp[r[1]] || 0) + '</td><td>' + d(m.gp[r[1]] || 0) + '</td></tr>'; }).join(''); })();
-  var res = '<table class="kv"><thead><tr><th>Results</th><th>LP</th><th>GP</th></tr></thead><tbody><tr><td class="l">Contributed</td><td>' + F(w.lp.contrib) + '</td><td>' + F(w.gp.contrib) + '</td></tr><tr><td class="l">Distributed</td><td>' + F(w.lp.dist) + '</td><td>' + F(w.gp.dist) + '</td></tr><tr><td class="l">Profit</td><td>' + F(prof(w.lp)) + '</td><td>' + F(prof(w.gp)) + '</td></tr>' + parts + '<tr><td class="l">IRR</td><td>' + P(w.lpIRR, 2) + '</td><td>' + P(w.gpIRR, 2) + '</td></tr><tr><td class="l">Equity multiple</td><td>' + X(w.lp.moic) + '</td><td>' + X(w.gp.moic) + '</td></tr><tr class="tot"><td>GP promote</td><td></td><td>' + F(w.promote) + '</td></tr></tbody></table>';
+  var res = '<table class="kv"><thead><tr><th>Results</th><th>LP</th><th>GP</th></tr></thead><tbody><tr><td class="l">Contributed</td><td>' + F(w.lp.contrib) + '</td><td>' + F(w.gp.contrib) + '</td></tr><tr><td class="l">Distributed</td><td>' + F(w.lp.dist) + '</td><td>' + F(w.gp.dist) + '</td></tr><tr><td class="l">Profit</td><td>' + F(prof(w.lp)) + '</td><td>' + F(prof(w.gp)) + '</td></tr>' + parts + '<tr><td class="l">IRR</td><td>' + P(w.lpIRR, 2) + '</td><td>' + P(bkGpIrrShown(w), 2) + '</td></tr><tr><td class="l">Equity multiple</td><td>' + X(w.lp.moic) + '</td><td>' + X(w.gp.moic) + '</td></tr><tr class="tot"><td>GP promote</td><td></td><td>' + F(w.promote) + '</td></tr></tbody></table>';
   function tierTable(){
     var sum1 = function(arr){ return arr.reduce(function(q, v){ return q + v; }, 0); }, tiers = [['Tier 1 · return of capital + ' + hl[0], A.t1, lpS]].concat(cat || A.cu.some(function(v){ return v > 0.5; }) ? [['GP catch-up · to ' + P(Number(s.gpCatchupTarget), 0) + ' of profit', A.cu, 0]] : []).concat([['Tier 2 · to ' + hl[1], A.t2, t2LP], ['Tier 3 · to ' + hl[2], A.t3, t3LP], ['Tier 4 · above ' + hl[2], A.t4, t4LP]]);
     var totDist = sum1(A.t1) + sum1(A.cu) + sum1(A.t2) + sum1(A.t3) + sum1(A.t4), F0 = function(v){ return Math.abs(v) < 0.5 ? '–' : F(v); };

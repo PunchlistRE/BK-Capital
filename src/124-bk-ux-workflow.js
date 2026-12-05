@@ -58,7 +58,7 @@ function headline(){
     if(isDev(s)){ try { var t = bkDevTakeoutV11(), ds = t.conHeldToSale ? Number(t.conHeldBalance || 0) * Math.max(0, Number(s.conRate || 0)) : Number(t.permPmt || 0) * 12, bal = t.conHeldToSale ? Number(t.conHeldBalance || 0) : Number(t.permLoan || 0), stabNOI = Number(t.stabPointNOI || t.noi || 0) - (function(){ if(bkLenderNoiBasis(s) !== 'after') return 0; var c = bkCalc(); return isFinite(c.after) && isFinite(c.noi) ? Math.max(0, c.noi - c.after) : 0; })();   /* owner decision B: the headline reads the deal's lender NOI basis */
       dv = { loan:Number(t.commit || 0), binding:'construction facility', equity:Number(t.equityTotal || 0), dscr:ds > 0 ? stabNOI / ds : NaN, yoc:Number(t.unlev) ? stabNOI / Number(t.unlev) : NaN, debtAtSale:bal, cost:Number(t.unlev || 0) }; } catch(e){ dv = null; } }
     return { c:c, s:s, levIRR:x.irr, levMOIC:x.moic, unlevIRR:x.u ? x.u.irr : NaN, unlevMOIC:x.u ? x.u.moic : NaN,
-      lpIRR:w ? w.lpIRR : NaN, gpIRR:w ? w.gpIRR : NaN, lpMOIC:w ? w.lp.moic : NaN, gpMOIC:w ? w.gp.moic : NaN,
+      lpIRR:w ? w.lpIRR : NaN, gpIRR:w ? bkGpIrrShown(w) : NaN, gpContrib:w && w.gp ? Number(w.gp.contrib) || 0 : NaN, lpMOIC:w ? w.lp.moic : NaN, gpMOIC:w ? w.gp.moic : NaN,
       loan:dv ? dv.loan : d.loan, binding:dv ? dv.binding : d.binding, equity:dv ? dv.equity : d.equity, dscr:dv ? dv.dscr : d.dscr, yoc:dv ? dv.yoc : (basis ? calc.noi/basis : NaN),
       profit:(x.dist||0) - (x.contrib||0), peak:dv ? dv.equity : Number(d.equity) + Number(s.rateCapCost || 0), contrib:x.contrib || 0, tce:isFinite(tce) ? tce : (x.contrib || 0), noi:calc.noi };
   });
@@ -522,7 +522,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && docum
         + tile('Equity Multiple', mult(h.levMOIC), money(h.profit) + ' profit', true)
         + tile('Unlevered IRR', pct(h.unlevIRR), mult(h.unlevMOIC) + ' multiple')
         + tile('LP IRR', pct(h.lpIRR), mult(h.lpMOIC) + ' LP multiple')
-        + tile('GP IRR', pct(h.gpIRR), isFinite(h.gpIRR) ? mult(h.gpMOIC) + ' GP multiple' : 'no GP equity contributed')
+        + (h.gpContrib === 0 ? tile('GP IRR', '—', 'no GP equity contributed') : tile('GP IRR', pct(h.gpIRR), mult(h.gpMOIC) + ' GP multiple'))   /* display only: with no GP equity in, an IRR has no meaning; the engine's figure is left as it is */
         + tile(capName('closingEquity', isDev(h.s)), money(h.peak), 'total contributed ' + money(h.contrib))
         + '</div>' + (o.main || '');
     } catch(e){}

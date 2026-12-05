@@ -547,7 +547,7 @@ extend('Returns','w1Returns', function(o){
   if(w){
     partner = wrapTable('Partner Returns - cross-reference to the Equity Waterfall',
       '<tr><th class="rowlabel-h">Metric</th><th>LP</th><th>GP</th><th>Total</th></tr>',
-        '<tr>'+lbl('XIRR')+val(pct(w.lpIRR))+val(pct(w.gpIRR))+val('-')+'</tr>'
+        '<tr>'+lbl('XIRR')+val(pct(w.lpIRR))+val(pct(bkGpIrrShown(w)))+val('-')+'</tr>'
       + '<tr>'+lbl('Equity Multiple')+val(mult(w.lp&&w.lp.moic))+val(mult(w.gp&&w.gp.moic))+val('-')+'</tr>'
       + '<tr class="grandtotal">'+lbl('GP Promote')+val('-')+val(money(w.promote))+val(money(w.promote))+'</tr>')
       + note('&#9432;','These are the same figures the Equity Waterfall page computes - shown here as a cross-reference so the '
