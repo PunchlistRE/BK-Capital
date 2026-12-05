@@ -16902,11 +16902,12 @@ go();
     var c=[]; try{ c=window.bkModelControls(); }catch(e){ return ''; }
     if(!c.length) return '';
     var f=c.filter(function(x){return x.level==='FAIL';}).length, w=c.length-f;
-    return '<div class="note-flag bk-controls-flag"><span>&#9888;</span><div><b>Model controls: '+(f?f+' FAIL':'')+(f&&w?', ':'')+(w?w+' WARN':'')+'.</b> '
-      +(f?'Results that depend on a failed input are not reliable until it is corrected.':'Review before relying on the results.')
+    /* one quiet line with the counts; the full list is a click away (nothing removed, nothing hidden from print or the checks) */
+    return '<details class="note-flag bk-controls-flag"><summary style="cursor:pointer"><span>&#9888;</span> <b>Model controls: '+(f?f+' FAIL':'')+(f&&w?', ':'')+(w?w+' WARN':'')+'.</b> '
+      +(f?'Results that depend on a failed input are not reliable until it is corrected.':'Review before relying on the results.')+' <u style="opacity:.75">Show the list</u></summary><div>'
       +'<ul>'+c.map(function(x){ var p=String(x.msg).split(' Why it matters: '), why=p.length>1?p.slice(1).join(' Why it matters: '):'';
         return '<li><span class="bk-ctl-'+x.level+'">'+x.level+'</span> - '+bkEsc(x.area)+': '+bkEsc(p[0])
-          +(why?'<details style="margin-top:3px"><summary style="cursor:pointer;font-size:12px;opacity:.8">Why it matters</summary><div style="font-size:12.5px;margin-top:4px">'+bkEsc(why)+'</div></details>':'')+'</li>'; }).join('')+'</ul></div></div>';
+          +(why?'<details style="margin-top:3px"><summary style="cursor:pointer;font-size:12px;opacity:.8">Why it matters</summary><div style="font-size:12.5px;margin-top:4px">'+bkEsc(why)+'</div></details>':'')+'</li>'; }).join('')+'</ul></div></details>';
   };
   ['Home','Deal Underwrite'].forEach(function(name){
     var prev=RENDERERS[name]; if(typeof prev!=='function') return;
@@ -19379,6 +19380,13 @@ html:where(.bk-printing) body #viewport .status-chip.na{ background:transparent;
 #bk-undo-ask{position:fixed;inset:0;z-index:2500;background:rgba(10,16,22,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:14vh}#bk-undo-ask .box{width:min(520px,92vw);background:var(--surface,#fff);color:var(--ink-900,#14202b);border:1px solid var(--line,#c5ced7);border-top:4px solid #d9a02f;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
 #bk-undo-ask h3{margin:0 0 6px;font-size:15px}#bk-undo-ask .step{font-size:12px;opacity:.8;margin-bottom:8px}#bk-undo-ask ul{margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.55}#bk-undo-ask .btns{display:flex;gap:8px;justify-content:flex-end}
 @media print{#bk-undo-toast,#bk-undo-ask{display:none !important}}
+/* the missing-input list shows the first three, the rest behind one disclosure; the model-controls banner is a single line until opened */
+.bk-req .bk-req-more{ display:contents; }
+.bk-req .bk-req-more summary{ display:inline-flex; align-items:center; cursor:pointer; list-style:none; padding:2px 8px; border:1px dashed currentColor; border-radius:4px; font-size:12px; opacity:.8; }
+.bk-req .bk-req-more summary::-webkit-details-marker{ display:none; }
+.bk-controls-flag > summary{ list-style:none; }
+.bk-controls-flag > summary::-webkit-details-marker{ display:none; }
+.bk-controls-flag[open] > summary{ margin-bottom:6px; }
 </style>
 <script id="bk-ux-workflow">
 /* ===========================================================================
@@ -19713,7 +19721,7 @@ function decorateUnderwrite(frame){
       td.innerHTML = '<span class="status-chip na" title="' + (dev ? 'Applies to acquisition deals only' : 'Applies to development deals only') + '">N/A</span>'; tr.classList.add('bk-na'); tr.classList.remove('bk-req-missing'); }); }); })();
   var total = r.missing.length + r.met.length, done = r.met.length;
   var req = '<div class="bk-req"><b>Required inputs: ' + done + ' of ' + total + '</b><span class="bar"><i style="width:' + (total ? Math.round(done/total*100) : 0) + '%"></i></span>'
-    + (r.missing.length ? '<span>Missing:</span>' + r.missing.map(function(m){ return '<button type="button" data-bk-jump-key="' + esc(REQ_KEYS[m.key] || m.key) + '">' + esc(m.label) + '</button>'; }).join('')
+    + (r.missing.length ? '<span>Missing:</span>' + (function(){ var b = r.missing.map(function(m){ return '<button type="button" data-bk-jump-key="' + esc(REQ_KEYS[m.key] || m.key) + '">' + esc(m.label) + '</button>'; }); return b.slice(0, 3).join('') + (b.length > 3 ? '<details class="bk-req-more"><summary>+' + (b.length - 3) + ' more</summary>' + b.slice(3).join('') + '</details>' : ''); })()
                          : '<span style="color:var(--bk-link-ink,#1F7A45);font-weight:600">All required inputs entered</span>') + '</div>';
   /* The section index: every panel on this long page, grouped under a colored label and named in a few words (three panels were all called "Development"),
      with the section you are reading marked as you scroll. */

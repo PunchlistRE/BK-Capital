@@ -144,3 +144,10 @@ html:where(.bk-printing) body #viewport .status-chip.na{ background:transparent;
 #bk-undo-ask{position:fixed;inset:0;z-index:2500;background:rgba(10,16,22,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:14vh}#bk-undo-ask .box{width:min(520px,92vw);background:var(--surface,#fff);color:var(--ink-900,#14202b);border:1px solid var(--line,#c5ced7);border-top:4px solid #d9a02f;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
 #bk-undo-ask h3{margin:0 0 6px;font-size:15px}#bk-undo-ask .step{font-size:12px;opacity:.8;margin-bottom:8px}#bk-undo-ask ul{margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.55}#bk-undo-ask .btns{display:flex;gap:8px;justify-content:flex-end}
 @media print{#bk-undo-toast,#bk-undo-ask{display:none !important}}
+/* the missing-input list shows the first three, the rest behind one disclosure; the model-controls banner is a single line until opened */
+.bk-req .bk-req-more{ display:contents; }
+.bk-req .bk-req-more summary{ display:inline-flex; align-items:center; cursor:pointer; list-style:none; padding:2px 8px; border:1px dashed currentColor; border-radius:4px; font-size:12px; opacity:.8; }
+.bk-req .bk-req-more summary::-webkit-details-marker{ display:none; }
+.bk-controls-flag > summary{ list-style:none; }
+.bk-controls-flag > summary::-webkit-details-marker{ display:none; }
+.bk-controls-flag[open] > summary{ margin-bottom:6px; }
