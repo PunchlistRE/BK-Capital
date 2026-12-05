@@ -52,7 +52,7 @@ if(typeof full === 'function') window.bkReviewHtml = function(s){ s = s || bkLoa
 var LINE = 'color-mix(in srgb,currentColor 13%,transparent)', TINT = function(c, n){ return 'color-mix(in srgb,' + c + ' ' + n + '%,transparent)'; };
 var css = [
   '.bk-rb,.bk-rs{border:1px solid ' + LINE + ';border-radius:var(--ds-r3);background:' + TINT('currentColor', 3) + ';margin:16px 0;font-size:var(--ds-t-m);line-height:1.4;overflow:hidden}',
-  '#viewport .bk-rb > summary::before,#viewport .bk-rs-all > summary::before,#viewport .bk-rb-why > summary::before{content:"\\25B8";border:0;width:auto;height:auto;flex:0 0 auto;font:400 10px/1 inherit;opacity:.55;margin:0}',
+  '#viewport .bk-rb > summary::before,#viewport .bk-rs-all > summary::before,#viewport .bk-rb-why > summary::before{content:"\\25B8";border:0;width:auto;height:auto;flex:0 0 auto;font:400 11px/1 inherit;opacity:.55;margin:0}',
   '#viewport .bk-rb[open] > summary::before,#viewport .bk-rs-all[open] > summary::before,#viewport .bk-rb-why[open] > summary::before{content:"\\25BE"}',
   '.bk-rb > summary{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;list-style:none;min-width:0}.bk-rb > summary::-webkit-details-marker{display:none}',
   '.bk-rb > summary b,.bk-rs-n{background:' + TINT('var(--ds-warn)', 14) + ';color:var(--ds-warn);font-weight:700;font-size:var(--ds-t-s);padding:1px 9px;border-radius:var(--ds-r3);white-space:nowrap}',

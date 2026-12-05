@@ -44,8 +44,8 @@ function render(){
     const src=r.source,app=r.app;
     const fields=(r.fields||[]).map(f=>{
       const ok=eligible(r,f);
-      const btn=ok?` <button type="button" onclick="bkApproveTenantField(${r.sourceIndex},${JSON.stringify(f.field).replace(/"/g,'&quot;')})" style="margin-left:6px;padding:3px 7px;border:1px solid var(--navy-900);border-radius:4px;background:var(--navy-900);color:white;font:600 9px Inter,sans-serif;cursor:pointer;">APPROVE</button>`:'';
-      const lock=(!ok&&(/^VARIANCE|^REVIEW/.test(f.status)))?' <span style="color:var(--ink-400);font-size:9px;">LOCKED</span>':'';
+      const btn=ok?` <button type="button" onclick="bkApproveTenantField(${r.sourceIndex},${JSON.stringify(f.field).replace(/"/g,'&quot;')})" style="margin-left:6px;padding:3px 7px;border:1px solid var(--navy-900);border-radius:4px;background:var(--navy-900);color:white;font:600 11px Inter,sans-serif;cursor:pointer;">APPROVE</button>`:'';
+      const lock=(!ok&&(/^VARIANCE|^REVIEW/.test(f.status)))?' <span style="color:var(--ink-400);font-size:11px;">LOCKED</span>':'';
       return `${esc(f.field)}: ${esc(f.status)}${btn}${lock}`;
     }).join('<br>')||'-';
     const sr=src&&src.baseRent!=null?'$'+bkFmt(Number(src.baseRent)):'-', ar=app?'$'+bkFmt(Number(app.inPlaceRent)):'-';

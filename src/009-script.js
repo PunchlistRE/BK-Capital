@@ -285,7 +285,7 @@ function bkAcqFeeMirrorRow(){
           + '<td class="v linked">' + shown + '</td>'
           + '<td style="text-align:left">% of purchase price</td>'
           + '<td><span class="status-chip">Linked</span></td></tr>'
-          + '<tr><td class="rowlabel" colspan="4" style="font-size:10.5px;color:var(--ink-500);">'
+          + '<tr><td class="rowlabel" colspan="4" style="font-size:11px;color:var(--ink-500);">'
           + 'Same assumption as <b>Acquisition Fee to Sponsor</b> on Deal Underwrite - edit it there. '
           + 'Previously this was a second editable input for the same fee, which let the amount the deal '
           + 'pays differ from the amount the sponsor receives.</td></tr>';
@@ -611,7 +611,7 @@ function sheetPropertyCF(){
         <div class="metric-row"><span class="k">Unlevered IRR</span><span class="v pos">14.6% *</span></div>
         <div class="metric-row"><span class="k">Unlevered MOIC</span><span class="v pos">2.16x *</span></div>
       </div>
-      <div style="padding:8px 14px 12px; font-size:10px; color:var(--ink-400); border-top:1px solid var(--line-soft);">* From your reference image, not the live engine - see note below.</div>
+      <div style="padding:8px 14px 12px; font-size:11px; color:var(--ink-400); border-top:1px solid var(--line-soft);">* From your reference image, not the live engine - see note below.</div>
     </div>
     ${modelInfoCard(`<div class="metric-row"><span class="k">Tab Group</span><span class="v">Property Ops</span></div><div class="metric-row"><span class="k">Checks</span><span class="v"><span class="status-chip pass">Complete</span></span></div>`)}
     ${colorKeyCard()}

@@ -80,7 +80,7 @@ html:where(.bk-printing) body #viewport table.fin td[data-bk-kind^="input"][cont
 html:where(.bk-printing) body #viewport .status-chip{
   display:inline-flex !important; align-items:center; gap:5px; box-sizing:border-box;
   height:var(--bk-pill-h) !important; min-height:0 !important; padding:0 8px !important; border-radius:var(--bk-pill-r) !important;
-  border:1px solid transparent !important; font-weight:700 !important; font-size:10.5px !important; line-height:1 !important; font-family:inherit !important;
+  border:1px solid transparent !important; font-weight:700 !important; font-size:11px !important; line-height:1 !important; font-family:inherit !important;
   letter-spacing:.04em !important; text-transform:uppercase; white-space:nowrap;
   background:#e6edf3 !important; color:#2f4258 !important; vertical-align:middle; }
 html:where(.bk-printing) body #viewport .status-chip.pass{ background:#E3F1E7 !important; color:#1F7A45 !important; }
@@ -167,7 +167,7 @@ html body #viewport .tbl-wrap + .tbl-wrap { margin-top:16px; }
   /* wide schedules: labels stay on one line and the sideways-scroll hint is shown */
   html body #viewport .tbl-wrap.bk-scrollable table.fin.bk-m-scroll tbody tr > :first-child, html body #viewport .tbl-wrap.bk-scrollable table.fin.bk-m-scroll thead th:first-child { white-space:nowrap; min-width:176px; }
   #viewport .tbl-wrap.bk-scrollable::before { content:'Scroll sideways for all columns \2192'; display:block; text-align:right;
-    font-size:10px; letter-spacing:.04em; color:var(--muted,#566a80); padding:6px 10px 0; }
+    font-size:11px; letter-spacing:.04em; color:var(--muted,#566a80); padding:6px 10px 0; }
 }
 
 /* print-legacy (design-system phase 1): active only while a page is being printed (html.bk-printing, set by src/167 for print preparation and printing), so printed pages are exactly as before; the screen uses the table standard (src/209). Remove in phase 5. */
@@ -238,10 +238,10 @@ html:where(.bk-printing) body #viewport table.fin.bk-tt3 thead th:nth-child(3), 
 .bk-kpi{display:flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:var(--surface); margin-bottom:14px;}
 .bk-kpi .k{flex:1 1 0; min-width:130px; padding:8px 14px; border-right:1px solid var(--line-soft);}
 .bk-kpi .k:last-child{border-right:0;}
-.bk-kpi .l{font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-400); font-weight:600;}
+.bk-kpi .l{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-400); font-weight:600;}
 .bk-kpi .v{font-size:15px; font-weight:600; color:var(--ink-900); font-variant-numeric:tabular-nums; margin-top:1px;}
-.bk-kpi .s{font-size:10.5px; color:var(--ink-500); margin-top:1px;}
-.bk-kpi .hero{background:var(--bk-total-fill,#0e2a4a);} .bk-kpi .hero .l,.bk-kpi .hero .s{color:var(--bk-total-ink,#eaf0f6); opacity:.78;} .bk-kpi .hero .v{color:var(--bk-total-ink,#eaf0f6); font-size:17px;}
+.bk-kpi .s{font-size:11px; color:var(--ink-500); margin-top:1px;}
+.bk-kpi .hero{background:var(--bk-total-fill,#0e2a4a);} .bk-kpi .hero .l,.bk-kpi .hero .s{color:var(--bk-total-ink,#eaf0f6); opacity:.78;} .bk-kpi .hero .v{color:var(--bk-total-ink,#eaf0f6); font-size:20px;}
 .bk-nil{color:var(--ink-400); font-weight:400;}
 /* print-legacy (design-system phase 1): active only while a page is being printed (html.bk-printing, set by src/167 for print preparation and printing), so printed pages are exactly as before; the screen uses the table standard (src/209). Remove in phase 5. */
 @media (min-width: 761px){

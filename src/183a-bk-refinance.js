@@ -125,6 +125,6 @@ reg('Refinancing', sheet); reg('Refinance Report', report);
 var dbt = GROUPS.find(function(g){ return g.id === 'debt'; }); if(dbt && dbt.sheets.indexOf('Refinancing') < 0) dbt.sheets.splice(Math.max(0, dbt.sheets.indexOf('Refi / Recap')), 0, 'Refinancing');
 var rep = GROUPS.find(function(g){ return g.id === 'reports'; }); if(rep && rep.sheets.indexOf('Refinance Report') < 0) rep.sheets.push('Refinance Report');
 if(typeof bkBuildRail === 'function') try { bkBuildRail(); } catch(e){}
-var st = document.createElement('style'); st.textContent = '.rf .rf-in{width:100%;min-width:110px;box-sizing:border-box;text-align:right;padding:4px 6px;border:1px solid var(--ae-line,#c8d3de);background:var(--ae-in,#fffde8)}.rf td.u{color:var(--ink-500,#566a80);font-size:12px}.rf-report .rf-sec{margin:0 0 18px}.rf-report h2{font-size:17px;margin:18px 0 6px}';
+var st = document.createElement('style'); st.textContent = '.rf .rf-in{width:100%;min-width:110px;box-sizing:border-box;text-align:right;padding:4px 6px;border:1px solid var(--ae-line,#c8d3de);background:var(--ae-in,#fffde8)}.rf td.u{color:var(--ink-500,#566a80);font-size:12px}.rf-report .rf-sec{margin:0 0 18px}.rf-report h2{font-size:20px;margin:18px 0 6px}';
 document.head.appendChild(st);
 })();

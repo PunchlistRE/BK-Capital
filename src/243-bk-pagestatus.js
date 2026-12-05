@@ -37,7 +37,7 @@ var css = [
   '.pg-st.completed{background:var(--ds-st-done)}.pg-st.started{background:var(--ds-st-start)}.pg-st.review{background:var(--ds-st-review)}.pg-st.notstarted{background:var(--ds-st-idle)}',
   '.pg-st.na{background:transparent;border:1.5px dashed var(--ds-st-idle)}',
   /* the section status as the app's own status pill (src/007 .status-chip: dot, small bold capitals, tinted fill, fully rounded), in the sidebar's vivid colours; absolute, so a row never grows */
-  '.pg-tx{position:absolute;left:60%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 8px;border-radius:20px;pointer-events:none}',
+  '.pg-tx{position:absolute;left:60%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 8px;border-radius:20px;pointer-events:none}',
   '.pg-tx::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}',
   '.pg-tx.completed{color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 16%,transparent)}.pg-tx.started{color:var(--ds-st-start);background:color-mix(in srgb,var(--ds-st-start) 16%,transparent)}.pg-tx.review{color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 16%,transparent)}',
   '.pg-tx.notstarted,.pg-tx.na{color:var(--ds-st-idle);background:color-mix(in srgb,var(--ds-st-idle) 14%,transparent)}',

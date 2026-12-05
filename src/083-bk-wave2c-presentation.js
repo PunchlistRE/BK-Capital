@@ -141,7 +141,7 @@ extend('Dev Schedule','w2cGantt', function(o){
   var head = '<tr><th class="rowlabel-h">Phase</th>';
   for(var q=1;q<=quarters;q++){
     var y = Math.ceil(q/4), qq = ((q-1)%4)+1;
-    head += '<th style="padding:2px 3px;font-size:9px">'+(qq===1?('Y'+y+'<br>'):'')+'Q'+qq+'</th>';
+    head += '<th style="padding:2px 3px;font-size:11px">'+(qq===1?('Y'+y+'<br>'):'')+'Q'+qq+'</th>';
   }
   head += '</tr>';
   var body = dv.phases.map(function(p){

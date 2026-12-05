@@ -57,7 +57,7 @@ function render(){
   if(!d || !d.applies){ main = '<div class="note-flag"><span>&#9432;</span><div>' + ((d && d.reason) || 'Open a deal to compare it with the market.') + '</div></div>'; }
   else {
     var R = rows(), body = R.map(function(r){ var v = d[r.id], st = status(r, v);
-      return '<tr><td class="rowlabel">' + r.label + (r.edited ? ' <span style="font-size:10px;color:var(--ink-500)">(edited)</span>' : '') + '</td><td><b>' + fmt(v, r.unit) + '</b></td><td>' + inp(r.id, 'low', r) + '</td><td>' + inp(r.id, 'high', r) + '</td><td><span class="status-chip ' + st.cls + '">' + st.t + '</span></td></tr>'; }).join('');
+      return '<tr><td class="rowlabel">' + r.label + (r.edited ? ' <span style="font-size:11px;color:var(--ink-500)">(edited)</span>' : '') + '</td><td><b>' + fmt(v, r.unit) + '</b></td><td>' + inp(r.id, 'low', r) + '</td><td>' + inp(r.id, 'high', r) + '</td><td><span class="status-chip ' + st.cls + '">' + st.t + '</span></td></tr>'; }).join('');
     var out = R.filter(function(r){ return status(r, d[r.id]).cls === 'warn'; });
     var summary = out.length ? '<div class="note-flag" style="margin-top:0"><span>&#9888;</span><div><b>' + out.length + ' of ' + R.length + ' assumptions sit outside the published range:</b> ' + out.map(function(r){ return r.label.replace(/ \(.*\)/, ''); }).join('; ') + '. That is not an error - it is where a reviewer will push, so have the reason ready.</div></div>'
       : '<div class="note-flag" style="margin-top:0"><span>&#10003;</span><div>Every assumption sits inside the published range.</div></div>';
