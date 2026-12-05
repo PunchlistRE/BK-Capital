@@ -406,7 +406,7 @@ function parseOM(pages){
   var z = /\b([A-Z]{2})\s*[-·]?\s*(\d{5})\b/.exec(all); if(zc) o.zip = zc[1]; else if(z && !o.zip){ o.zip = z[2]; if(!o.state) o.state = z[1]; }
   /* price: every price-like figure with its kind; only an unambiguous asking price is taken (see findPrices) */
   var PRC = findPrices(txt); o.priceCandidates = PRC.candidates; o.priceConflict = PRC.conflict; o.price = null;
-  if(PRC.price){ o.price = PRC.price; src.price = PRC.picked.page; o.priceMethod = PRC.picked.method; if(PRC.picked.method !== 'label and figure on one line') o.priceFallback = true; if(PRC.picked.typo) o.priceTypo = PRC.picked.typo; }
+  if(PRC.price){ o.price = PRC.price; src.price = PRC.picked.page; o.priceMethod = PRC.picked.method; o.priceLabel = PRC.picked.label || null; if(PRC.picked.method !== 'label and figure on one line') o.priceFallback = true; if(PRC.picked.typo) o.priceTypo = PRC.picked.typo; }
   var noiM = null; for(i = 0; i < txt.length && !noiM; i++){ noiM = /\bNOI\s+\$?\s?([\d,]{5,})\s+\$?\s?([\d,]{5,})/.exec(txt[i]); if(noiM) src.noi = i + 1; }
   if(noiM){ o.curNOI = num(noiM[1]); o.pfNOI = num(noiM[2]); }
   /* the broker's printed cap rates, kept as printed: they check the price below and never stand in for a calculated rate */
@@ -1071,7 +1071,7 @@ function confOM(om, b, info, basis){
     else if(chk.length) set('purchasePrice', 'verified', 'Checked against the cap rate the OM prints: ' + chk.join('; ') + '.');
     else set('purchasePrice', 'check', 'Read from the text; no printed cap rate could be compared.'); }
   else if(om.capPrinted && om.curNOI && om.price){ var imp = om.curNOI / om.price; if(Math.abs(imp - om.curCap) <= 0.0006) set('purchasePrice', 'verified', 'In-place NOI divided by this price gives ' + pct(imp) + ', the cap rate the OM prints.'); else set('purchasePrice', 'low', 'NOI divided by this price is ' + pct(imp) + ' but the OM prints a ' + pct(om.curCap) + ' cap rate. The price or the NOI is misread.'); }
-  else if(om.priceFallback || ocr(s.price)) set('purchasePrice', 'check', (ocr(s.price) ? 'Read from a page image' : 'Found ' + (om.priceMethod === 'column heading and its figure' ? 'under the heading "Price"' : 'near the words "asking price"')) + '; no printed cap rate to check it against. Confirm it on page ' + (s.price || '?') + '.');
+  else if(om.priceFallback || ocr(s.price)) set('purchasePrice', 'check', (ocr(s.price) ? 'Read from a page image' : 'Found ' + (om.priceLabel ? (om.priceMethod === 'column heading and its figure' ? 'under the heading' : 'beside the label') + ' "' + String(om.priceLabel).replace(/[:\s]+$/, '') + '"' : om.priceMethod === 'column heading and its figure' ? 'under the heading "Price"' : 'near the words "asking price"')   /* the label the document actually used ("Price to Sell"), not a generic one */) + '; no printed cap rate to check it against. Confirm it on page ' + (s.price || '?') + '.');
   else set('purchasePrice', 'check', 'Read directly from the text; nothing in the OM corroborates it.');
   /* units, area */
   var mixU = (om.unitMix || []).reduce(function(t, m){ return t + (m.units || 0); }, 0);

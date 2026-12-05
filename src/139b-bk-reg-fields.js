@@ -7,6 +7,9 @@
 if(!window.BKReg) return;
 function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
 function F(k, label, kind, o){ return Object.assign({ k:k, label:label, kind:kind }, o || {}); }
+/* the vacancy suggestion names the building it is for: residential vacancy of a mixed-use building is its apartments' */
+function vacWhy(s){ var t = String((s && s.propertyType) || '').toLowerCase(), mixed = /mixed/.test(t) || Number(s && s.commercialArea) > 0; return (mixed ? 'Apartments in a stabilized mixed-use building are' : /multi|apart/.test(t) || !t ? 'Stabilized multifamily is' : 'A stabilized building is') + ' usually underwritten at 5%' + (mixed ? '; the retail space has its own vacancy' : '') + '. Use more if the building is not full.'; }
+window.bkVacWhy = vacWhy;
 function sug(v, why){ return function(){ return { v:v, why:why }; }; }
 /* the loan type's typical term when one is chosen, otherwise the general default (or nothing) */
 function typ(k, v, why){ return function(s){ var t = window.bkLoanTypeTypical ? window.bkLoanTypeTypical(s, k) : undefined; if(t !== undefined) return { v:t, why:'Typical for ' + (function(){ var l = (window.bkLoanLabel ? window.bkLoanLabel(s) : '') || (s.loanType ? s.loanType + ' loan' : 'this kind of loan'); return (/^[AEIOU]/i.test(l) ? 'an ' : 'a ') + l; })() + '. A starting point, not a quote.' }; return v === null || v === undefined ? null : { v:v, why:why }; }; }
@@ -36,7 +39,7 @@ window.BKReg.addFields([
   F('otherIncomePerUnit', 'Other income per unit, per year', 'money', { zeroOk:true, help:'Laundry, parking, fees, utility bill-back.' }),
   F('oiLaundry', 'Laundry income per unit, per year', 'money', { zeroOk:true, sheet:'Revenues' }), F('oiLateFees', 'Late fees per unit, per year', 'money', { zeroOk:true, sheet:'Revenues' }), F('oiPetRent', 'Pet rent per unit, per year', 'money', { zeroOk:true, sheet:'Revenues' }), F('oiPetFees', 'Pet fees per unit, per year', 'money', { zeroOk:true, sheet:'Revenues' }), F('oiParking', 'Parking / garage income per unit, per year', 'money', { zeroOk:true, sheet:'Revenues' }), F('oiStorage', 'Storage income per unit, per year', 'money', { zeroOk:true, sheet:'Revenues' }), F('oiRubsPct', 'RUBS: share of utilities billed back', 'pct', { zeroOk:true, sheet:'Revenues' }),
   F('renoUnitsPerYear', 'Units renovated per year', 'num', { zeroOk:true, help:'The unit renovation program.', sheet:'Investment' }), F('renoDownMonths', 'Months a renovated unit is down', 'num', { zeroOk:true, sheet:'Investment' }), F('renoPremium', 'Rent premium after renovation, per unit per month', 'money', { zeroOk:true, sheet:'Investment' }), F('renoCapexPerUnit', 'Renovation capex per unit', 'money', { zeroOk:true, sheet:'Investment' }),
-  F('vacancy', 'Vacancy', 'pct', { zeroOk:true, sug:sug(0.05, 'Stabilized multifamily is usually underwritten at 5%. Use more if the building is not full.') }),
+  F('vacancy', 'Vacancy', 'pct', { zeroOk:true, sug:function(s){ return { v:0.05, why:vacWhy(s) }; } }),
   F('badDebtPct', 'Credit loss', 'pct', { zeroOk:true, sug:sug(0.01, 'About 1% of rent for a stabilized building.') }),
   F('concessionPct', 'Concessions', 'pct', { zeroOk:true }),
   F('lossToLeasePct', 'Loss to lease', 'pct', { zeroOk:true }),
