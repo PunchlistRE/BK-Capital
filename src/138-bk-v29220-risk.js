@@ -14,7 +14,7 @@ function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c
 function $(v){ var x = Number(v); if(!isFinite(x)) return 'n/a'; var b = Math.abs(x).toLocaleString('en-US', {maximumFractionDigits:0}); return x < 0 ? '($' + b + ')' : '$' + b; }
 function P(v, d){ return (v == null || !isFinite(v)) ? 'n/a' : (v * 100).toFixed(d == null ? 1 : d) + '%'; }
 function X(v){ return (v == null || !isFinite(v)) ? 'n/a' : v.toFixed(2) + 'x'; }
-function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:13px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
+function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:11px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
 function chip(cls, t){ return '<span class="status-chip ' + (cls || '') + '">' + t + '</span>'; }
 function isAcq(s){ return !/develop/i.test(String(s.dealType || '')); }
 
@@ -124,7 +124,7 @@ function render(){
     + '<tr><td class="rowlabel">Correlation: rent growth vs exit cap</td><td></td><td>' + numIn('corr', r.corr, false, 56) + '</td><td style="text-align:left">&minus;1 to 1; negative: faster rent growth comes with a lower exit cap</td></tr>'
     + '<tr><td class="rowlabel">Number of draws</td><td></td><td>' + numIn('n', r.n, false, 64) + '</td><td></td></tr>'
     + '<tr><td class="rowlabel">Random seed</td><td></td><td>' + numIn('seed', r.seed, false, 90) + '</td><td></td></tr></tbody></table></div>'
-    + '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="status-chip pass" onclick="bkRiskRun()"' + (MC.running ? ' disabled' : '') + '>RUN ' + r.n + ' DRAWS</button><span id="bkRiskProg" style="font-size:12px">' + (MC.running ? 'Running: ' + MC.done + ' of ' + MC.total + ' draws' : '') + '</span></div>'
+    + '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="status-chip pass" onclick="bkRiskRun()"' + (MC.running ? ' disabled' : '') + '>RUN ' + r.n + ' DRAWS</button><span id="bkRiskProg" style="font-size:11px">' + (MC.running ? 'Running: ' + MC.done + ' of ' + MC.total + ' draws' : '') + '</span></div>'
     + '<div style="margin-top:6px;font-size:11px;opacity:.75;max-width:1000px">Correlation runs from \u22121 to 1: a negative number means faster rent growth tends to come with a lower exit cap. Each draw re-runs the full engine (about 10 ms). The same seed and inputs always give the same answer.</div>';
   var sig = sigOf(s), stale = MC.runs && MC.sig !== sig;
   if(MC.runs && !stale){
@@ -134,8 +134,8 @@ function render(){
       + '<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>Odds</caption><thead><tr><th class="rowlabel-h">Question</th><th>Probability</th></tr></thead><tbody>'
       + '<tr><td class="rowlabel">Lose money (equity profit below zero)</td><td><b>' + P(sm.pLoss) + '</b></td></tr><tr><td class="rowlabel">Miss the ' + P(sm.hurdle, 1) + ' levered IRR hurdle</td><td><b>' + P(sm.pMiss) + '</b></td></tr>'
       + '<tr><td class="rowlabel">Lender DSCR, year 1, below the ' + X(sm.minDSCR) + ' loan minimum</td><td>' + P(sm.pDscr) + '</td></tr></tbody></table></div>'
-      + '<div style="margin-top:16px"><div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:6px">Levered IRR across ' + sm.n + ' draws</div>' + histogram(sm, 'irr') + '</div>'
-      + '<div style="margin-top:16px"><div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:6px">Equity profit across ' + sm.n + ' draws</div>' + histogram(sm, 'profit') + '</div>'
+      + '<div style="margin-top:16px"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:6px">Levered IRR across ' + sm.n + ' draws</div>' + histogram(sm, 'irr') + '</div>'
+      + '<div style="margin-top:16px"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:6px">Equity profit across ' + sm.n + ' draws</div>' + histogram(sm, 'profit') + '</div>'
       + box('Each draw moves the drivers above together and re-runs the full underwriting engine (debt resizes, taxes and the waterfall follow). Draws are limited to ±2.5 standard deviations. The spread comes only from the drivers you list: it says how sensitive this deal is to those assumptions, not how likely they are in your market. Change a standard deviation to your own view.');
   } else if(stale) main += box('&#9888; The deal or these inputs have changed since the last run. Run the draws again.');
   var hdr = { title:'Probability-Weighted Returns', crumbs:'Returns & Equity', desc:'Expected returns, odds of loss and of missing the hurdle - by scenario weights and by Monte Carlo.', meta:{ Property:s.name, 'Expected IRR (cash flow)':P(S_.irrOfExpectedCF), 'P(loss)':P(S_.pLoss, 0), Hurdle:P(S_.hurdle, 1) }, sidebar:'', main:main };

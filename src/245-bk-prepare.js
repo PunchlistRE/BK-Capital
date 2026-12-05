@@ -24,7 +24,7 @@ window.bkAnalysisClear = function(){ var s = bkLoad(); delete s._ready; bkSave(s
 var STAMP = null;
 function setStamp(mode){ var x = state(), final = mode === 'Final' && x.st === 'current'; STAMP = { mode: final ? 'Final' : 'Draft', at: x.rec ? x.rec.at : null, why: final ? '' : (x.st === 'current' ? 'prepared as a draft' : x.why || 'inputs outstanding'), t: Date.now() }; return STAMP; }
 function stamp(){ if(STAMP && Date.now() - STAMP.t > 90000) STAMP = null; return STAMP; }
-function bannerCss(){ return '<style>.bk-stamp{font:700 9px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:3px 8px;border:1px solid currentColor}.bk-stamp.d{color:#b23a2c}.bk-stamp.f{color:#1F7A4C}.bk-stamp.fx{position:fixed;top:6px;right:10px;z-index:9;background:#fff}.bk-stamp.ix{display:inline-block;margin:6px 0 0}</style>'; }
+function bannerCss(){ return '<style>.bk-stamp{font:700 10px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:3px 8px;border:1px solid currentColor}.bk-stamp.d{color:#b23a2c}.bk-stamp.f{color:#1F7A4C}.bk-stamp.fx{position:fixed;top:6px;right:10px;z-index:9;background:#fff}.bk-stamp.ix{display:inline-block;margin:6px 0 0}</style>'; }
 window.bkStampHtml = function(html, inline){ var t = stamp(); if(!t || typeof html !== 'string') return html;
   var txt = t.mode === 'Final' ? 'Final · analysis completed ' + day(t.at) : 'Draft · ' + t.why, cls = 'bk-stamp ' + (t.mode === 'Final' ? 'f' : 'd') + (inline ? ' ix' : ' fx');
   return html.replace(/<body[^>]*>/, function(m){ return m + bannerCss() + '<div class="' + cls + '">' + esc(txt) + '</div>'; }); };
