@@ -9,8 +9,13 @@ html body #viewport .pl-row .r{ white-space:normal; overflow:visible; text-overf
 @media (max-width:640px){ html body #viewport .pl-check{ display:block; } html body #viewport .pl-row{ height:80px; } html body #viewport .pl-row .r{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } }
 html body #viewport .bk-md-list li{ height:auto; min-height:34px; padding-top:var(--ds-s1); padding-bottom:var(--ds-s1); }
 html body #viewport .bk-md-u{ white-space:normal; overflow:visible; text-overflow:clip; }
+/* the "Used for" text may wrap; every row keeps room for two lines (three on a phone) so the rows stay one height whichever text is short (at the 11 px body size some fit one line) */
+html body #viewport .bk-md-u{ min-height:2.9em; }
+@media (max-width:720px){ html body #viewport .bk-md-u{ min-height:4.4em; } }
 /* The review line's label ("2 to look at") is a bare text node: with a long message beside it, it shrank to a column ("to / look / at"). It stays on one line; the message beside it still ends with an ellipsis. */
 html body #viewport .bk-rb > summary{ white-space:nowrap; }
 html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
 html body .title-block .crumbs, html:not([data-theme="light"]) body .title-block .crumbs{ font-size:var(--ds-t-xs); }
 @media (max-width:760px){ html body .meta-strip .k, html:not([data-theme="light"]) body .meta-strip .k{ font-size:var(--ds-t-xs); } }
+/* Property Operating Cash Flow: eight columns whose figures reach "($9,894,058)". At the 11 px body size the table's natural width fell below its box, the columns shrank to 66 px and the figures spilled (1024 px, development deck). Keep the width it had (240 + 7 x 90) so each figure has its room; the table scrolls sideways inside its wrapper when the page is narrower. */
+@media screen and (min-width:761px){ html:where(:not(.bk-printing)) body #viewport table.fin.bk-pcf-t:has(thead th:nth-child(8)){ --bk-tmin:870px !important; } }   /* the table standard (209) sizes its minimum width from this variable */
