@@ -162,3 +162,7 @@ html:where(.bk-printing) body #viewport .status-chip.na{ background:transparent;
 .imp-drop.busy{ opacity:.6; }
 .imp-more{ margin:12px 0; }
 .imp-more > summary{ cursor:pointer; font-size:13px; opacity:.8; }
+.bk-controls-flag{ display:block; }
+.bk-controls-flag > div{ min-width:0; }
+.bk-controls-flag ul{ margin:6px 0 0; padding-left:18px; overflow-wrap:anywhere; }
+.bk-controls-flag li{ min-width:0; }
