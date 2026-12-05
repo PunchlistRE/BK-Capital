@@ -58,7 +58,7 @@ Each item is its own change, with its own pull request. Implementation, validati
 4. Reconciliation: preferred equity through the waterfall — done (proceeds-limited by default; sponsor guarantee and common-equity contribution explicit and confirmed; current-pay shortfall accrues by default); waterfall hurdle-account report — done (reporting only); **scenario comparisons that name what changed — built, awaiting owner review** (one-at-a-time attribution with an interaction line, on the existing engine; PR #340).
 5. 1031, ground-lease and master-lease Model Checks — informational: flag possible applicability, say the model does not support them, never approximate, can be acknowledged, never block.
 6. Commercial page improvements.
-7. **Milestone:** comprehensive engine validation, and transaction-type coverage with unsupported structures flagged explicitly.
+7. **Milestone:** comprehensive engine validation, and transaction-type coverage with unsupported structures flagged explicitly. Inventory and proposed order: `docs/ENGINE_VALIDATION.md`.
 8. The six-part plan below.
 
 ## Six-part plan
