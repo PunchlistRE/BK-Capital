@@ -22,6 +22,7 @@ const T = [
   ['dep.mid-month-on-short-life', 'WARN', comp({ convention: 'MM' }), 'A', null],
   ['struct.1031-exchange', 'INFO', "", 'A', null],
   ['struct.ground-lease', 'INFO', set({ landReviewTreatment: 'Leasehold or ground lease', landReviewNote: 'Ground lease, 75 years remaining' }), 'A', set({ landReviewTreatment: '', landReviewNote: '' })],
+  ['struct.master-lease', 'INFO', set({ notes: 'Seller master lease on the vacant space for 24 months of income support' }), 'A', set({ notes: '' })],
   ['tax.rate-order', 'WARN', set({ taxRate: 0.37, depRecaptureRate: 0.4 }), 'A', set({ depRecaptureRate: 0.25 })],
   ['tax.rate-percent-typo', 'ERROR', set({ taxRate: 37 }), 'A', set({ taxRate: 0.37 })],
   ['tax.losses-usable', 'INFO', SEG + "bkDeprSet('lossMode','usable');", 'A', null],
