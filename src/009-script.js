@@ -326,13 +326,12 @@ function bkParseDealDate(str, fallbackISO){
 }
 
 function modelInfoCard(extra){
+  /* Version, Workbook and Active Deal were the same on every page (the deal's name is already in the side menu): the card now appears only where a page has something of its own to say */
+  if(!extra || !String(extra).trim()) return '';
   return `<div class="card">
     <div class="card-head">Model Information</div>
     <div class="metric-list info-list">
-      <div class="metric-row"><span class="k">Version</span><span class="v">Beta</span></div>
-      <div class="metric-row"><span class="k">Workbook</span><span class="v">CRE Master</span></div>
-      <div class="metric-row"><span class="k">Active Deal</span><span class="v">${bkActiveDealLabel()}</span></div>
-      ${extra||''}
+      ${extra}
     </div>
   </div>`;
 }
@@ -993,7 +992,12 @@ let currentSheet = null;
 
 function metaStripHtml(meta){
   if(!meta) return '';
-  const cells = Object.entries(meta).map(([k,v])=>`<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  /* cells that say the same thing on every page are left out: the deal's name (it is in the side menu), USD, Live and the Standard conventions; a page's own facts and any non-standard value stay */
+  let deal = ''; try { deal = String((bkLoad() || {}).name || '').trim(); } catch(e){}
+  const plain = (v) => String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim();
+  const same = (k, v) => { v = plain(v); return (k === 'Currency' && v === 'USD') || (k === 'Status' && v === 'Live') || (k === 'Conventions' && v === 'Standard') || (k === 'Property' && deal && v === deal); };
+  const cells = Object.entries(meta).filter(([k,v])=>!same(k,v)).map(([k,v])=>`<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  if(!cells) return '';
   return `<div class="meta-strip">${cells}</div>`;
 }
 

@@ -1,0 +1,13 @@
+/* LESS ABOVE THE QUESTION (presentation only, design-system tokens only). On a Guide step the Ask box (a title, a sentence, a field and four example links), a three-row strip of eleven step chips and its key took
+   about 330px before the question the person came to answer. Now the Ask box is one row (the examples appear when the field has focus) and the steps are the current step and "All N steps", as they already are on a
+   phone; the key shows only when the steps are open. Every control is still there and every figure is unchanged. */
+html.bk-guide #viewport .bk-ask{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--ds-s2) var(--ds-s4); padding:var(--ds-s3) var(--ds-s4); }
+html.bk-guide #viewport .bk-ask .bk-ask-sub{ display:none; }
+html.bk-guide #viewport .bk-ask .bk-ask-h{ flex:0 0 auto; margin:0; }
+html.bk-guide #viewport .bk-ask .bk-ask-r{ flex:1 1 320px; min-width:0; margin:0; }
+html.bk-guide #viewport .bk-ask .bk-ask-ex{ display:none; flex:1 0 100%; margin-top:0; }
+html.bk-guide #viewport .bk-ask:focus-within .bk-ask-ex{ display:flex; }
+html.bk-guide #viewport .bk-ask .bk-ask-res{ flex:1 0 100%; margin-top:0; }
+html.bk-guide #viewport .gd-prog:not(.open) .gd-chip:not(.cur):not(.gd-more){ display:none; }
+html.bk-guide #viewport .gd-prog:not(.open) + .gd-key{ display:none; }
+html.bk-guide #viewport .gd-prog{ margin-bottom:var(--ds-s4); }
