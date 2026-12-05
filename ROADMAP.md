@@ -47,3 +47,33 @@ Overarching rule: **a deal must never look better than the quality of its inform
 | D | Input-cell styling | awaiting photo approval |
 
 Limits stay visible: until built, the product states that fixed loan sizing, reserves, contingency tracking, a 50% catch-up rate, LP-only preferred return and refinance-and-hold are not supported, rather than approximating them.
+
+## Owner's order of work (current)
+
+Each item is its own change, with its own pull request. Implementation, validation, presentation and approval are separate gates; no silent scope expansion, no baseline changes, no financial methodology change without approval.
+
+1. Finish and merge outstanding PRs — done.
+2. Guide navigation and output directory — done.
+3. Silent-defaults inventory — done.
+4. Reconciliation: preferred equity through the waterfall — done (proceeds-limited by default; sponsor guarantee and common-equity contribution explicit and confirmed; current-pay shortfall accrues by default); waterfall hurdle-account report — done (reporting only); **scenario comparisons that name what changed — built, awaiting owner review** (one-at-a-time attribution with an interaction line, on the existing engine; PR #340).
+5. 1031, ground-lease and master-lease Model Checks — informational: flag possible applicability, say the model does not support them, never approximate, can be acknowledged, never block.
+6. Commercial page improvements.
+7. **Milestone:** comprehensive engine validation, and transaction-type coverage with unsupported structures flagged explicitly.
+8. The six-part plan below.
+
+## Six-part plan
+
+1. **Financial engine validation** — independent reconciliation of every material output; reference models; a regression test for each defect.
+2. **Transaction coverage** — every supported transaction type validated; unsupported structures flagged explicitly, never approximated; unconventional but legitimate structures remain modelable, with the Guide explaining the methodology and requiring confirmation.
+3. **Asset management** — operating, budget-versus-actual and hold-period tracking beyond the acquisition underwrite.
+4. **Reporting and presentation** — outputs that reconcile to the engine and name what changed between versions and scenarios.
+5. **Data integrity and usability** — no silent defaults (a populated field is not necessarily an approved assumption), visible sources, safe saving and recovery.
+6. **Product polish** — layout, navigation, legibility and visual consistency (clean, sharp footer; no blur or glass effects).
+
+## Standing rules
+
+- Never weaken or delete tests; update stale expectations with the reason written in.
+- Do not change calculations to accommodate labeling; preserve existing methodology.
+- Identify the exact failing assertion from CI before changing a test.
+- No real AI provider and no deal figures leave the browser without separate approval; only providers marked local can run.
+- Merge completed work once its required checks are green, except where the owner has said to hold.
