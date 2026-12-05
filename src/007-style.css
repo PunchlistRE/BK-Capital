@@ -33,7 +33,8 @@
     color-scheme: light;
     /* ---- DESIGN SYSTEM (docs/design-system.html): the only values new styling may use ---- */
     --ds-accent:#12609f; --ds-accent-soft:#e3eefb; --ds-band:#e9eff6;
-    --ds-rb-bar:#172f50; --ds-rb-hi:#1c3557; --ds-rb-lo:#13263f; --ds-rb-edge:#0c1a2c; --ds-rb-tab:#244266; --ds-rb-hover:#2f5183; --ds-rb-on:#2865b3; --ds-rb-on-hi:#3b82d6; --ds-rb-on-line:#6aa6ec; --ds-rb-on-ring:#1a4c8a; --ds-rb-ink:#dbe6f3;
+    --ds-rb-bar:#172f50; --ds-rb-hi:#1c3557; --ds-rb-lo:#13263f; --ds-rb-edge:#0c1a2c; --ds-rb-tab:#d9dee5; --ds-rb-hover:#eceff3; --ds-rb-on:#ffffff; --ds-rb-on-hi:#ffffff; --ds-rb-on-line:#ffffff; --ds-rb-on-ring:#b9c2cd; --ds-rb-ink:#dbe6f3; --ds-rb-tabink:#1c3557;
+    --ds-btn-hi:#244266; --ds-btn-lo:#1c3557; --ds-btn-edge:#13263f; --ds-btn-hover-hi:#2f5183; --ds-btn-hover-lo:#244266; --ds-btn2-hi:#ffffff; --ds-btn2-lo:#eef2f7; --ds-btn2-edge:#b9c5d3; --ds-btn2-ink:#1c3557; --ds-btn-link:#1c3557;
     --ds-pos:#1d7a4b; --ds-pos-soft:#e2f3ea; --ds-neg:#b23a2c; --ds-neg-soft:#fbe9e6; --ds-warn:#a86a00; --ds-warn-soft:#fbf0d9; --ds-scrim:#0b1220; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#1b3f66;
     --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
@@ -44,6 +45,7 @@
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
     --ds-accent:#6fb4f2; --ds-accent-soft:#132a45; --ds-band:#16304f;
+    --ds-btn-hi:#6fb4f2; --ds-btn-lo:#5aa3e6; --ds-btn-edge:#6fb4f2; --ds-btn-hover-hi:#86c2f6; --ds-btn-hover-lo:#6fb4f2; --ds-btn2-hi:#1d2f45; --ds-btn2-lo:#172638; --ds-btn2-edge:#3a5470; --ds-btn2-ink:#dbe6f3; --ds-btn-link:#6fb4f2;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12; --ds-scrim:#000; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#4f86c0;
     --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
@@ -67,6 +69,7 @@
   }
   :root[data-theme="dark"]{
     --ds-accent:#6fb4f2; --ds-accent-soft:#132a45; --ds-band:#16304f;
+    --ds-btn-hi:#6fb4f2; --ds-btn-lo:#5aa3e6; --ds-btn-edge:#6fb4f2; --ds-btn-hover-hi:#86c2f6; --ds-btn-hover-lo:#6fb4f2; --ds-btn2-hi:#1d2f45; --ds-btn2-lo:#172638; --ds-btn2-edge:#3a5470; --ds-btn2-ink:#dbe6f3; --ds-btn-link:#6fb4f2;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12; --ds-scrim:#000; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#4f86c0;
     --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
