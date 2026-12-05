@@ -398,7 +398,7 @@ function renderToast(){
   if(!queue.length){ if(el) el.remove(); return; }
   if(!el){
     el = document.createElement('div'); el.id = 'bk-conflict-toast';
-    el.style.cssText = 'position:fixed;right:18px;bottom:18px;width:400px;max-width:calc(100vw - 36px);z-index:99999;font:13px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px';
+    el.style.cssText = 'position:fixed;right:18px;bottom:18px;width:400px;max-width:calc(100vw - 36px);z-index:99999;font:12px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px';
     document.body.appendChild(el);
   }
   var esc = function(v){ return String(v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };

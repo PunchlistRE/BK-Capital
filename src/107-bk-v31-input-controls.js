@@ -90,7 +90,7 @@
       +(f?'Results that depend on a failed input are not reliable until it is corrected.':'Review before relying on the results.')+' <u style="opacity:.75">Show the list</u></summary><div>'
       +'<ul>'+c.map(function(x){ var p=String(x.msg).split(' Why it matters: '), why=p.length>1?p.slice(1).join(' Why it matters: '):'';
         return '<li><span class="bk-ctl-'+x.level+'">'+x.level+'</span> - '+bkEsc(x.area)+': '+bkEsc(p[0])
-          +(why?'<details style="margin-top:3px"><summary style="cursor:pointer;font-size:12px;opacity:.8">Why it matters</summary><div style="font-size:13px;margin-top:4px">'+bkEsc(why)+'</div></details>':'')+'</li>'; }).join('')+'</ul></div></details>';
+          +(why?'<details style="margin-top:3px"><summary style="cursor:pointer;font-size:12px;opacity:.8">Why it matters</summary><div style="font-size:12px;margin-top:4px">'+bkEsc(why)+'</div></details>':'')+'</li>'; }).join('')+'</ul></div></details>';
   };
   ['Home','Deal Underwrite'].forEach(function(name){
     var prev=RENDERERS[name]; if(typeof prev!=='function') return;

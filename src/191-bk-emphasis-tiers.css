@@ -20,7 +20,7 @@ html body #viewport .rp .rp-tbl tr.tot.key.key > td{ background:transparent !imp
   border-top:1px solid var(--bk-key-rule) !important; border-bottom:1px solid var(--bk-key-rule) !important; }
 html body #viewport .rp .rp-tbl tr.tot.key.key > td:first-child{ box-shadow:inset 3px 0 0 var(--bk-key-rule); }
 /* the Forecast band: Argus's grey band over each projected year */
-html body #viewport .rp .rp-tbl thead tr.rp-fc th{ padding-top:4px; padding-bottom:4px; font-size:11px; font-weight:600; letter-spacing:.02em; color:var(--ae-ink); }
+html body #viewport .rp .rp-tbl thead tr.rp-fc th{ padding-top:4px; padding-bottom:4px; font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--ae-ink); }
 html body #viewport .rp .rp-tbl thead tr.rp-fc th.r{ background:var(--ae-head) !important; }
 html body #viewport .rp .rp-tbl thead tr.rp-fc + tr th.r{ background:transparent !important; padding-top:6px; }
 

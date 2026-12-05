@@ -100,7 +100,7 @@ html body #viewport .rp #rp-cashflow thead th, html body #viewport .rp #rp-su th
 /* Home "Go to" shortcuts: one grid, equal-height cards, left-aligned title and a short description */
 html body #viewport .pl-acts{ display:flex !important; flex-wrap:wrap; gap:8px }
 html body #viewport .pl-acts .pl-act{ display:inline-flex !important; align-items:center; min-height:0; padding:7px 14px; text-align:left !important; width:auto; margin:0 }
-html body #viewport .pl-acts .pl-act b{ font-size:13px; line-height:1.25; margin:0 }
+html body #viewport .pl-acts .pl-act b{ font-size:12px; line-height:1.25; margin:0 }
 /* Sources and Uses has the same ruled-off label column as the Cash Flow Report */
 html body #viewport .rp #rp-su tr > :first-child{ border-right:1px solid var(--ae-ink) !important; padding-right:14px }
 @media print{ html body .rp #rp-su tr > :first-child{ border-right:1px solid #000 !important } }
@@ -175,7 +175,7 @@ html body #viewport .rp table.bk-wf-cf tr > :first-child, html body #viewport .r
 html body #viewport .pl-hero.pl-hero-photo{ display:grid; grid-template-columns:300px minmax(0,1fr); column-gap:26px; align-items:center; align-content:center; background:var(--ae-cell,#fff); border:1px solid var(--ae-line,#c9d2db); border-radius:12px; padding:14px; box-shadow:0 2px 10px rgba(14,42,74,.08); margin:4px 0 18px }
 html body #viewport .pl-hero-photo .pl-hero-img{ grid-row:1 / span 6; grid-column:1; width:300px; height:190px; object-fit:cover; object-position:center 40%; border-radius:8px; border:0; box-shadow:none; margin:0 }
 html body #viewport .pl-hero-photo > :not(img){ grid-column:2; min-width:0 }
-html body #viewport .pl-hero-photo h2{ margin:0 0 6px; font-size:28px }
+html body #viewport .pl-hero-photo h2{ margin:0 0 6px; font-size:24px }
 html body #viewport .pl-hero-photo .pl-sub{ margin:0 0 12px }
 @media (max-width:700px){ html body #viewport .pl-hero.pl-hero-photo{ grid-template-columns:1fr; padding:10px } html body #viewport .pl-hero-photo .pl-hero-img{ grid-row:auto; width:100%; height:180px } html body #viewport .pl-hero-photo > :not(img){ grid-column:1 } }
 /* taller bottom figures bar */
@@ -214,7 +214,7 @@ html:where(.bk-printing) body #viewport table.fin.fin.fin td[data-bk-kind] .stat
 /* a figure is never broken across two lines; a table too wide for its card scrolls sideways instead */
 html body #viewport table.fin td[data-bk-align="num"]:not([data-bk-kind="text"]), html body #viewport table.fin td.bk-a-num:not([data-bk-kind="text"]){ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important }   /* a figure never breaks; a sentence in a figure column ("$4,944,000 of $24,720,000 (20.00%)", which the table standard tags as text) wraps between its words */
 html body #viewport table.fin td[data-bk-kind="num"]{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important; padding-left:6px !important; padding-right:8px !important }
-html body #viewport table.fin.bk-yrs{ font-size:13px }
+html body #viewport table.fin.bk-yrs{ font-size:12px }
 /* bottom figures bar: the same navy, 7% see-through (no blur, no color shift) */
 html body #bk-kpibar.bk-kpibar, html body #bk-kpibar{ background:color-mix(in srgb, var(--bk-navy,#0E2A4A) 88%, transparent) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important }
 html body #bk-kpibar .kb-k{ color:#E3ECF7 !important }

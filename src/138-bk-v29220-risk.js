@@ -14,7 +14,7 @@ function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c
 function $(v){ var x = Number(v); if(!isFinite(x)) return 'n/a'; var b = Math.abs(x).toLocaleString('en-US', {maximumFractionDigits:0}); return x < 0 ? '($' + b + ')' : '$' + b; }
 function P(v, d){ return (v == null || !isFinite(v)) ? 'n/a' : (v * 100).toFixed(d == null ? 1 : d) + '%'; }
 function X(v){ return (v == null || !isFinite(v)) ? 'n/a' : v.toFixed(2) + 'x'; }
-function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:13px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
+function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:12px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
 function chip(cls, t){ return '<span class="status-chip ' + (cls || '') + '">' + t + '</span>'; }
 function isAcq(s){ return !/develop/i.test(String(s.dealType || '')); }
 
@@ -87,7 +87,7 @@ window.bkRiskRun = function(){
 };
 
 /* ---------------------------------------------------------------- view */
-function numIn(path, val, pct_, w){ var shown = pct_ ? (val * 100).toFixed(2).replace(/\.?0+$/, '') : String(val); return '<input type="text" value="' + shown + '" style="width:' + (w || 64) + 'px;text-align:left" onchange="bkRiskSet(\'' + path + '\',' + (pct_ ? '(parseFloat(this.value)||0)/100' : '(parseFloat(String(this.value).replace(/,/g,\'\'))||0)') + ')">' + (pct_ ? '<span style="font-size:11px"> %</span>' : ''); }
+function numIn(path, val, pct_, w){ var shown = pct_ ? (val * 100).toFixed(2).replace(/\.?0+$/, '') : String(val); return '<input type="text" value="' + shown + '" style="width:' + (w || 64) + 'px;text-align:left" onchange="bkRiskSet(\'' + path + '\',' + (pct_ ? '(parseFloat(this.value)||0)/100' : '(parseFloat(String(this.value).replace(/,/g,\'\'))||0)') + ')">' + (pct_ ? '<span style="font-size:12px"> %</span>' : ''); }
 function histogram(sm, kind){
   var st = sm[kind]; if(!st) return ''; var a = st.sorted, lo = pct(a, 0.005), hi = pct(a, 0.995); if(!(hi > lo)){ lo -= 0.01; hi += 0.01; }
   var B = 28, bins = new Array(B).fill(0), w = (hi - lo) / B; a.forEach(function(v){ var k = Math.min(B - 1, Math.max(0, Math.floor((v - lo) / w))); bins[k]++; });
@@ -96,7 +96,7 @@ function histogram(sm, kind){
   bins.forEach(function(c, i){ var x0 = lo + i * w, mid = x0 + w / 2, h = mx ? c / mx * bh : 0, col = mid < (kind === 'moic' ? 1 : 0) ? 'var(--sx-dn,#C0392B)' : (kind === 'irr' && mid < thr) ? '#D9A441' : 'var(--sx-up,#2E6EB8)';
     g += '<rect x="' + (X_(x0) + 0.5) + '" y="' + (T + bh - h) + '" width="' + Math.max(1, X_(x0 + w) - X_(x0) - 1) + '" height="' + h + '" fill="' + col + '" opacity="0.9"><title>' + c + ' of ' + a.length + ' draws</title></rect>'; });
   var fmt = kind === 'irr' ? function(v){ return P(v, 0); } : kind === 'moic' ? function(v){ return v.toFixed(2) + 'x'; } : function(v){ return (v < 0 ? '-' : '') + '$' + Math.abs(v / 1e6).toFixed(1) + 'M'; };
-  for(var t = 0; t <= 4; t++){ var v = lo + (hi - lo) * t / 4; g += '<text x="' + X_(v) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + fmt(v) + '</text>'; }
+  for(var t = 0; t <= 4; t++){ var v = lo + (hi - lo) * t / 4; g += '<text x="' + X_(v) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="12" fill="currentColor" opacity="0.7">' + fmt(v) + '</text>'; }
   [['p10', 'P10'], ['p50', 'P50'], ['p90', 'P90']].forEach(function(m){ var v = st[m[0]]; if(v >= lo && v <= hi) g += '<line x1="' + X_(v) + '" x2="' + X_(v) + '" y1="' + (T - 4) + '" y2="' + (T + bh) + '" stroke="currentColor" stroke-width="1.5" stroke-dasharray="' + (m[0] === 'p50' ? '0' : '4 3') + '"/><text x="' + X_(v) + '" y="' + (T - 6) + '" text-anchor="middle" font-size="11" fill="currentColor">' + m[1] + ' ' + fmt(v) + '</text>'; });
   if(thr > lo && thr < hi) g += '<line x1="' + X_(thr) + '" x2="' + X_(thr) + '" y1="' + T + '" y2="' + (T + bh) + '" stroke="#C0392B" stroke-width="1.5"/><text x="' + (X_(thr) + 4) + '" y="' + (T + 12) + '" font-size="11" fill="#C0392B">' + (kind === 'irr' ? 'hurdle ' + P(thr, 0) : kind === 'moic' ? 'break-even' : 'loss') + '</text>';
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Distribution of ' + kind + ' across ' + a.length + ' draws" style="width:100%;max-width:' + W + 'px;height:auto;display:block">' + g + '</svg>';
@@ -125,7 +125,7 @@ function render(){
     + '<tr><td class="rowlabel">Number of draws</td><td></td><td>' + numIn('n', r.n, false, 64) + '</td><td></td></tr>'
     + '<tr><td class="rowlabel">Random seed</td><td></td><td>' + numIn('seed', r.seed, false, 90) + '</td><td></td></tr></tbody></table></div>'
     + '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="status-chip pass" onclick="bkRiskRun()"' + (MC.running ? ' disabled' : '') + '>RUN ' + r.n + ' DRAWS</button><span id="bkRiskProg" style="font-size:12px">' + (MC.running ? 'Running: ' + MC.done + ' of ' + MC.total + ' draws' : '') + '</span></div>'
-    + '<div style="margin-top:6px;font-size:11px;opacity:.75;max-width:1000px">Correlation runs from \u22121 to 1: a negative number means faster rent growth tends to come with a lower exit cap. Each draw re-runs the full engine (about 10 ms). The same seed and inputs always give the same answer.</div>';
+    + '<div style="margin-top:6px;font-size:12px;opacity:.75;max-width:1000px">Correlation runs from \u22121 to 1: a negative number means faster rent growth tends to come with a lower exit cap. Each draw re-runs the full engine (about 10 ms). The same seed and inputs always give the same answer.</div>';
   var sig = sigOf(s), stale = MC.runs && MC.sig !== sig;
   if(MC.runs && !stale){
     var sm = MC.summary, row = function(lab, st, f){ return '<tr><td class="rowlabel">' + lab + '</td><td>' + f(st.mean) + '</td><td>' + f(st.p50) + '</td><td>' + f(st.p10) + '</td><td>' + f(st.p90) + '</td><td>' + f(st.p5) + '</td><td>' + f(st.p95) + '</td><td>' + f(st.sd) + '</td></tr>'; };

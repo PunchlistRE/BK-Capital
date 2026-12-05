@@ -83,6 +83,6 @@ function report(){ var s = bkLoad(), r = window.bkPortfolioAnalysis(), secs = wi
 window.bkPortfolioReportSections = function(){ return Object.keys(SECT); };
 var reg = function(name, fn){ var w = function(){ return fn(); }; if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer(name, w); else RENDERERS[name] = w; };
 reg('Portfolio Analysis', sheet); reg('Portfolio Report', report);
-var st = document.createElement('style'); st.textContent = '.pf .pf-sub{font-size:12px;color:var(--ae-dim,#566577);font-weight:400}.pf .pf-n{font-size:13px;color:var(--ae-dim,#566577);margin:6px 2px 0}';
+var st = document.createElement('style'); st.textContent = '.pf .pf-sub{font-size:12px;color:var(--ae-dim,#566577);font-weight:400}.pf .pf-n{font-size:12px;color:var(--ae-dim,#566577);margin:6px 2px 0}';
 document.head.appendChild(st);
 })();

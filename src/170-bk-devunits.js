@@ -122,15 +122,15 @@ function inp(i, key, v, w){ return '<td class="v"><input type="' + (FIELDS[key] 
 function chart(sc){
   var W = 760, H = 250, L = 70, R = 130, top = 12, bottom = 30, n = sc.months.length, last = Math.max(1, n - 1), X = function(j){ return L + (j / last) * (W - L - R); }, Y = function(v){ return top + (1 - v) * (H - top - bottom); };
   var COL = ['#2f5f9a', '#c0702b', '#3f7a52', '#7a4e8a', '#9a7b1f', '#a3453a', '#2a7f86'], g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Lease-up: share of units delivered and occupied, by unit type and for the project">';
-  [0, .25, .5, .75, 1].forEach(function(v){ g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--ae-line,#c9d1dc)" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="var(--ae-dim,#5a6877)">' + Math.round(v * 100) + '%</text>'; });
-  var step = Math.max(1, Math.ceil(n / 8)); for(var j = 0; j < n; j += step) g += '<text x="' + X(j) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="var(--ae-dim,#5a6877)">' + (j === 0 ? 'CO' : '+' + j) + '</text>';
+  [0, .25, .5, .75, 1].forEach(function(v){ g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--ae-line,#c9d1dc)" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="12" fill="var(--ae-dim,#5a6877)">' + Math.round(v * 100) + '%</text>'; });
+  var step = Math.max(1, Math.ceil(n / 8)); for(var j = 0; j < n; j += step) g += '<text x="' + X(j) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" fill="var(--ae-dim,#5a6877)">' + (j === 0 ? 'CO' : '+' + j) + '</text>';
   var line = function(vals, col, w, dash){ var d = ''; vals.forEach(function(v, k){ d += (k ? 'L' : 'M') + X(k).toFixed(1) + ',' + Y(Math.max(0, Math.min(1, v))).toFixed(1); }); return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' stroke-linejoin="round"/>'; };
   g += line(sc.months.map(function(r){ return r.delShare; }), 'var(--ae-dim,#8a97a5)', 1.5, '4 3');
   sc.types.forEach(function(t, ti){ g += line(sc.months.map(function(r){ return t.units > 0 ? r.byType[ti].commenced / t.units : 0; }), COL[ti % COL.length], 1.6); });
   g += line(sc.months.map(function(r){ return r.occ; }), 'var(--ae-ink,#1b2733)', 2.8);
-  var ly = top + 4; g += '<text x="' + (W - R + 10) + '" y="' + (ly += 14) + '" font-size="11" font-weight="700" fill="var(--ae-ink,#1b2733)">Project occupied</text>';
-  sc.types.forEach(function(t, ti){ g += '<text x="' + (W - R + 10) + '" y="' + (ly += 15) + '" font-size="11" fill="' + COL[ti % COL.length] + '">&#9632; ' + esc(t.name).slice(0, 16) + '</text>'; });
-  g += '<text x="' + (W - R + 10) + '" y="' + (ly += 15) + '" font-size="11" fill="var(--ae-dim,#5a6877)">- - Delivered</text>';
+  var ly = top + 4; g += '<text x="' + (W - R + 10) + '" y="' + (ly += 14) + '" font-size="12" font-weight="700" fill="var(--ae-ink,#1b2733)">Project occupied</text>';
+  sc.types.forEach(function(t, ti){ g += '<text x="' + (W - R + 10) + '" y="' + (ly += 15) + '" font-size="12" fill="' + COL[ti % COL.length] + '">&#9632; ' + esc(t.name).slice(0, 16) + '</text>'; });
+  g += '<text x="' + (W - R + 10) + '" y="' + (ly += 15) + '" font-size="12" fill="var(--ae-dim,#5a6877)">- - Delivered</text>';
   return g + '</svg>';
 }
 function render(){

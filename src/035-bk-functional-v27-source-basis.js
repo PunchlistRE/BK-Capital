@@ -330,7 +330,7 @@ function sheetSourceDataV27(){
 
     const leaseRecon = bkHarvardLeaseReconciliationV27();
     const leaseRows = leaseRecon.map(({tenant:t, varDollar, varPct, cls, label, notes})=>{
-      return `<tr><td class="rowlabel">${t.yardiTenant}<div style="font-size:11px;opacity:.7;margin-top:2px">Lease: ${t.leaseTenant}</div></td><td>${t.unit}</td><td>$${bkFmt(t.leaseBaseRentMonthly)}/mo<div style="font-size:11px;opacity:.65">${t.leaseBaseRentAsOf}</div></td><td>$${bkFmt(t.yardiBaseRentMonthly)}/mo + $${bkFmt(t.yardiAncillaryMonthly)} anc.<div style="font-size:11px;opacity:.65">${t.yardiLeaseStart} - ${t.yardiLeaseEnd}</div></td><td>${bkFmt(varDollar)} (${bkPct(varPct)})</td><td><span class="status-chip ${cls}">${label}</span>${notes?`<div style="font-size:11px;opacity:.75;margin-top:3px;max-width:220px">${notes}</div>`:''}</td></tr>`;
+      return `<tr><td class="rowlabel">${t.yardiTenant}<div style="font-size:12px;opacity:.7;margin-top:2px">Lease: ${t.leaseTenant}</div></td><td>${t.unit}</td><td>$${bkFmt(t.leaseBaseRentMonthly)}/mo<div style="font-size:11px;opacity:.65">${t.leaseBaseRentAsOf}</div></td><td>$${bkFmt(t.yardiBaseRentMonthly)}/mo + $${bkFmt(t.yardiAncillaryMonthly)} anc.<div style="font-size:11px;opacity:.65">${t.yardiLeaseStart} - ${t.yardiLeaseEnd}</div></td><td>${bkFmt(varDollar)} (${bkPct(varPct)})</td><td><span class="status-chip ${cls}">${label}</span>${notes?`<div style="font-size:11px;opacity:.75;margin-top:3px;max-width:220px">${notes}</div>`:''}</td></tr>`;
     }).join('');
 
     const leaseDetailCards = hv.lease.tenants.map(t=>`<div class="card" style="margin-bottom:10px"><div class="card-head">${t.yardiTenant} - ${t.unit}</div><div class="metric-list">
@@ -435,7 +435,7 @@ function sheetSourceDataV27(){
 
   const main = `<div class="source-data-clean">${portfolioTable + harvardBlock}</div>`;
   const sidebar = sidebarShell(`<div class="card"><div class="card-head">Source Data</div><div class="metric-list">
-    <div class="metric-row"><span class="k">Reference File</span><span class="v" style="font-size:11px">${BK_SOURCE_DATA.asOf}</span></div>
+    <div class="metric-row"><span class="k">Reference File</span><span class="v" style="font-size:12px">${BK_SOURCE_DATA.asOf}</span></div>
     <div class="metric-row"><span class="k">Properties</span><span class="v">${BK_SOURCE_DATA.portfolio.length} owned + ${BK_SOURCE_DATA.targets.length} target</span></div>
     <div class="metric-row"><span class="k">Deep Detail</span><span class="v">Havard Avenue (BK-001)</span></div>
   </div></div>${colorKeyCard()}`);

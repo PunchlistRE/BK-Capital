@@ -15,7 +15,7 @@
 @media (max-width: 760px){
   html, body { max-width: 100%; }
   .brand-tag { display: none; }
-  .brand-mid .l1 { font-size: 11px; letter-spacing: .04em; }
+  .brand-mid .l1 { font-size: 12px; letter-spacing: .04em; }
   .body-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .main-col, .side-col { min-width: 0 !important; max-width: 100%; }
   .main-col { padding: 14px 12px 32px; }

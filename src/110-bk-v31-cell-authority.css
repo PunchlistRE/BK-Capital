@@ -158,7 +158,7 @@ html body #viewport .tbl-wrap + .tbl-wrap { margin-top:16px; }
   html:where(.bk-printing) body #viewport table.fin.bk-grid4 tbody td, html:where(.bk-printing) body #viewport table.fin.bk-grid3 tbody td{ height:33px; box-sizing:border-box; padding-top:5px; padding-bottom:5px; }
   /* a prose note in the last column of an input grid is set smaller and quieter than the data beside it */
   html:where(.bk-printing) body #viewport table.fin.bk-grid4 tbody tr:not(.total):not(.grandtotal) > td:last-child[data-bk-kind="text"],
-  html:where(.bk-printing) body #viewport table.fin.bk-grid3 tbody tr:not(.total):not(.grandtotal) > td:last-child[data-bk-kind="text"]{ font-size:11px; line-height:1.35; color:var(--ink-500); }
+  html:where(.bk-printing) body #viewport table.fin.bk-grid3 tbody tr:not(.total):not(.grandtotal) > td:last-child[data-bk-kind="text"]{ font-size:12px; line-height:1.35; color:var(--ink-500); }
 }
 @media (min-width: 761px){
   /* descriptive text wraps instead of pushing a table wider than its card */
@@ -191,7 +191,7 @@ html:where(.bk-printing) body #viewport table.fin.bk-grid4 thead th:nth-child(3)
 /* ---- V32.1: one value line. Every financial table puts its figures' right edge at 60% of the card ---- */
 /* print-legacy (design-system phase 1): active only while a page is being printed (html.bk-printing, set by src/167 for print preparation and printing), so printed pages are exactly as before; the screen uses the table standard (src/209). Remove in phase 5. */
 
-:where(html.bk-printing) .bk-sub{display:block; font-size:11px; font-weight:400; line-height:1.3; color:var(--ink-500); margin-top:1px; white-space:normal;}
+:where(html.bk-printing) .bk-sub{display:block; font-size:12px; font-weight:400; line-height:1.3; color:var(--ink-500); margin-top:1px; white-space:normal;}
 
 .bk-addrow{margin:0; padding:10px 10px 12px;}
 /* print-legacy (design-system phase 1): active only while a page is being printed (html.bk-printing, set by src/167 for print preparation and printing), so printed pages are exactly as before; the screen uses the table standard (src/209). Remove in phase 5. */
@@ -207,7 +207,7 @@ html:where(.bk-printing) body #viewport table.fin.bk-vt4 tr > :nth-child(2){ wid
 html:where(.bk-printing) body #viewport table.fin.bk-vt4 tr > :nth-child(3){ width:25% !important; }
 html:where(.bk-printing) body #viewport table.fin.bk-vt4 tr > :nth-child(4){ width:15% !important; }
 html:where(.bk-printing) body #viewport table.fin.bk-tt4 td[data-bk-kind="chip"] .status-chip:not(button), html:where(.bk-printing) body #viewport table.fin.bk-tt3 td[data-bk-kind="chip"] .status-chip:not(button), html:where(.bk-printing) body #viewport table.fin.bk-vt4 td[data-bk-kind="chip"] .status-chip:not(button){ height:auto !important; min-height:var(--bk-pill-h) !important; padding:2px 8px !important; white-space:normal !important; max-width:100%; line-height:1.15 !important; }
-html:where(.bk-printing) body #viewport table.fin.bk-vt3 tbody td:nth-child(3):not([data-bk-kind="chip"]), html:where(.bk-printing) body #viewport table.fin.bk-vt4 tbody td:nth-child(3):not([data-bk-kind="chip"]){ font-size:11px !important; line-height:1.3 !important; color:var(--ink-500); }
+html:where(.bk-printing) body #viewport table.fin.bk-vt3 tbody td:nth-child(3):not([data-bk-kind="chip"]), html:where(.bk-printing) body #viewport table.fin.bk-vt4 tbody td:nth-child(3):not([data-bk-kind="chip"]){ font-size:12px !important; line-height:1.3 !important; color:var(--ink-500); }
 html:where(.bk-printing) body #viewport table.fin.bk-vt3 tbody tr.total td:nth-child(3), html:where(.bk-printing) body #viewport table.fin.bk-vt3 tbody tr.grandtotal td:nth-child(3), html:where(.bk-printing) body #viewport table.fin.bk-vt4 tbody tr.total td:nth-child(3), html:where(.bk-printing) body #viewport table.fin.bk-vt4 tbody tr.grandtotal td:nth-child(3){ color:var(--bk-total-ink); }
 html:where(.bk-printing) body #viewport table.fin.bk-vt3 tr > :nth-child(3), html:where(.bk-printing) body #viewport table.fin.bk-vt4 tr > :nth-child(3){ padding-left:14px; }
 html:where(.bk-printing) body #viewport table.fin.bk-vt2 td, html:where(.bk-printing) body #viewport table.fin.bk-vt3 td, html:where(.bk-printing) body #viewport table.fin.bk-vt4 td{ overflow-wrap:break-word; }
@@ -239,9 +239,9 @@ html:where(.bk-printing) body #viewport table.fin.bk-tt3 thead th:nth-child(3), 
 .bk-kpi .k{flex:1 1 0; min-width:130px; padding:8px 14px; border-right:1px solid var(--line-soft);}
 .bk-kpi .k:last-child{border-right:0;}
 .bk-kpi .l{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-400); font-weight:600;}
-.bk-kpi .v{font-size:15px; font-weight:600; color:var(--ink-900); font-variant-numeric:tabular-nums; margin-top:1px;}
+.bk-kpi .v{font-size:13px; font-weight:600; color:var(--ink-900); font-variant-numeric:tabular-nums; margin-top:1px;}
 .bk-kpi .s{font-size:11px; color:var(--ink-500); margin-top:1px;}
-.bk-kpi .hero{background:var(--bk-total-fill,#0e2a4a);} .bk-kpi .hero .l,.bk-kpi .hero .s{color:var(--bk-total-ink,#eaf0f6); opacity:.78;} .bk-kpi .hero .v{color:var(--bk-total-ink,#eaf0f6); font-size:20px;}
+.bk-kpi .hero{background:var(--bk-total-fill,#0e2a4a);} .bk-kpi .hero .l,.bk-kpi .hero .s{color:var(--bk-total-ink,#eaf0f6); opacity:.78;} .bk-kpi .hero .v{color:var(--bk-total-ink,#eaf0f6); font-size:15px;}
 .bk-nil{color:var(--ink-400); font-weight:400;}
 /* print-legacy (design-system phase 1): active only while a page is being printed (html.bk-printing, set by src/167 for print preparation and printing), so printed pages are exactly as before; the screen uses the table standard (src/209). Remove in phase 5. */
 @media (min-width: 761px){
@@ -252,7 +252,7 @@ html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt tr > :nth-
 html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt tr > :nth-child(3), html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt thead th:nth-child(3){ text-align:right !important; }
 html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt tr > :nth-child(4){ width:26% !important; padding-left:16px; text-align:left !important; }
 html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt thead th:nth-child(4){ text-align:left !important; padding-left:16px; }
-html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr > td:nth-child(4){ font-size:11px !important; color:var(--ink-500) !important; font-weight:400 !important; }
+html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr > td:nth-child(4){ font-size:12px !important; color:var(--ink-500) !important; font-weight:400 !important; }
 html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr.grandtotal > td:nth-child(4){ color:var(--bk-total-ink) !important; opacity:.8; }
 html:where(.bk-printing) body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr.subtotal > td:nth-child(4){ font-weight:400 !important; color:var(--ink-500) !important; }
 }

@@ -86,7 +86,7 @@ function qa(){
 window.bkRunTenantReconQA=qa;
 const prior=window.sheetSourceIngestion;
 if(typeof prior==='function'&&!prior.__bkV2997){
-  const wrapped=function(){const o=prior();o.main+=`<div style="margin-top:16px"><button type="button" onclick="bkRenderTenantReconciliation()" style="padding:7px 12px;border:1px solid var(--navy-900);border-radius:5px;background:var(--navy-900);color:white;font:600 11px Inter,sans-serif;cursor:pointer;">RECONCILE TENANTS</button><button type="button" onclick="bkRunTenantReconQA()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 11px Inter,sans-serif;cursor:pointer;">RUN TENANT QA</button></div><div id="bkTenantRecon" style="margin-top:16px"></div><div id="bkTenantReconQA" style="margin-top:16px"></div>`;o.meta.Status='Tenant Reconciliation + QA';return o;};
+  const wrapped=function(){const o=prior();o.main+=`<div style="margin-top:16px"><button type="button" onclick="bkRenderTenantReconciliation()" style="padding:7px 12px;border:1px solid var(--navy-900);border-radius:5px;background:var(--navy-900);color:white;font:600 12px Inter,sans-serif;cursor:pointer;">RECONCILE TENANTS</button><button type="button" onclick="bkRunTenantReconQA()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 12px Inter,sans-serif;cursor:pointer;">RUN TENANT QA</button></div><div id="bkTenantRecon" style="margin-top:16px"></div><div id="bkTenantReconQA" style="margin-top:16px"></div>`;o.meta.Status='Tenant Reconciliation + QA';return o;};
   wrapped.__bkV2997=true;window.sheetSourceIngestion=wrapped;window.RENDERERS['Source Ingestion']=wrapped;
 }
 })();

@@ -34,7 +34,7 @@ var S = { file:'', kind:'', rows:[], head:-1, map:{}, basis:'monthly', typeMode:
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function $(v){ var x = Number(v); if(!isFinite(x)) return 'n/a'; var b = Math.abs(x).toLocaleString('en-US', {maximumFractionDigits:0}); return x < 0 ? '($' + b + ')' : '$' + b; }
 function P(v, d){ return (v == null || !isFinite(v)) ? 'n/a' : (v * 100).toFixed(d == null ? 1 : d) + '%'; }
-function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:13px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
+function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:12px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
 function txt(c){ return c == null ? '' : String(c).trim(); }
 function num(c){ if(typeof c === 'number') return isFinite(c) ? c : null; var s = txt(c).replace(/[$,\s]/g, ''); if(!s || s === '-') return s === '-' ? 0 : null; var neg = /^\(.*\)$/.test(s); s = s.replace(/[()]/g, ''); return /^-?\d*\.?\d+$/.test(s) ? (neg ? -parseFloat(s) : parseFloat(s)) : null; }
 function iso(y, m, d){ return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
@@ -198,13 +198,13 @@ function render(){
       + '<tr><td class="rowlabel">Loss to lease</td><td>' + (st.resMarket ? P(1 - st.resInPlace / st.resMarket) : 'n/a') + '</td><td>' + (st.commMarket ? P(1 - st.commInPlace / st.commMarket) : 'n/a') + '</td></tr>'
       + '<tr class="grandtotal"><td class="rowlabel">Occupied</td><td colspan="2">' + st.occupied + ' of ' + st.n + ' (' + P(st.occPct) + ')</td></tr></tbody></table>' + rcTxt + '</div>';
     if(R.warnings.length) body += box('<b>Review before applying</b><ul style="margin:6px 0 0 18px">' + R.warnings.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>');
-    var prev = R.units.slice(0, 30).map(function(u){ return '<tr><td class="rowlabel">' + esc(u.unitId) + '</td><td>' + u.tenantType + '</td><td>' + u.sf.toLocaleString('en-US') + '</td><td>' + u.status + '</td><td>' + $(u.inPlaceRent) + '</td><td>' + $(u.marketRent) + '</td><td>' + esc(u.leaseStart) + '</td><td>' + esc(u.leaseEnd) + '</td><td style="text-align:left;font-size:11px">' + esc(u._w.join('; ')) + '</td></tr>'; }).join('');
+    var prev = R.units.slice(0, 30).map(function(u){ return '<tr><td class="rowlabel">' + esc(u.unitId) + '</td><td>' + u.tenantType + '</td><td>' + u.sf.toLocaleString('en-US') + '</td><td>' + u.status + '</td><td>' + $(u.inPlaceRent) + '</td><td>' + $(u.marketRent) + '</td><td>' + esc(u.leaseStart) + '</td><td>' + esc(u.leaseEnd) + '</td><td style="text-align:left;font-size:12px">' + esc(u._w.join('; ')) + '</td></tr>'; }).join('');
     body += '<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>Preview - first ' + Math.min(30, R.units.length) + ' of ' + R.units.length + ' units</caption><thead><tr><th class="rowlabel-h">Unit</th><th>Type</th><th>SF</th><th>Status</th><th>In-place</th><th>Market</th><th>Lease start</th><th>Lease end</th><th>Notes</th></tr></thead><tbody>' + prev + '</tbody></table></div>';
     var have = s && Array.isArray(s.rentRoll) ? s.rentRoll.length : 0;
     body += '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label style="font-size:12px"><input type="checkbox" id="bkRRSetUnits" checked> also set the deal’s Units to the residential count (' + st.resUnits + ')</label>'
       + '<button type="button" class="status-chip pass" onclick="bkRRApply(\'replace\',document.getElementById(\'bkRRSetUnits\').checked)">' + (have ? 'REPLACE THE EXISTING ' + have + ' UNITS WITH THESE ' + R.units.length : 'ADD THESE ' + R.units.length + ' UNITS TO THE RENT ROLL') + '</button>'
       + (have ? '<button type="button" class="status-chip" onclick="bkRRApply(\'add\',document.getElementById(\'bkRRSetUnits\').checked)">ADD TO THE EXISTING ' + have + '</button>' : '') + '</div>'
-      + '<div style="margin-top:6px;font-size:11px;opacity:.75">Undo restores the previous rent roll.</div>';
+      + '<div style="margin-top:6px;font-size:12px;opacity:.75">Undo restores the previous rent roll.</div>';
   }
   return { title:'Import Rent Roll', crumbs:'Inputs', desc:'Upload a unit-level rent roll, map its columns, review every unit, then apply it to the deal.', meta:{ Source:S.file || 'none', Format:S.kind ? S.kind.toUpperCase() : 'xlsx / csv / pdf', Units:S.head >= 0 ? parseUnits().units.length : 0 }, sidebar:'', main:body };
 }

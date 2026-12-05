@@ -8,7 +8,7 @@
 'use strict';
 var LABEL = { verified:'Verified', check:'Check', low:'Low', assumed:'Assumed' }, COLOR = { verified:'#1F7A45', check:'#8A6212', low:'#B23A2C', assumed:'#566a80' };
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:13px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
+function box(h){ return '<div style="background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:12px;line-height:1.55;max-width:1000px">' + h + '</div>'; }
 function summary(F){ var c = { verified:0, check:0, low:0, assumed:0 }; Object.keys(F).forEach(function(k){ if(c[F[k].l] != null) c[F[k].l]++; }); return c; }
 function chip(c, text){ if(!c) return ''; var col = COLOR[c.l]; return '<span title="' + esc(c.why) + '" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;color:' + col + '"><i style="width:8px;height:8px;border-radius:1px;background:' + col + ';display:inline-block"></i>' + (text || LABEL[c.l]) + '</span>'; }
 function bar(C, what){ var s = C.sum || summary(C.fields);

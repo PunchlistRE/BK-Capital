@@ -9,7 +9,7 @@
 #viewport .bk-dep-v2 .dep-addbar{padding:14px 0 2px 0}
 #viewport .bk-dep-v2 .dep-addbtn{
   display:inline-flex;align-items:center;gap:7px;border:3px solid #6f7375;border-radius:18px;
-  padding:3px 14px;background:#eef6f0;color:#2f7c55;font-weight:800;font-size:15px;cursor:pointer
+  padding:3px 14px;background:#eef6f0;color:#2f7c55;font-weight:800;font-size:13px;cursor:pointer
 }
 #viewport .bk-dep-v2 .dep-del{border:0;background:transparent;font-weight:800;cursor:pointer;font-size:15px}
 #viewport .bk-dep-v2 .dep-empty{padding:14px 22px;font-size:15px}

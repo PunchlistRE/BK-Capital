@@ -175,7 +175,7 @@ function spider(series, M, nSteps){
   if(over > 0) ends.forEach(function(e){ e.y -= over; });
   for(var j = ends.length - 2; j >= 0; j--){ if(ends[j+1].y - ends[j].y < GAP) ends[j].y = ends[j+1].y - GAP; }
   ends.forEach(function(e){ e.y = Math.max(e.y, top + 4); });
-  ends.forEach(function(e){ g += '<text x="'+(W-R+8)+'" y="'+(e.y+4)+'" class="lbl" style="font-size:11px"><tspan fill="'+e.color+'">&#9632;</tspan> '+esc(e.label)+'</text>'; });
+  ends.forEach(function(e){ g += '<text x="'+(W-R+8)+'" y="'+(e.y+4)+'" class="lbl" style="font-size:12px"><tspan fill="'+e.color+'">&#9632;</tspan> '+esc(e.label)+'</text>'; });
   return g + '</svg>';
 }
 
