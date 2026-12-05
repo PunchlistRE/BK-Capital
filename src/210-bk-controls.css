@@ -16,7 +16,7 @@
   /* 1 · buttons */
   :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .pf-print, button.status-chip, .status-chip[onclick], .status-chip[role=button]){
     box-sizing:border-box; height:30px; line-height:28px; padding:0 12px; vertical-align:middle;
-    font:600 12px/28px var(--bk-ctl-font); letter-spacing:0 !important; text-transform:none !important; white-space:nowrap;
+    font:600 11px/28px var(--bk-ctl-font); letter-spacing:0 !important; text-transform:none !important; white-space:nowrap;
     color:var(--bk-ctl-ink) !important; background:var(--bk-ctl-bg) !important; border:1px solid var(--bk-ctl-line) !important; border-radius:2px !important; box-shadow:none !important; cursor:pointer; }
   :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .pf-print, button.status-chip, .status-chip[onclick], .status-chip[role=button]):not(.primary):not(.pri):hover{ background:var(--bk-ctl-bg-hover) !important; border-color:var(--bk-ctl-accent) !important; }   /* a primary button keeps its fill on hover, so its white text stays readable */
   :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .pf-print, button.status-chip, .status-chip[onclick], .status-chip[role=button]):disabled{ opacity:.45; cursor:default; }
@@ -28,31 +28,31 @@
   :is(#viewport, #pl-modal) :is(.bk-btn, .pl-hbtn).quiet{ background:transparent !important; border-color:transparent !important; color:var(--bk-ctl-accent) !important; }
   :is(#viewport, #pl-modal) :is(.pl-hbtn, .bk-btn).danger{ color:var(--bk-ctl-danger) !important; }
   /* compact: inside tables and in the step bar, so neither grows */
-  #viewport :is(td, th, .bk-flow) :is(.bk-btn, .ae-btn, .pl-hbtn, button.status-chip, .status-chip[onclick], .status-chip[role=button]){ height:24px; line-height:22px; padding:0 8px; font-size:11.5px; }
+  #viewport :is(td, th, .bk-flow) :is(.bk-btn, .ae-btn, .pl-hbtn, button.status-chip, .status-chip[onclick], .status-chip[role=button]){ height:24px; line-height:22px; padding:0 8px; font-size:11px; }
   /* a button is never wider than its box; on a phone a long label wraps onto a second line instead of pushing the page sideways */
   /* the unmatched [data-bk-never] lifts this to the base rule's weight, so it wins by coming later */
   :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .bk-btn[data-bk-never]){ max-width:100%; }
   @media (max-width:760px){ :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .bk-btn[data-bk-never]){ white-space:normal; height:auto; min-height:40px; line-height:1.3; padding-top:6px; padding-bottom:6px; text-align:center; }
     :is(#viewport, #pl-modal) :is(td, th) :is(.bk-btn, .ae-btn, .pl-hbtn, .bk-btn[data-bk-never]){ min-height:0; } }
   /* the step navigation ("Next: Debt Schedule ->") is the one larger, page-level size */
-  #viewport .bk-stepnav .bk-btn{ height:34px; line-height:32px; padding:0 14px; font-size:12.5px; }
+  #viewport .bk-stepnav .bk-btn{ height:34px; line-height:32px; padding:0 14px; font-size:11px; }
 
   /* 2 · view switches */
   #viewport :is(.bk-seg, .bk-sx-seg){ border:1px solid var(--bk-ctl-line) !important; border-radius:2px !important; overflow:hidden; }
   #viewport .bk-views{ gap:0; }
   #viewport .bk-views .bkv-l{ margin-right:8px; }
   #viewport :is(.bk-seg button, .bk-sx-seg button, .bk-views .bkv-b){ box-sizing:border-box; height:30px; line-height:28px; padding:0 12px; margin:0;
-    font:600 12px/28px var(--bk-ctl-font); letter-spacing:0; text-transform:none; color:var(--bk-ctl-ink); background:var(--bk-ctl-bg); border:0; border-left:1px solid var(--bk-ctl-line); border-radius:0 !important; box-shadow:none; cursor:pointer; }
+    font:600 11px/28px var(--bk-ctl-font); letter-spacing:0; text-transform:none; color:var(--bk-ctl-ink); background:var(--bk-ctl-bg); border:0; border-left:1px solid var(--bk-ctl-line); border-radius:0 !important; box-shadow:none; cursor:pointer; }
   #viewport :is(.bk-seg, .bk-sx-seg) button:first-child{ border-left:0; }
   #viewport .bk-views .bkv-b{ border:1px solid var(--bk-ctl-line); }
   #viewport .bk-views .bkv-b + .bkv-b{ border-left:0; }
   #viewport :is(.bk-seg button, .bk-sx-seg button, .bk-views .bkv-b):hover{ background:var(--bk-ctl-bg-hover); }
   #viewport :is(.bk-seg button[aria-pressed="true"], .bk-seg button.on, .bk-sx-seg button[aria-pressed="true"], .bk-views .bkv-b.on){ color:var(--bk-ctl-on-ink); background:var(--bk-ctl-on); border-color:var(--bk-ctl-on); }
-  #viewport .bk-flow .bk-seg button{ height:24px; line-height:22px; padding:0 10px; font-size:11.5px; }
+  #viewport .bk-flow .bk-seg button{ height:24px; line-height:22px; padding:0 10px; font-size:11px; }
 
   /* 3 · panel tabs */
   #viewport .ae-subs{ display:flex; flex-wrap:wrap; gap:2px; padding:8px 8px 0 10px; background:var(--ae-head2); border:1px solid var(--bk-ctl-line); border-left:4px solid var(--bk-ctl-accent); border-top:0; }
-  #viewport .ae-subs .ae-sub{ box-sizing:border-box; height:30px; line-height:28px; padding:0 14px; margin-bottom:-1px; font:500 12px/28px var(--bk-ctl-font); color:var(--bk-ctl-dim);
+  #viewport .ae-subs .ae-sub{ box-sizing:border-box; height:30px; line-height:28px; padding:0 14px; margin-bottom:-1px; font:500 11px/28px var(--bk-ctl-font); color:var(--bk-ctl-dim);
     background:var(--ae-cell-ro, var(--ae-head)); border:1px solid var(--bk-ctl-line); border-bottom:0; border-radius:0; cursor:pointer; }
   #viewport .ae-subs .ae-sub:hover{ color:var(--bk-ctl-ink); background:var(--bk-ctl-bg-hover); }
   #viewport .ae-subs .ae-sub.on{ color:var(--bk-ctl-ink); font-weight:700; background:var(--bk-ctl-bg); border-top:2px solid var(--bk-ctl-accent); line-height:26px; }
@@ -85,7 +85,7 @@
 /* Equity Partners: one card a deal; its life as a bar from closing to sale; four columns of facts (two on a narrower screen, one on a phone) */
 #viewport .bk-ep-card{ margin:16px 0 0; padding:14px 16px 16px; background:var(--bk-ctl-bg); border:1px solid var(--bk-ctl-line); border-left:4px solid var(--bk-ctl-accent); }
 #viewport .bk-ep-h{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
-#viewport .bk-ep-h h3{ margin:0; font:700 15px/1.3 var(--bk-ctl-font); color:var(--bk-ctl-ink); }
+#viewport .bk-ep-h h3{ margin:0; font:700 12px/1.3 var(--bk-ctl-font); color:var(--bk-ctl-ink); }
 #viewport .bk-ep-dim{ color:var(--bk-ctl-dim); font-size:11px; font-weight:400; }
 #viewport .bk-ep-life{ margin:10px 0 4px; }
 #viewport .bk-ep-bar{ height:6px; background:var(--ae-head2,#EDF1F6); border:1px solid var(--bk-ctl-line); }
@@ -95,8 +95,8 @@
 #viewport .bk-ep-g{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px 18px; margin-top:6px; }
 @media (max-width:1500px){ #viewport .bk-ep-g{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 @media (max-width:760px){ #viewport .bk-ep-g{ grid-template-columns:minmax(0, 1fr); } }
-#viewport .bk-ep-g h4{ margin:12px 0 4px; font:700 10.5px/1.2 var(--bk-ctl-font); letter-spacing:.08em; text-transform:uppercase; color:var(--bk-ctl-accent); }
-#viewport table.bk-ep-kv{ width:100%; margin:0; border-collapse:collapse; table-layout:fixed; font:400 12.5px/1.4 var(--bk-ctl-font); font-variant-numeric:tabular-nums; }
+#viewport .bk-ep-g h4{ margin:12px 0 4px; font:700 10px/1.2 var(--bk-ctl-font); letter-spacing:.08em; text-transform:uppercase; color:var(--bk-ctl-accent); }
+#viewport table.bk-ep-kv{ width:100%; margin:0; border-collapse:collapse; table-layout:fixed; font:400 11px/1.4 var(--bk-ctl-font); font-variant-numeric:tabular-nums; }
 #viewport table.bk-ep-kv tr + tr > *{ border-top:1px solid var(--bk-ctl-line); }
 #viewport table.bk-ep-kv th, #viewport table.bk-ep-kv td{ padding:6px 0; vertical-align:top; text-align:left; }
 #viewport table.bk-ep-kv th{ width:40%; padding-right:12px; font-weight:500; color:var(--bk-ctl-dim); }
@@ -104,7 +104,7 @@
 #viewport table.bk-ep-kv td .bk-ep-dim{ display:block; font-weight:400; }
 #viewport table.bk-ep-kv td .bk-ep-tag{ margin-left:0; margin-top:2px; }
 #viewport table.bk-ep-sum .bk-ep-ent{ display:block; margin-top:2px; font-size:11px; color:var(--bk-ctl-dim); }
-html body #viewport .bk-ep-card input.bk-ep-in.bk-ep-in{ box-sizing:border-box; width:100%; max-width:none; text-align:left; height:28px; padding:0 8px; font:500 12px var(--bk-ctl-font); color:var(--bk-ctl-ink); background:var(--ae-cell,#fff); border:1px solid var(--bk-ctl-line); border-radius:2px; }
+html body #viewport .bk-ep-card input.bk-ep-in.bk-ep-in{ box-sizing:border-box; width:100%; max-width:none; text-align:left; height:28px; padding:0 8px; font:500 11px var(--bk-ctl-font); color:var(--bk-ctl-ink); background:var(--ae-cell,#fff); border:1px solid var(--bk-ctl-line); border-radius:2px; }
 #viewport .bk-ep-in:focus{ outline:2px solid var(--bk-ctl-accent); outline-offset:-1px; }
 #viewport .bk-ep-tag{ display:inline-block; margin-left:6px; padding:0 6px; font:700 10px/18px var(--bk-ctl-font); letter-spacing:.04em; text-transform:uppercase; border:1px solid currentColor; border-radius:2px; }
 #viewport .bk-ep-tag.ok{ color:#1F7A4C; } #viewport .bk-ep-tag.bad{ color:var(--bk-ctl-danger); }
@@ -117,11 +117,11 @@ html body #viewport .bk-ep-card input.bk-ep-in.bk-ep-in{ box-sizing:border-box; 
 #viewport .bk-omr-was{ margin-left:8px; font-size:11px; color:var(--bk-ctl-dim); }
 #viewport tr.bk-omr-on > td{ background:var(--ae-head2, #EDF1F6); }
 #viewport .bk-omr-edit{ display:inline-flex; gap:4px; align-items:center; justify-content:flex-end; }
-html body #viewport .bk-omr-edit input.bk-nofield{ width:100%; max-width:130px; box-sizing:border-box; height:24px; padding:0 6px; font:600 12px var(--bk-ctl-font); text-align:right; border:1px solid var(--bk-ctl-accent); border-radius:2px; }
+html body #viewport .bk-omr-edit input.bk-nofield{ width:100%; max-width:130px; box-sizing:border-box; height:24px; padding:0 6px; font:600 11px var(--bk-ctl-font); text-align:right; border:1px solid var(--bk-ctl-accent); border-radius:2px; }
 
 /* Portfolio M: the calendar-year switch above the monthly table */
 #viewport .bk-pm-years{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; }
-#viewport .bk-pm-years .bk-pm-l{ font:600 10.5px var(--bk-ctl-font); letter-spacing:.06em; text-transform:uppercase; color:var(--bk-ctl-dim); }
+#viewport .bk-pm-years .bk-pm-l{ font:600 10px var(--bk-ctl-font); letter-spacing:.06em; text-transform:uppercase; color:var(--bk-ctl-dim); }
 #viewport .bk-pm-years .bk-seg{ display:inline-flex; flex-wrap:wrap; }
 /* a check's basis, said under its name in the label column */
 #viewport td .bk-sub.bk-chk-basis{ display:block; margin-top:2px; font-size:11px; font-weight:400; line-height:1.35; color:var(--bk-ctl-dim); white-space:normal; text-transform:none; letter-spacing:0; }
@@ -130,10 +130,10 @@ html body #viewport .bk-omr-edit input.bk-nofield{ width:100%; max-width:130px; 
 #viewport .bk-src-docs{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin:0 0 16px; }
 @media (max-width:900px){ #viewport .bk-src-docs{ grid-template-columns:minmax(0, 1fr); } }
 #viewport .bk-src-doc{ padding:12px 14px; background:var(--bk-ctl-bg); border:1px solid var(--bk-ctl-line); border-left:4px solid var(--bk-ctl-accent); }
-#viewport .bk-src-k{ font:700 10.5px var(--bk-ctl-font); letter-spacing:.08em; text-transform:uppercase; color:var(--bk-ctl-accent); }
-#viewport .bk-src-f{ margin-top:4px; font:600 13px var(--bk-ctl-font); color:var(--bk-ctl-ink); overflow-wrap:anywhere; }
-#viewport .bk-src-d{ margin-top:6px; font-size:12px; line-height:1.45; color:var(--bk-ctl-dim); }
-#viewport .bk-src-n{ margin-top:8px; font-size:12.5px; color:var(--bk-ctl-ink); }
+#viewport .bk-src-k{ font:700 10px var(--bk-ctl-font); letter-spacing:.08em; text-transform:uppercase; color:var(--bk-ctl-accent); }
+#viewport .bk-src-f{ margin-top:4px; font:600 11px var(--bk-ctl-font); color:var(--bk-ctl-ink); overflow-wrap:anywhere; }
+#viewport .bk-src-d{ margin-top:6px; font-size:11px; line-height:1.45; color:var(--bk-ctl-dim); }
+#viewport .bk-src-n{ margin-top:8px; font-size:11px; color:var(--bk-ctl-ink); }
 #viewport h2.bk-src-h{ margin:20px 0 8px; }
 #viewport table.bk-src-chk{ margin-top:12px; }
 
@@ -147,7 +147,7 @@ html body #viewport .bk-omr-edit input.bk-nofield{ width:100%; max-width:130px; 
   @container bksteps (max-width:584px){   /* the six steps with their names need about 580 px */
     html body .bk-steps .bk-step-sep{ width:6px; }
     html body .bk-steps .bk-step:not(.cur){ font-size:0; gap:0; padding:0 4px; }
-    html body .bk-steps .bk-step:not(.cur) .n{ font-size:10.5px; }
+    html body .bk-steps .bk-step:not(.cur) .n{ font-size:10px; }
   }
   @container bksteps (max-width:320px){   /* a phone: the dashes between the steps go too, so the six marks and the current step's name fit */
     html body .bk-steps .bk-step-sep{ display:none; }
@@ -158,7 +158,7 @@ html body #viewport .bk-omr-edit input.bk-nofield{ width:100%; max-width:130px; 
 /* Investment Target: each setting is its label and figure on one line, the slider below at the full width, in the app's accent */
 #viewport .bk-tg-row{ margin:14px 0 18px; }
 #viewport .bk-tg-row .bk-tg-top{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
-#viewport .bk-tg-row .bk-tg-top label{ font:600 12.5px var(--bk-ctl-font); color:var(--bk-ctl-ink); }
+#viewport .bk-tg-row .bk-tg-top label{ font:600 11px var(--bk-ctl-font); color:var(--bk-ctl-ink); }
 #viewport .bk-tg-range{ display:block; width:100%; margin:0; accent-color:var(--bk-ctl-accent); cursor:pointer; }
 /* phone: the save status gives way so Undo and Redo stay together on its line */
 @media (max-width:760px){ html body .bk-flow .bk-flow-right .bk-case{ flex:1 1 100%; } html body .bk-flow .bk-flow-right .bk-save{ flex:1 1 0; min-width:0; } }
@@ -189,7 +189,7 @@ html body .bk-flow .bk-steps{ background:linear-gradient(to right, rgba(237,241,
 /* the phone header: the top bar and the section tabs read at a glance (larger, brighter text and touch targets; the open section is a solid tab) */
 @media (max-width:720px){
   html body .tabnav-primary{min-height:50px;align-items:stretch !important;padding-top:6px !important}
-  html body .tabnav-primary .grp-btn,html body .tabnav-primary .bk-nav > .grp-btn{min-height:44px !important;font-size:13px !important;font-weight:700 !important;color:var(--ds-navtx) !important;letter-spacing:.01em;opacity:1 !important}
+  html body .tabnav-primary .grp-btn,html body .tabnav-primary .bk-nav > .grp-btn{min-height:44px !important;font-size:11px !important;font-weight:700 !important;color:var(--ds-navtx) !important;letter-spacing:.01em;opacity:1 !important}
   html body .tabnav-primary .grp-btn.on,html body .tabnav-primary .grp-btn.active,html body .tabnav-primary .bk-nav.active > .grp-btn{background:var(--ds-navtx) !important;color:var(--ds-navink) !important;border-bottom:3px solid var(--ds-accent) !important}
 }
 
@@ -217,3 +217,16 @@ html body .bk-flow .bk-steps{ background:linear-gradient(to right, rgba(237,241,
 html body #viewport table.fin.bk-kv tbody tr > td:is(.v,:last-child){text-align:right !important}
 html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
 @media (max-width:720px){#viewport table.bk-kv td.rowlabel{white-space:normal}}
+
+/* BUTTON FINISH (owner decision, December 2026: "baseline trash"): one finish for every button. Secondary is a light gradient with a hairline edge,
+   primary a navy gradient with a top highlight, links a dotted underline. Colour comes from the --ds-btn tokens (007), set again for night. Size is unchanged. */
+@media screen{
+  :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .pf-print, button.status-chip, .status-chip[onclick], .status-chip[role=button]):not(.quiet):not(.primary):not(.pri){
+    background-image:linear-gradient(var(--ds-btn2-hi),var(--ds-btn2-lo)); border-color:var(--ds-btn2-edge) !important; color:var(--ds-btn2-ink) !important; border-radius:4px !important;
+    box-shadow:inset 0 1px 0 var(--ds-btn2-hi),0 1px 1px rgba(15,35,65,.08) !important; transition:border-color .15s,box-shadow .15s; }
+  :is(#viewport, #pl-modal) :is(.bk-btn.primary, .bk-btn.pri, .ae-btn.pri, .ae-btn.primary, .pl-hbtn.primary){
+    background-image:linear-gradient(var(--ds-btn-hi),var(--ds-btn-lo)); border-color:var(--ds-btn-edge) !important; color:var(--bk-ctl-on-accent) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(15,35,65,.25) !important; }
+  :is(#viewport, #pl-modal) :is(.bk-btn.primary, .bk-btn.pri, .ae-btn.pri, .ae-btn.primary, .pl-hbtn.primary):hover{ filter:none; background-image:linear-gradient(var(--ds-btn-hover-hi),var(--ds-btn-hover-lo)); }
+  :is(#viewport, #pl-modal) :is(.bk-btn, .pl-hbtn).danger:not(.primary){ color:var(--bk-ctl-danger) !important; }
+}

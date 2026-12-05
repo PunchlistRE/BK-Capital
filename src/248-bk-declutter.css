@@ -11,3 +11,18 @@ html.bk-guide #viewport .bk-ask .bk-ask-res{ flex:1 0 100%; margin-top:0; }
 html.bk-guide #viewport .gd-prog:not(.open) .gd-chip:not(.cur):not(.gd-more){ display:none; }
 html.bk-guide #viewport .gd-prog:not(.open) + .gd-key{ display:none; }
 html.bk-guide #viewport .gd-prog{ margin-bottom:var(--ds-s4); }
+/* Sub-tabs: grey tabs on the navy bar, the open tab lit blue (owner choice, December 2026: tabs grey, the open one blue). Same buttons, same order, same behaviour. */
+html body .bk-ribbon{ background-color:var(--ds-rb-bar) !important; background-image:linear-gradient(var(--ds-rb-hi),var(--ds-rb-lo)) !important; padding:4px 8px !important; border-bottom:2px solid var(--ds-rb-edge) !important; }
+html body .bk-ribbon .rb-t, html[data-theme="dark"] body .bk-ribbon .rb-t, html:not([data-theme="light"]) body .bk-ribbon .rb-t{ border:1px solid rgba(0,0,0,.14) !important; border-radius:2px !important; margin:0 2px !important; padding:0 5px !important; line-height:26px !important; min-height:28px; font-size:11px !important; font-weight:600 !important; color:var(--ds-rb-tabink) !important; opacity:1 !important; background-color:var(--ds-rb-tab) !important; background-image:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0)) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.7) !important; }
+html body .bk-ribbon .rb-t:hover{ color:var(--ds-rb-tabink) !important; background-color:var(--ds-rb-hover) !important; }
+html body .bk-ribbon .rb-t.on, html[data-theme="dark"] body .bk-ribbon .rb-t.on, html:not([data-theme="light"]) body .bk-ribbon .rb-t.on{ color:#fff !important; background-color:var(--ds-rb-on) !important; background-image:linear-gradient(var(--ds-rb-on-hi),var(--ds-rb-on)) !important; border-color:var(--ds-rb-on-line) !important; box-shadow:0 0 0 1px var(--ds-rb-on-ring),0 2px 6px rgba(59,130,214,.45),inset 0 1px 0 rgba(255,255,255,.35) !important; font-weight:700 !important; }
+html body .bk-ribbon .rb-c{ color:var(--ds-rb-ink) !important; opacity:1 !important; }
+html body .bk-ribbon .rb-c:hover{ background:rgba(255,255,255,.14) !important; border-color:rgba(255,255,255,.25) !important; }
+html body .bk-ribbon .rb-arrow, html body .bk-ribbon .rb-nav{ color:var(--bk-navy) !important; opacity:1 !important; }
+/* the ribbon's action icons (add, upload, print, report) are readable on the navy bar */
+html body .bk-ribbon .rb-c, html body .bk-ribbon .rb-c svg, html body .bk-ribbon .rb-c svg *{ color:var(--ds-rb-ink) !important; opacity:1 !important; }
+html body .bk-ribbon .rb-c:hover{ background:rgba(255,255,255,.14) !important; border-color:rgba(255,255,255,.25) !important; }
+html body .bk-ribbon .rb-c svg, html body .bk-ribbon .rb-c svg *{ stroke:var(--ds-rb-ink) !important; }
+/* Top tabs: all the same width, the width of the longest label ("Model & Data"); they share the row equally when there is room and the row scrolls when there is not. */
+html body .tabnav-primary .grp-btn{ flex:1 1 0 !important; min-width:112px; justify-content:center; padding-left:6px !important; padding-right:6px !important; white-space:nowrap; }
+html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }

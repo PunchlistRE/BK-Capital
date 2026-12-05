@@ -331,7 +331,7 @@ function decorateUnderwrite(frame){
       td.innerHTML = '<span class="status-chip na" title="' + (dev ? 'Applies to acquisition deals only' : 'Applies to development deals only') + '">N/A</span>'; tr.classList.add('bk-na'); tr.classList.remove('bk-req-missing'); }); }); })();
   var total = r.missing.length + r.met.length, done = r.met.length;
   var req = '<div class="bk-req"><b>Required inputs: ' + done + ' of ' + total + '</b><span class="bar"><i style="width:' + (total ? Math.round(done/total*100) : 0) + '%"></i></span>'
-    + (r.missing.length ? '<span>Missing:</span>' + r.missing.map(function(m){ return '<button type="button" data-bk-jump-key="' + esc(REQ_KEYS[m.key] || m.key) + '">' + esc(m.label) + '</button>'; }).join('')
+    + (r.missing.length ? '<span>Missing:</span>' + (function(){ var b = r.missing.map(function(m){ return '<button type="button" data-bk-jump-key="' + esc(REQ_KEYS[m.key] || m.key) + '">' + esc(m.label) + '</button>'; }); return b.slice(0, 3).join('') + (b.length > 3 ? '<details class="bk-req-more"><summary>+' + (b.length - 3) + ' more</summary>' + b.slice(3).join('') + '</details>' : ''); })()
                          : '<span style="color:var(--bk-link-ink,#1F7A45);font-weight:600">All required inputs entered</span>') + '</div>';
   /* The section index: every panel on this long page, grouped under a colored label and named in a few words (three panels were all called "Development"),
      with the section you are reading marked as you scroll. */
