@@ -31,7 +31,8 @@ html body #viewport .rp .rp-tbl tr.sec td{ font-weight:700; padding-top:12px; co
 html body #viewport .rp .rp-tbl tbody tr:not(.sec):not(.sub):not(.tot) td:first-child{ padding-left:22px; color:var(--ae-dim); }
 html body #viewport .rp .rp-tbl tr.sub td, html body #viewport .rp .rp-tbl tr.tot td{ color:var(--ae-ink); }
 html body #viewport .rp .rp-tbl tr.sub td{ font-weight:600; }
-html body #viewport .rp .rp-tbl tr.sub td.r{ border-top:1px solid var(--ae-ink) !important; }
+html body #viewport .rp .rp-tbl tr.sub td{ border-top:1px solid var(--ae-ink) !important; }   /* the subtotal rule runs the full row, so it reads as one line, not a broken dash under each figure */
+html body #viewport .rp .rp-tbl th.c, html body #viewport .rp .rp-tbl td.c{ text-align:center !important; } html body #viewport .rp .rp-tbl .rp-dt{ min-width:88px; }
 html body #viewport .rp .rp-tbl tr.tot td{ font-weight:700; }
 html body #viewport .rp .rp-tbl tr.tot td.r{ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
 
@@ -56,7 +57,7 @@ html[data-theme="dark"] body #viewport .rp .rp-tbl tr.sec td{ color:#9fcdf5; }
 /* print: black on white, the bands kept */
 @media print{
   html body #viewport .rp .rp-tbl thead tr:first-child th.r, html body #viewport .rp .rp-sec{ background:#e9edf2 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  html body #viewport .rp .rp-tbl tr.sub td.r, html body #viewport .rp .rp-tbl tr.tot td.r, html body #viewport .rp #rp-cashflow tr > :first-child{ border-color:#000 !important; }
+  html body #viewport .rp .rp-tbl tr.sub td, html body #viewport .rp .rp-tbl tr.tot td, html body #viewport .rp #rp-cashflow tr > :first-child{ border-color:#000 !important; }
   html body #viewport .rp .rp-tbl tbody tr td:first-child{ color:#000 !important; }
 }
 
