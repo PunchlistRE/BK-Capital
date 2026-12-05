@@ -4,10 +4,10 @@
 .bk-flow{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 28px; background:var(--surface,#fff);
   border-bottom:1px solid var(--line,#dbe4ec); position:sticky; top:0; z-index:15; }
 .bk-steps{ display:flex; align-items:center; gap:4px; flex:1 1 auto; min-width:0; overflow-x:auto; scrollbar-width:thin; }
-.bk-step{ display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 11px 0 6px; border-radius:15px; border:1px solid transparent;
+.bk-step{ display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 9px 0 4px; border-radius:13px; border:1px solid transparent;
   background:transparent; font:inherit; font-size:11px; color:var(--ink-500,#566a80); cursor:pointer; white-space:nowrap; }
 .bk-step:hover{ background:rgba(23,48,73,.06); }
-.bk-step .n{ width:20px; height:20px; border-radius:50%; display:inline-grid; place-items:center; font-size:10px; font-weight:700;
+.bk-step .n{ width:16px; height:16px; border-radius:50%; display:inline-grid; place-items:center; font-size:10px; font-weight:700;
   background:#e6edf3; color:#2f4258; }
 .bk-step.done .n{ background:#E3F1E7; color:#1F7A45; }
 .bk-step.warn .n{ background:#FBF0D9; color:#8A6212; }
