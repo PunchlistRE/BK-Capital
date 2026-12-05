@@ -1220,6 +1220,11 @@
 "close": "</script>"
 },
 {
+"file": "242b-bk-walkthrough.js",
+"open": "\n<script id=\"bk-walkthrough\">",
+"close": "</script>"
+},
+{
 "file": "243-bk-pagestatus.js",
 "open": "\n<script id=\"bk-pagestatus\">",
 "close": "</script>"

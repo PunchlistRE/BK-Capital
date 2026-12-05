@@ -623,7 +623,7 @@ window.bkReportPhotoRemove = function(){
 function taxProvisionalNote(s){ var p = safe(function(){ return window.bkTaxRatesProvisional ? window.bkTaxRatesProvisional(s) : []; }, []); if(!p.length) return '';
   return '<div class="note" style="margin:6px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Provisional tax assumptions.</b> These after-tax figures use the model\'s default ' + p.map(function(k){ return esc(window.BK_TAX_RATES[k].label.toLowerCase()) + ' (' + (window.BK_TAX_RATES[k].def * 100).toFixed(0) + '%)'; }).join(', ') + ', not figures confirmed for this investor. Tax rates and the land allocation depend on the investor\'s circumstances, the jurisdiction, the ownership structure and the transaction.</div>'; }
 function expectedNote(s){ var e = safe(function(){ return window.BKReg && window.BKReg.expectedMissing ? window.BKReg.expectedMissing(s) : []; }, []); if(!e.length) return '';
-  return '<div class="note" style="margin:8px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Incomplete underwriting.</b> Not entered: ' + e.map(function(x){ return esc(x.label); }).join(', ') + '. A blank line is counted as zero or left to the model\'s fallback, so NOI and returns may be materially overstated.</div>'; }
+  return '<div class="note" style="margin:8px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Incomplete underwriting.</b> Not entered: ' + e.map(function(x){ return esc(x.label); }).join(', ') + '. ' + (window.bkExpectedConsequence ? window.bkExpectedConsequence(e, true) : '') + '</div>'; }
 function bkReportOpenNow(){
   var s = safe(function(){ return bkLoad(); }, null), msg = null;
   if(!s || (typeof window.bkHasActiveDeal === 'function' && !window.bkHasActiveDeal())) msg = 'Open or create a deal first.';

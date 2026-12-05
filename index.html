@@ -23516,6 +23516,12 @@ var EXPECTED_EFFECT = { taxes:'counted as $0, so NOI and returns are overstated'
   taxRate:'the model\'s default (37%) is used and has not been confirmed, so the after-tax figures are provisional', depRecaptureRate:'the model\'s default (25%) is used and has not been confirmed, so the tax at the sale is provisional', capGainsRate:'the model\'s default (20%) is used and has not been confirmed, so the tax at the sale is provisional',
   landValuePct:'the model\'s default (20% of the basis as land) is used and has not been confirmed: land is generally not depreciable, so the allocation sets the depreciable basis and the after-tax returns are provisional' };
 /* all:true includes the after-tax rates (provisional, not a distortion of NOI); the default list is the inputs whose blank overstates NOI and the pre-tax returns */
+/* what the blanks do, in one sentence: a blank expense line is counted as zero and overstates NOI; any other expected input runs on the model's fallback, which its own effect names */
+window.bkExpectedConsequence = function(xm, strong){ xm = xm || []; var esc = function(t){ return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }, over = xm.filter(function(m){ return /overstated/.test(m.effect || ''); }), rest = xm.filter(function(m){ return over.indexOf(m) < 0; }), out = [];
+  if(over.length) out.push('A blank expense line is counted as zero, so NOI and returns may be ' + (strong ? 'materially ' : '') + 'overstated.');
+  if(rest.length && rest.length <= 2) rest.forEach(function(m){ var e = String(m.effect || 'left blank: the results use the model\'s fallback, not a figure you chose'); e = e.replace(/^not confirmed:\s*/i, ''); out.push(esc(String(m.label).replace(/,.*$/, '')) + ': ' + esc(e) + (/[.!?]$/.test(e) ? '' : '.')); });
+  else if(rest.length) out.push((over.length ? 'The other inputs' : 'These inputs') + ' run on the model\'s defaults until entered.');
+  return out.join(' '); };
 R.expectedMissing = function(s, all){ s = s || (typeof bkLoad === 'function' ? bkLoad() : {}); if(!R.governed(s)) return [];
   var seen = {}, out = []; R.workflow(R.of(s).id).forEach(function(st){ if(typeof st.when === 'function' && !st.when(s)) return; (st.fields || []).forEach(function(e){ if(seen[e.k]) return; var f = R.field(e.k); if(!f || f.kind === 'derived') return;
     if(R.requirement(e, s) !== 'expected' || R.present(e.k, s)) return; seen[e.k] = 1; out.push({ key:e.k, label:e.label || f.label, effect:EXPECTED_EFFECT[e.k] || 'left blank: the results use the model\'s fallback, not a figure you chose', rank:EXPECTED_ORDER.indexOf(e.k) < 0 ? 99 : EXPECTED_ORDER.indexOf(e.k), sheet:st.sheet, scope:AFTER_TAX[e.k] ? 'aftertax' : 'noi' }); }); });
@@ -23654,7 +23660,7 @@ function build(s, oldMain){
   if(/READY/.test(rd) && xmc) rd = 'UNDERWRITING INCOMPLETE'; else if(/READY/.test(rd)){ var open0 = safe(function(){ return Number(window.bkAnalysisState().outstanding) || 0; }, 0); if(open0 > 0) rd = 'NEEDS REVIEW · ' + open0 + ' TO RESOLVE'; }   /* the chip agrees with the project card and the "to resolve" banner above it: ready only when nothing is outstanding */   /* the same wording as the status band at the bottom of the page: a deal with inputs still not entered is not 'investment ready' */
   return '<div class="pl-home"><div class="pl-hero"><h2>' + esc(s.name || 'Untitled deal') + '</h2><p class="pl-sub">' + esc([s.dealType, s.propertyType, s.location, s.units ? s.units + (dev ? ' units planned' : ' units') : '', s.closing ? (dev ? 'start ' : 'closing ') + s.closing : ''].filter(Boolean).join(' · ')) + '</p>'
     + '<div class="pl-chips">' + tag(esc(rd || 'DRAFT'), /READY/.test(rd) ? 'pass' : 'warn') + tag(esc(String(s.scenarioCase || 'Base')) + ' CASE', '') + (price ? tag('Price ' + M(price), '') : '') + '</div></div>'
-    + (function(){ var xm = safe(function(){ return window.bkDealReadiness().expectedMissing; }, []) || []; return kpis.length && xm.length ? '<div class="note-flag"><span>&#9888;</span><div><b>Underwriting is incomplete.</b> Not entered: ' + xm.slice(0, 5).map(function(m){ return esc(String(m.label).replace(/,.*$/, '')); }).join(', ') + '. A blank line counts as zero, so NOI and returns may be overstated. <a href="#" onclick="showSheet(\'Inputs Index\');return false">See what to enter</a></div></div>' : ''; })()
+    + (function(){ var xm = safe(function(){ return window.bkDealReadiness().expectedMissing; }, []) || []; return kpis.length && xm.length ? '<div class="note-flag"><span>&#9888;</span><div><b>Underwriting is incomplete.</b> Not entered: ' + xm.slice(0, 5).map(function(m){ return esc(String(m.label).replace(/,.*$/, '')); }).join(', ') + '. ' + window.bkExpectedConsequence(xm) + ' <a href="#" onclick="showSheet(\'Inputs Index\');return false">See what to enter</a></div></div>' : ''; })()
     + (kpis.length ? '<div class="pl-kpis">' + kpis.map(function(k){ return '<button type="button" class="pl-kpi ' + k[3] + '" ' + go(k[4]) + '><div class="k">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + esc(k[2]) + '</div></button>'; }).join('') + '</div>' : '')
     + '<div class="pl-next"><div><div class="t">Next step</div><div class="m">' + next[0] + '</div><div class="d">' + next[1] + '</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">' + ((gate && gate.capacity && gate.capacity.overage > 0) ? '<button type="button" class="pl-btn ghost" onclick="bkSizeLoanDialog()">Size loan to policy</button>' : '') + '<button type="button" class="pl-btn" ' + go(next[2]) + '>' + esc(next[3]) + ' &rarr;</button></div></div>'
     + '<div class="pl-h">Review checklist</div><div class="pl-check">' + rows.map(function(r, i){ return [r, i]; }).sort(function(a, b){ var o = { fail:0, warn:1, '':2, pass:3 }; return (o[a[0][0]] == null ? 2 : o[a[0][0]]) - (o[b[0][0]] == null ? 2 : o[b[0][0]]) || a[1] - b[1]; }).map(function(x){ var r = x[0]; return '<div class="pl-row ' + r[0] + '" role="button" tabindex="0" ' + go(r[3]) + '><span class="dot"></span><span class="l">' + r[1] + '</span><span class="r" title="' + esc(plain(r[2])) + '">' + r[2] + '</span><span class="go">Open &rarr;</span></div>'; }).join('') + '</div>'
@@ -24782,7 +24788,7 @@ window.bkReportPhotoRemove = function(){
 function taxProvisionalNote(s){ var p = safe(function(){ return window.bkTaxRatesProvisional ? window.bkTaxRatesProvisional(s) : []; }, []); if(!p.length) return '';
   return '<div class="note" style="margin:6px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Provisional tax assumptions.</b> These after-tax figures use the model\'s default ' + p.map(function(k){ return esc(window.BK_TAX_RATES[k].label.toLowerCase()) + ' (' + (window.BK_TAX_RATES[k].def * 100).toFixed(0) + '%)'; }).join(', ') + ', not figures confirmed for this investor. Tax rates and the land allocation depend on the investor\'s circumstances, the jurisdiction, the ownership structure and the transaction.</div>'; }
 function expectedNote(s){ var e = safe(function(){ return window.BKReg && window.BKReg.expectedMissing ? window.BKReg.expectedMissing(s) : []; }, []); if(!e.length) return '';
-  return '<div class="note" style="margin:8px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Incomplete underwriting.</b> Not entered: ' + e.map(function(x){ return esc(x.label); }).join(', ') + '. A blank line is counted as zero or left to the model\'s fallback, so NOI and returns may be materially overstated.</div>'; }
+  return '<div class="note" style="margin:8px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Incomplete underwriting.</b> Not entered: ' + e.map(function(x){ return esc(x.label); }).join(', ') + '. ' + (window.bkExpectedConsequence ? window.bkExpectedConsequence(e, true) : '') + '</div>'; }
 function bkReportOpenNow(){
   var s = safe(function(){ return bkLoad(); }, null), msg = null;
   if(!s || (typeof window.bkHasActiveDeal === 'function' && !window.bkHasActiveDeal())) msg = 'Open or create a deal first.';
@@ -27599,7 +27605,7 @@ function css0(){ return '<style id="bk-guide-css">html.bk-guide .rail,html.bk-gu
  + '.gd-card{background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:12px;padding:18px 20px;margin-bottom:14px}.gd-f{display:grid;grid-template-columns:1fr 190px;gap:6px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line,#eef2f6)}.gd-f:first-child{border-top:0}.gd-f label{font-size:12px;font-weight:600}.gd-f .h{font-size:11px;color:var(--ink-500,#566a80);font-weight:400;display:block;margin-top:2px}.gd-f input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line,#dbe4ec);border-radius:8px;font:inherit;font-size:12px;text-align:right}.gd-f input.chg{border-color:#1a7fd6;background:#f0f7fe}'
  + '.gd-view{font-size:11px;margin-left:6px;color:#12609f}.gd-pk{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line,#e3e8ee)}.gd-pk:first-of-type{border-top:0}.gd-pk small{display:block;font-weight:400;color:var(--ink-500,#566a80);font-size:11px;margin-top:2px}.gd-pk .gd-btn{flex:none;white-space:nowrap}@media(max-width:600px){.gd-pk{flex-direction:column;align-items:stretch}}.gd-chk{font-size:11px;font-weight:400 !important;color:var(--ink-500,#566a80);display:flex;gap:6px;align-items:center}.gd-adv{background:#fffaf0;border:1px solid #f0dfb4;border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:12px}.gd-adv b{display:block;margin-bottom:6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a6410}.gd-adv .it{display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid #f4e8c8}.gd-adv .it:first-of-type{border-top:0}.gd-adv .it span{flex:1}.gd-imp{font-size:11px;background:#f0f7fe;border:1px solid #bfdbf5;border-radius:10px;padding:9px 14px;margin-bottom:14px;display:flex;gap:16px;flex-wrap:wrap}.gd-imp b{font-size:12px}.gd-dbt{font-size:11px;background:#f6f8fb;border-radius:10px;padding:10px 14px;margin-top:12px;line-height:1.55}.gd-where{display:grid;grid-template-columns:1fr;gap:8px}.gd-w{display:grid;grid-template-columns:34px minmax(210px,max-content) minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line,#dbe4ec);background:var(--surface,#fff);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}.gd-w:hover{border-color:#1a7fd6}.gd-w i{font-style:normal;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:#e8eef5}.gd-w.done i{background:#2e8b57;color:#fff}.gd-w.filled i{background:#bfdbf5;color:#12609f}.gd-w.skipped i,.gd-w.partial i{background:#e3a72f;color:#fff}.gd-w small{display:block;color:var(--ink-500,#566a80);font-size:11px;margin-top:2px}.gd-sug>span{flex:1 1 100%}.gd-sug .gd-btn{flex:0 0 auto}.gd-sug .gd-btn.link{margin-left:2px}.gd-sug{grid-column:1/-1;margin-top:6px;font-size:11px;background:#eef5fc;border-left:3px solid #1a7fd6;border-radius:0 8px 8px 0;padding:7px 11px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.gd-sug button{margin-left:auto}.gd-tag{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}.gd-tag.from{background:#e3f3ea;color:#1f7a4c}.gd-tag.assumed{background:#fbf1d9;color:#8a6410}'
  + '.gd-act{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}.gd-btn{border:1px solid #0e2a4a;background:#0e2a4a;color:#fff;border-radius:999px;padding:10px 20px;font:700 11px inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}.gd-btn.ghost{background:transparent;color:#0e2a4a}.gd-btn.link{border:0;background:none;color:#12609f;padding:10px 4px;text-decoration:underline}.gd-chg{font-size:11px;background:#f0f7fe;border:1px solid #bfdbf5;border-radius:10px;padding:10px 14px;margin-top:14px}.gd-chg b{display:block;margin-bottom:4px}.gd-res{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;margin-top:6px}.gd-res span b{font-size:13px}'
- + '.gd-start{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.gd-opt{border:1px solid var(--line,#dbe4ec);background:var(--surface,#fff);border-radius:12px;padding:16px 18px;text-align:left;cursor:pointer;font:inherit;color:inherit}.gd-opt:hover{border-color:#1a7fd6}.gd-opt b{display:block;font-size:12px;margin-bottom:4px}.gd-opt span{font-size:11px;color:var(--ink-500,#566a80);line-height:1.45}'
+ + '.gd-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:620px){.gd-start{grid-template-columns:1fr}}.gd-opt{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border:1px solid var(--line,#dbe4ec);background:var(--surface,#fff);border-radius:12px;padding:16px 18px;text-align:left;cursor:pointer;font:inherit;color:inherit}.gd-opt:hover{border-color:#1a7fd6}.gd-opt b{display:block;font-size:12px;margin-bottom:4px}.gd-opt span{font-size:11px;color:var(--ink-500,#566a80);line-height:1.45}'
  + '#bk-guide-back{position:fixed;left:18px;bottom:18px;z-index:80;background:#0e2a4a;color:#fff;border:0;border-radius:999px;padding:11px 18px;font:700 11px inherit;letter-spacing:.06em;cursor:pointer;box-shadow:0 6px 18px rgba(14,42,74,.35)}'
  + '#pl-guide-toggle{display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 13px;font:700 10px inherit;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}#pl-guide-toggle i{width:26px;height:14px;border-radius:7px;background:rgba(255,255,255,.3);position:relative;display:inline-block}#pl-guide-toggle i:after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:left .15s}#pl-guide-toggle.on i{background:#3E9AE6}#pl-guide-toggle.on i:after{left:14px}@media (max-width:760px){.gd-f{grid-template-columns:1fr}.gd-w{grid-template-columns:30px 1fr}.gd-w>small:last-child{grid-column:2}}@media (max-width:560px){#pl-guide-toggle{font-size:0;padding:7px 9px}#pl-guide-toggle i{margin:0}.pl-user button{padding:6px 9px;font-size:10px}.brand-mark .sub{display:none}.pl-searchwrap{gap:6px}}</style>'; }
 
@@ -27611,12 +27617,11 @@ function progress(secs, s, g){ return '<div class="gd-prog">' + secs.map(functio
 function stepCount(type){ var id = type === 'Development' ? 'development' : 'acquisition', wf = safe(function(){ return window.BKReg && window.BKReg.workflow ? window.BKReg.workflow(id) : null; }, null); var blank = { dealType:type }; if(wf) wf = wf.filter(function(x){ return typeof x.when !== 'function' || safe(function(){ return x.when(blank); }, true); }); return (wf && wf.length) || (type === 'Development' ? DEVS.length : ACQ.length); }
 function startScreen(){
   return '<div class="gd"><h1>Let\'s set up a deal</h1><p class="sub">Start from blank or from a document. Whichever you pick, nothing is changed until you confirm it, you can skip any step, and the guide reminds you what you skipped.</p>'
-   + depthPicker() + '<div class="gd-start"><button type="button" class="gd-opt gd-first" onclick="bkGuideDoc(\'Import\')"><b>Start from your documents</b><span>Drop an offering memorandum, listing, T-12, rent roll or a whole package on one page. I work out what each one is, read it, and then walk you through confirming what came from where and what is still missing.</span></button>'
+   + depthPicker(true) + '<div class="gd-start"><button type="button" class="gd-opt gd-first" onclick="bkGuideDoc(\'Import\')"><b>Start from your documents</b><span>An offering memorandum, listing, T-12 (Yardi operating statement), rent roll or a whole package, on one page. I work out what each one is, read it, and then walk you through confirming what came from where and what is still missing.</span></button>'
    + '<button type="button" class="gd-opt" onclick="bkGuideBlank(\'Acquisition\')"><b>Start from blank: an acquisition</b><span>A building you would buy and operate. ' + stepCount('Acquisition') + ' short steps, in a logical order, then a review.</span></button>'
    + '<button type="button" class="gd-opt" onclick="bkGuideBlank(\'Development\')"><b>Start from blank: a development</b><span>Land, a construction budget and a timeline, then financing and exit. ' + stepCount('Development') + ' short steps, then a review.</span></button>'
    + '<button type="button" class="gd-opt" onclick="bkGuideQuick()"><b>Quick start: nine numbers, a first answer</b><span>Price, units, rent, taxes, insurance and other expenses per unit, the loan and the exit cap on one page, with the levered IRR and both DSCRs as you type. Then carry on in the standard steps, or stop there.</span></button>'
-   + '<button type="button" class="gd-opt" onclick="bkGuideDoc(\'Import OM\')"><b>Start from an offering memorandum</b><span>Upload the PDF. I read the price, units, rents and expenses, then walk you through confirming them and what is missing.</span></button>'
-   + '<button type="button" class="gd-opt" onclick="bkGuideDoc(\'Import Deal\')"><b>Start from a T-12</b><span>Upload a Yardi operating statement. Income and expenses load; I ask for the rest.</span></button></div>'
+   + '</div>'
    + '<div class="gd-act"><button type="button" class="gd-btn link" onclick="bkGuideOff()">Turn the guide off and use the full app</button></div></div>';
 }
 /* what I would suggest for a field: the registry's own suggestion for a number, or, for a choice, the option the other entries point to */
@@ -27831,7 +27836,7 @@ function render(){
   var sec = secs.filter(function(x){ return x.id === st.step; })[0] || secs[0]; st.step = sec.id; memSet('step', sec.id);
   hdr.main = css() + stepScreen(secs, sec, s, g); return hdr;
 }
-function show(){ if((st.screen || '') + '|' + (st.step || '') !== lastKey) window.__bkFreshView = true; if(typeof showSheet === 'function') showSheet('Guide'); paintToggle(); }   /* the header can be rebuilt under the Guide (a new deal redraws it): the switch is repainted so it never reads off while the Guide is open. A new step or screen: the shared re-render keeps no old scroll position (src/161) */
+function show(){ window.__bkFromGuide = null; if((st.screen || '') + '|' + (st.step || '') !== lastKey) window.__bkFreshView = true; if(typeof showSheet === 'function') showSheet('Guide'); paintToggle(); }   /* the header can be rebuilt under the Guide (a new deal redraws it): the switch is repainted so it never reads off while the Guide is open. A new step or screen: the shared re-render keeps no old scroll position (src/161) */
 window.bkGuideActive = function(){ return prefOn(); };
 /* Set the mode without moving the user: used when a project is opened in its own mode (src/240). */
 window.bkGuideSetMode = function(on){ setPref(!!on); if(!on){ document.documentElement.classList.remove('bk-guide'); backPill(); } paintToggle(); };
@@ -27903,7 +27908,7 @@ window.bkGuideDetail = function(sheet){ document.documentElement.classList.remov
 /* start the guide on the deal just created (from the new-analysis dialog): no second deal is made */
 window.bkGuideBegin = function(){ setPref(true); st.screen = ''; st.step = null; st.draft = {}; st.checked = {}; var s = bkLoad(); s._guide = { done:{}, skipped:{}, from:null, assumed:[], confirmed:{} }; bkSave(s); show(); paintToggle(); };
 window.bkGuideBlank = function(type){ st.screen = ''; st.step = null; st.draft = {}; if(typeof bkCreateNewDeal === 'function') bkCreateNewDeal(type === 'Development' ? { dealType:'Development', name:'', location:'', closing:'1/1/2027' } : { dealType:'Acquisition', name:'', location:'', closing:'1/1/2027' }); var s = bkLoad(); s._guide = { done:{}, skipped:{}, from:null, assumed:[], confirmed:{} }; if(!String(s.dealId || '').trim() || /^BK-002$/.test(String(s.dealId))) s.dealId = 'NEW-' + Date.now().toString(36).toUpperCase(); bkSave(s); show(); };
-window.bkGuideDoc = function(sheet){ if(typeof showSheet === 'function') showSheet(sheet); };
+window.bkGuideDoc = function(sheet){ window.__bkFromGuide = sheet; if(typeof showSheet === 'function') showSheet(sheet); };   /* the page opened from the Guide says what happens next (src/183) */
 /* a deal has just been created from a document: mark what came from it and what I assumed, then carry on in the guide */
 window.bkGuideAfterImport = function(label){ var s = bkLoad(), dev = /develop/i.test(String(s.dealType || '')), keys = []; sections(s).forEach(function(sec){ sec.fields.forEach(function(fl){ var v = s[fl.k]; if(fl.t === 'text' ? String(v || '').trim() : Number(v) > 0) keys.push(fl.k); }); });
   var assumed = (dev ? ['predevMonths', 'constructionMonths', 'leaseupMonths', 'exitCap', 'holdYears', 'rentGrowth', 'opexGrowth', 'saleCostPct', 'conLTC', 'conRate', 'permRate', 'permAmort'] : ['exitCap', 'holdYears', 'closingCostsPct', 'reserves', 'rentGrowth', 'opexGrowth', 'saleCostPct', 'acqLTV', 'acqRate', 'acqAmort', 'acqOrigFee']);
@@ -29769,7 +29774,7 @@ function cardFor(sheet){
     + (g.read && g.read.length ? '<div class="bk-sg-h">How to read it</div><dl class="bk-sg-d">' + g.read.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' : '');
   var right = (sorted.length ? '<div class="bk-sg-h">Checks on this deal</div><ul class="bk-sg-c">' + sorted.map(function(c){ return '<li class="' + c.k + '"><i>' + ico[c.k] + '</i><span>' + esc(c.t) + '</span></li>'; }).join('') + '</ul>' : '')
     + (g.next && g.next.length ? '<div class="bk-sg-h">Next</div><div class="bk-sg-n">' + g.next.map(function(n){ return '<button type="button" onclick="showSheet(\'' + String(n[0]).replace(/'/g, "\\'") + '\')"><b>' + esc(n[0]) + ' &rarr;</b><span>' + esc(n[1]) + '</span></button>'; }).join('') + '</div>' : '');
-  return '<details class="bk-sg"' + (isOpen() ? ' open' : '') + '><summary><span><b>Guide</b> · ' + esc(sheet) + '</span>' + badge + '</summary><div class="bk-sg-b"><div class="bk-sg-grid"><div class="bk-sg-l">' + left + '</div><div class="bk-sg-r">' + right + '</div></div></div></details>';
+  return '<details class="bk-sg"' + (isOpen() && !(window.__bkFromGuide && window.__bkFromGuide === sheet) ? ' open' : '') + '><summary><span><b>Guide</b> · ' + esc(sheet) + '</span>' + badge + '</summary><div class="bk-sg-b"><div class="bk-sg-grid"><div class="bk-sg-l">' + left + '</div><div class="bk-sg-r">' + right + '</div></div></div></details>';
 }
 var css = '.bk-sg{margin:0 0 14px;border:1px solid var(--ae-line,#cfd6dd);background:var(--ae-cell-ro,#f6f8fa);border-left:3px solid var(--ae-accent,#2f5f9a)}'
  + '.bk-sg>summary{cursor:pointer;padding:9px 14px;font-size:11px;list-style:none;color:var(--ae-ink,#1f2933);display:flex;align-items:center;justify-content:space-between;gap:10px}.bk-sg>summary::-webkit-details-marker{display:none}'
@@ -32271,6 +32276,7 @@ function render(){
   var hdr = { title:'Import deal documents', crumbs:'Inputs', desc:'Upload an OM, T-12, rent roll, or other property documents to populate your analysis.', meta:S.files.length ? { Files:S.files.length || 'none', Found:S.pick ? Object.keys(S.pick.fields).length + ' inputs' : '-', Kind:S.dev ? 'Development' : (S.files.length ? 'Acquisition / other' : '-') } : {}, sidebar:'' };
   var box = window.bkConf ? window.bkConf.box : function(h){ return '<div class="note-flag">' + h + '</div>'; };
   var main = uploadBox();
+  if(window.__bkFromGuide === 'Import' && !S.files.length && typeof window.bkGuideActive === 'function' && window.bkGuideActive()) main = '<div class="note-flag bk-hub-guide"><span>&#10148;</span><div><b>Guide · start from your documents.</b> Choose the files below. When they are read, check what was found and press <b>Create new deal</b>: the Guide then walks you through what came from where and what is still missing. <a style="cursor:pointer" onclick="bkGuideNew()">Back to the start</a></div></div>' + main;   /* opened from the Guide's start screen */
   if(S.files.length){ main += box('<b>What was read</b><table class="fin" style="margin-top:6px"><thead><tr><th>File</th><th>Recognized as</th><th>Sheets / pages</th></tr></thead><tbody>' + S.files.map(function(x){ return '<tr><td>' + esc(x.f.name) + '</td><td>' + esc(x.info.kind) + (x.info.note ? '<br><span style="color:#B23A2C">' + esc(x.info.note) + '</span>' : '') + (x.info.err ? '<br><span style="color:#B23A2C">' + esc(x.info.err) + '</span>' : '') + '</td><td>' + (x.info.parsed ? x.info.parsed.sheets.length : '') + '</td></tr>'; }).join('') + '</tbody></table>'); }
   if(S.pick){ var ks = Object.keys(S.pick.fields), order = Object.keys(F).concat(['avgRent', 'hardContPct', 'hurdle2', 'hurdle3', 'gpCatchup', 't2LP', 't3LP', 't4LP']);
     ks.sort(function(a, b){ return order.indexOf(a) - order.indexOf(b); });
@@ -33551,8 +33557,8 @@ window.BK_INTAKE_MATRIX = [
 var esc = function(v){ return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
 var prev = window.RENDERERS && window.RENDERERS['Import'];
 if(typeof prev === 'function') window.RENDERERS['Import'] = function(){ var o = prev.apply(this, arguments);
-  try { if(o && typeof o.main === 'string') o.main += '<details class="imp-more"><summary>What the importers have been proven on</summary><div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>What the importers have been proven on</caption><thead><tr><th class="rowlabel-h">Source</th><th>Status</th><th style="text-align:left">Evidence</th></tr></thead><tbody>'
-    + window.BK_INTAKE_MATRIX.map(function(r){ var cls = r.status === 'Validated' ? 'pass' : r.status === 'Failed' ? 'fail' : r.status === 'Partial' ? 'warn' : 'na'; return '<tr><td class="rowlabel bk-wrap" data-bk-align="text">' + esc(r.source) + '</td><td><span class="status-chip ' + cls + '">' + r.status.toUpperCase() + '</span></td><td class="bk-wrap" data-bk-align="text">' + esc(r.evidence) + '</td></tr>'; }).join('')
+  try { if(o && typeof o.main === 'string') o.main += '<details class="imp-more"><summary>How reliably each kind of document reads (' + window.BK_INTAKE_MATRIX.length + ')</summary><div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>How reliably each kind of document reads</caption><thead><tr><th class="rowlabel-h">Source</th><th>Status</th><th style="text-align:left">Evidence</th></tr></thead><tbody>'
+    + window.BK_INTAKE_MATRIX.map(function(r){ var cls = r.status === 'Validated' ? 'pass' : r.status === 'Failed' ? 'fail' : r.status === 'Partial' ? 'warn' : 'na'; return '<tr><td class="rowlabel bk-wrap" data-bk-align="text">' + esc(r.source) + '</td><td><span class="status-chip ' + cls + '">' + r.status.toUpperCase() + '</span></td><td class="bk-wrap" data-bk-align="text">' + esc(String(r.evidence).replace(/\s*audit\/[\w./-]+(,\s*audit\/[\w./-]+)*\.?/g, '').replace(/\s+\./g, '.')) + '</td></tr>'; }).join('')
     + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>Four statuses only: <b>Validated</b> (read correctly on real documents), <b>Partial</b> (gaps named, or synthetic files, or files not in the repository), <b>Failed</b> (a known case it cannot read) and <b>Untested</b>. A status is raised only by adding the real document and its check.</div></div>' + '</details>'; } catch(e){}
   return o; };
 })();
@@ -36291,7 +36297,7 @@ window.bkNewDealDialog = function(id){ window.bkHubNew(id || null); };
 function chip(st){ return '<span class="hub-chip ' + st.state + '">' + LAB[st.state] + '</span>'; }
 function rowHtml(x, i){ var d = x.d, st = x.st, k = esc(x.key).replace(/'/g, '&#39;');
   var act = x.open ? '<button type="button" class="hub-b pri" onclick="bkHubOpen(\'' + k + '\')">Resume</button>' : '<button type="button" class="hub-b' + (st.state === 'ready' ? '' : ' pri') + '" onclick="bkHubOpen(\'' + k + '\')">' + (st.state === 'incomplete' ? 'Resume' : 'Open') + '</button>';
-  var rev = st.state === 'review' ? '<button type="button" class="hub-b" onclick="bkHubReview(\'' + k + '\')">Review (' + st.look + ')</button>' : '';
+  var rev = st.state === 'review' ? '<button type="button" class="hub-b" onclick="bkHubReview(\'' + k + '\')" title="Open the deal review: findings ranked by how much they move the result">Findings (' + st.look + ')</button>' : '';
   return '<div class="hub-row' + (x.open ? ' open' : '') + '"><div class="hub-main"><b>' + esc(d.name || d.dealId || 'Untitled') + '</b><small>' + esc([x.an, d.location].filter(Boolean).join(' · ')) + (x.open ? ' · open now' : x.t ? ' · opened ' + ago(x.t) : '') + (x.unsaved ? ' · not yet saved to the portfolio' : '') + '</small></div>'
     + '<div class="hub-st">' + chip(st) + '<div class="hub-bar" title="' + st.pct + '% of the inputs entered"><i style="width:' + st.pct + '%"></i></div></div><div class="hub-md">' + (x.mode === 'guide' ? 'Guided Autopilot' : 'Manual') + '<button type="button" class="hub-sw" onclick="bkHubSetMode(\'' + k + '\',\'' + (x.mode === 'guide' ? 'manual' : 'guide') + '\')">Switch to ' + (x.mode === 'guide' ? 'Manual' : 'Autopilot') + '</button></div><div class="hub-act">' + rev + act + '</div></div>'; }
 function hubHtml(withDocs){
@@ -36738,6 +36744,162 @@ var css = [
   '.as-card::before{content:"";position:absolute;left:-9px;top:20px;border:7px solid transparent;border-right-color:var(--ds-accent);border-left:0}.as-card.as-left::before{left:auto;right:-9px;border:7px solid transparent;border-left-color:var(--ds-accent);border-right:0}.as-card.as-sheet::before,.as-card.paused::before{display:none}'
 ].join('');
 var st = document.createElement('style'); st.id = 'bk-assist-css'; st.textContent = css; document.head.appendChild(st);
+})();
+</script>
+<script id="bk-walkthrough">/* GUIDED AUTOPILOT WALKTHROUGH. When a Guided Autopilot project starts (a document imported, Start analysis, a project resumed, the header Guide turned on), the Guide first walks the real
+   working pages for a few seconds, lighting each input that is already entered (a value typed or read from a document) with its value, then stops at the next relevant input that still needs an
+   answer and offers three choices: Continue from here (the on-demand Guide, src/242, on that input), Review what I've entered (a read-only list with a way to each input), or Continue manually.
+   It is read-only: it opens pages and lights inputs, nothing else. It never writes a value, recalculates, resets progress or skipped inputs; the only thing it saves is the project's mode when the
+   person picks Continue manually (_guideMode, bookkeeping, never part of the fingerprint). What counts as entered and what comes next are the shared completion reading (src/241) and the Inputs index
+   (src/221): optional, not-applicable and conditional inputs that do not apply are never stopped on. A Manual project never sees the walkthrough. The step-by-step Guide pages (src/158) are unchanged
+   and still reachable from the Guide sheet. */
+(function(){
+'use strict';
+if(typeof RENDERERS === 'undefined' || typeof window.bkCompletion !== 'function' || typeof window.bkInputsIndex !== 'function' || typeof window.bkInputsGo !== 'function' || typeof window.bkSpotlight !== 'function') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+function active(){ return typeof window.bkHasActiveDeal === 'function' ? !!window.bkHasActiveDeal() : true; }
+function load(){ return safe(function(){ return bkLoad(); }, {}) || {}; }
+function mode(){ return load()._guideMode === 'guide' ? 'guide' : 'manual'; }
+var ASKED = { required:1, needed:1, expected:1 };
+var STEP_MS = 700, MAX_STOPS = 12, PER_SECTION = 2;   /* 12 inputs at most, about 8 seconds */
+var WT = { run:0, on:false, i:0, list:[], open:false, view:'choose' };
+
+/* ---- what is already entered, in the order of the workflow: relevant inputs only, a couple from each section so the walk covers the whole project in a few seconds */
+function enteredRows(){ var rows = safe(function(){ return window.bkInputsIndex().rows; }, []) || [];
+  return rows.filter(function(r){ return r.status === 'entered' && ASKED[r.req] && r.sheet && RENDERERS[r.sheet] && r.value != null && String(r.value) !== ''; }); }
+function walkList(){ var by = {}, out = [];
+  enteredRows().forEach(function(r){ var g = r.stepId || r.step || ''; by[g] = (by[g] || 0) + 1; if(by[g] <= PER_SECTION && out.length < MAX_STOPS) out.push(r); });
+  return out; }
+function fromDoc(k){ var s = load(), g = s._guide && s._guide.from; return g && g.keys && g.keys.indexOf(k) > -1 ? (g.label || 'document') : ''; }
+
+/* ---- the strip across the top while the walk runs */
+function bar(r, i, n){ var b = document.getElementById('bk-wt-bar'); if(!r){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('div'); b.id = 'bk-wt-bar'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
+  var src = fromDoc(r.k);
+  b.innerHTML = '<span class="wt-cap">Guided Autopilot · reviewing what is already entered</span>'
+    + '<span class="wt-now"><b>' + esc(r.label) + '</b> <span class="wt-val">' + esc(r.value) + '</span>' + (src ? ' <span class="wt-src">from the ' + esc(src) + '</span>' : '') + '</span>'
+    + '<span class="wt-n">' + (i + 1) + ' of ' + n + '</span><button type="button" class="wt-skip" onclick="bkWalkSkip()">Skip review</button>'
+    + '<i class="wt-prog" style="width:' + Math.round((i + 1) / n * 100) + '%"></i>'; }
+
+/* bkInputsGo opens the step-by-step Guide for an input no page draws; during the walk nothing is opened that the person did not ask for */
+var gOn = window.bkGuideOn;
+window.bkGuideOn = function(){ if(WT.on) return; return typeof gOn === 'function' ? gOn.apply(this, arguments) : undefined; };
+
+function light(k, tok, tries){ if(tok !== WT.run) return; if(window.bkSpotlight([k])) return; if((tries || 0) < 6) setTimeout(function(){ light(k, tok, (tries || 0) + 1); }, 120); }
+function stepWalk(tok){ if(tok !== WT.run) return; var r = WT.list[WT.i]; if(!r){ finish(tok); return; }
+  bar(r, WT.i, WT.list.length); window.bkInputsGo(r.k); setTimeout(function(){ light(r.k, tok); }, 280);
+  WT.i++; setTimeout(function(){ stepWalk(tok); }, STEP_MS); }
+function finish(tok){ if(tok !== WT.run) return; WT.on = false; bar(null); stop(); }
+
+/* ---- start: a Guided Autopilot project only */
+window.bkWalkStart = function(){ if(!active()) return false; closeStop(); if(typeof window.bkAssistOff === 'function' && safe(function(){ return window.bkAssistActive(); }, false)) window.bkAssistOff();
+  var tok = ++WT.run; WT.on = true; WT.i = 0; WT.list = walkList(); paintToggle();
+  if(!WT.list.length){ finish(tok); return true; }
+  stepWalk(tok); return true; };
+window.bkWalkSkip = function(){ if(!WT.on) return; finish(WT.run); };
+window.bkWalkRunning = function(){ return WT.on; };
+/* a click on the page or a key stops the walk where it is and goes straight to the choices; nothing the person does is blocked */
+document.addEventListener('pointerdown', function(e){ if(!WT.on) return; var t = e.target; if(t && t.closest && t.closest('#bk-wt-bar')) return; finish(WT.run); }, true);
+document.addEventListener('keydown', function(e){ if(WT.on && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) finish(WT.run); }, true);
+
+/* ---- the stopping point: the next relevant unanswered input, lit, with three choices */
+function closeStop(){ WT.open = false; var c = document.getElementById('bk-wt-stop'); if(c) c.remove(); document.documentElement.classList.remove('as-sheet-on'); }
+/* the stopping point is the first relevant input that has no value (the completion reading's missing list, in workflow order, minus inputs skipped for now). A value already entered, typed or read from a document, is never stopped on, even when the review has a note about it: those notes stay in the review and on the Guide card. */
+function nextOpen(){ var c = window.bkCompletion(), sk = (load()._assist || {}).skipped || {}, m = (c.missing || []).filter(function(x){ return !sk[x.k] && x.sheet && RENDERERS[x.sheet]; })[0]; if(!m) return { c:c, n:null }; var c2 = window.bkCompletion(undefined, m.k); return { c:c2, n:c2.next && c2.next.k === m.k ? c2.next : { k:m.k, label:m.label, sectionTitle:m.step, reason:'' } }; }
+function stop(){ var o = nextOpen(), n = o.n; WT.next = n ? n.k : null; WT.view = 'choose'; WT.open = true;
+  if(n){ window.bkInputsGo(n.k); setTimeout(function(){ light(n.k, WT.run); paintStop(); }, 300); } else { if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); if(typeof showSheet === 'function') showSheet('Deal Underwrite'); setTimeout(paintStop, 200); }
+  paintStop(); paintToggle(); }
+function plain(t){ t = String(t || '').replace(/^we[’']re (setting|asking) (this|for this) now because\s*/i, ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
+function chooseHtml(c, n){ var pr = c.progress || {}, pct = pr.total ? Math.round(100 * pr.entered / pr.total) : 0, nE = enteredRows().length;
+  var prog = pr.total ? '<div class="wt-pg"><i style="width:' + pct + '%"></i></div><p class="wt-cnt">' + pr.entered + ' of ' + pr.total + ' entered' + (c.missing.length ? '<span>' + c.missing.length + ' to answer</span>' : '') + '</p>' : '';
+  var head = n ? '<div class="wt-next"><span>Next input' + (n.sectionTitle ? ' · ' + esc(n.sectionTitle) : '') + '</span><b>' + esc(n.label) + '</b>' + (plain(n.reason || n.why || n.help) ? '<p>' + esc(plain(n.reason || n.why || n.help)) + '</p>' : '') + '</div>'
+               : '<div class="wt-next done"><span>All set</span><b>The analysis inputs are populated</b><p>Every input this analysis needs has a value' + (c.findings && c.findings.length ? '. The deal review has ' + c.findings.length + ' note' + (c.findings.length > 1 ? 's' : '') + ' to look at' : '') + '.</p></div>';
+  return prog + head
+    + (n ? '<button type="button" class="wt-go" onclick="bkWalkContinue()">Continue from here<i aria-hidden="true">→</i></button>' : '')
+    + '<div class="wt-two"><button type="button" onclick="bkWalkReview()">Review entered' + (nE ? ' (' + nE + ')' : '') + '</button><button type="button" onclick="bkWalkManual()">Continue manually</button></div>'
+    + '<p class="wt-foot">Turn the Guide back on any time from the header.</p>'; }
+function reviewHtml(){ var rows = enteredRows(), by = [], seen = {};
+  rows.forEach(function(r){ var g = r.step || 'Other'; if(!seen[g]){ seen[g] = { t:g, l:[] }; by.push(seen[g]); } seen[g].l.push(r); });
+  return '<button type="button" class="as-lk wt-back" onclick="bkWalkChoose()">◀ Back to the choices</button><p class="as-t">What you have entered (' + rows.length + ')</p>'
+    + (rows.length ? by.map(function(g){ return '<h5 class="wt-h">' + esc(g.t) + '</h5><ul class="wt-l">' + g.l.map(function(r){ var src = fromDoc(r.k);
+        return '<li><button type="button" onclick="bkWalkGo(\'' + esc(r.k) + '\')"><span>' + esc(r.label) + (src ? ' <em>' + esc(src) + '</em>' : '') + '</span><b>' + esc(r.value) + '</b></button></li>'; }).join('') + '</ul>'; }).join('')
+      : '<p class="as-reason">Nothing is entered yet.</p>'); }
+function paintStop(){ if(!WT.open) return; var o = nextOpen(), c = o.c, el = document.getElementById('bk-wt-stop');
+  if(!el){ el = document.createElement('div'); el.id = 'bk-wt-stop'; el.className = 'as as-card wt-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Guided Autopilot'); document.body.appendChild(el); }
+  el.innerHTML = '<div class="as-hd"><span class="as-cap">Guided Autopilot</span><button type="button" class="as-x" title="Close" aria-label="Close" onclick="bkWalkClose()">×</button></div><div class="as-b">' + (WT.view === 'review' ? reviewHtml() : chooseHtml(c, o.n)) + '</div>';
+  place(el); }
+function place(el){ var vw = window.innerWidth, vh = window.innerHeight, sp = document.getElementById('bk-spot'), r = sp ? sp.getBoundingClientRect() : null, W = 340, left = null, root = document.documentElement;
+  var below = null; if(vw > 760){ if(r && r.width){ if(r.right + 60 + W <= vw - 12) left = r.right + 60; else if(r.left - W - 24 >= 12) left = r.left - W - 24; else { left = vw - W - 24; below = r; } } else left = vw - W - 24; }   /* a wide input on a desktop: the card floats at the right, under the input (or over it when there is no room below) */
+  if(left === null){ el.classList.add('as-sheet'); el.style.left = el.style.top = ''; var sh = el.offsetHeight; root.style.setProperty('--as-sheet-h', sh + 'px'); root.classList.add('as-sheet-on');
+    /* a phone: the sheet takes the bottom of the screen, so the lit input is scrolled into the space above it */
+    if(r && r.height && (r.bottom > vh - sh - 12 || r.top < 70) && el.__for !== WT.next){ el.__for = WT.next; try { window.scrollBy(0, Math.round(r.top - Math.max(80, (vh - sh - r.height) / 2))); } catch(e){} } return; }
+  el.classList.remove('as-sheet'); root.classList.remove('as-sheet-on'); var H = el.offsetHeight || 320, fb = document.querySelector('.bk-flow'), top0 = (fb ? fb.getBoundingClientRect().bottom : 0) + 8;
+  el.style.left = left + 'px'; el.style.top = (below ? (below.bottom + 12 + H <= vh - 12 ? below.bottom + 12 : Math.max(top0, below.top - H - 12)) : Math.max(top0, Math.min(r && r.width ? r.top - 16 : top0, vh - H - 24))) + 'px'; el.classList.toggle('as-left', !below && !!(r && r.width) && left < r.left); el.classList.toggle('wt-free', !!below); }
+window.addEventListener('scroll', function(){ var el = document.getElementById('bk-wt-stop'); if(el && WT.open) place(el); }, true);
+window.addEventListener('resize', function(){ var el = document.getElementById('bk-wt-stop'); if(el && WT.open) place(el); });
+
+/* ---- the three choices */
+window.bkWalkContinue = function(){ var k = WT.next; closeStop(); if(typeof window.bkAssistOn === 'function') window.bkAssistOn(); if(k && typeof window.bkAssistFocus === 'function') window.bkAssistFocus(k); paintToggle(); };
+window.bkWalkReview = function(){ WT.view = 'review'; paintStop(); };
+window.bkWalkChoose = function(){ WT.view = 'choose'; if(WT.next){ window.bkInputsGo(WT.next); setTimeout(function(){ light(WT.next, WT.run); paintStop(); }, 300); } paintStop(); };
+window.bkWalkGo = function(k){ window.bkInputsGo(k); setTimeout(function(){ light(k, WT.run); var el = document.getElementById('bk-wt-stop'); if(el) place(el); }, 300); };
+window.bkWalkManual = function(){ WT.run++; WT.on = false; bar(null); closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff();
+  if(typeof window.bkAssistOff === 'function') safe(function(){ window.bkAssistOff(); });
+  var s = load(); if(s && s._guideMode !== 'manual'){ s._guideMode = 'manual'; safe(function(){ bkSave(s); }); }   /* the person's choice, remembered on this project: the header Guide turns it back on */
+  safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); paintToggle(); };
+window.bkWalkClose = function(){ closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); paintToggle(); };
+
+/* ---- the header switch: in a Guided Autopilot project it shows on while the walk, the choices or the Guide card are up */
+function guideUp(){ return WT.on || WT.open || safe(function(){ return window.bkAssistActive(); }, false); }
+function paintToggle(){ var b = document.getElementById('pl-guide-toggle'); if(b && active() && mode() === 'guide') b.className = guideUp() ? 'on' : ''; }
+setInterval(paintToggle, 400);
+new MutationObserver(function(){ var b = document.getElementById('pl-guide-toggle'); if(b && active() && mode() === 'guide' && guideUp() && b.className !== 'on') b.className = 'on'; }).observe(document.documentElement, { subtree:true, attributes:true, attributeFilter:['class'], childList:true });
+var tg = window.bkGuideToggle;
+window.bkGuideToggle = function(){ if(active() && mode() === 'guide'){ if(guideUp()){ WT.run++; WT.on = false; bar(null); closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); if(typeof window.bkAssistOff === 'function') safe(function(){ window.bkAssistOff(); }); safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); paintToggle(); } else window.bkWalkStart(); return; }
+  return typeof tg === 'function' ? tg.apply(this, arguments) : undefined; };
+
+/* ---- where a Guided Autopilot project starts */
+/* after a document is read into a new deal: the import's own bookkeeping (what came from the document) runs as before, then the walk instead of the step-by-step pages */
+var gai = window.bkGuideAfterImport;
+if(typeof gai === 'function') window.bkGuideAfterImport = function(label){
+  var asked = !!window.__bkGuideNext; if(!(asked || mode() === 'guide')) return gai.apply(this, arguments);
+  window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); });
+  var s = load(); if(s._guideMode !== 'guide'){ s._guideMode = 'guide'; safe(function(){ bkSave(s); }); }
+  var r = gai.apply(this, arguments); setTimeout(window.bkWalkStart, 450); return r; };
+/* a project resumed from the hub in Guided Autopilot */
+var ho = window.bkHubOpen;
+if(typeof ho === 'function') window.bkHubOpen = function(key, m){ var swap = window.bkGuideOn, hit = false; window.bkGuideOn = function(){ hit = true; if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
+  try { ho.apply(this, arguments); } finally { window.bkGuideOn = swap; }
+  if(hit){ safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 450); } };
+/* Start analysis on a new Guided Autopilot project: nothing is entered yet, so it goes straight to the first input */
+var hc = window.bkHubCreate;
+if(typeof hc === 'function') window.bkHubCreate = function(how){ var r = hc.apply(this, arguments); if(how === 'MANUAL' && mode() === 'guide'){ window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 500); } return r; };
+
+var css = [
+  /* the Guide's own accent: distinct from the blue of navigation and the green / amber / red of status */
+  ':root{--ds-guide:#8a6212;--ds-guide-ink:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ds-guide:#d4a73c;--ds-guide-ink:var(--ds-navink)}}:root[data-theme="dark"]{--ds-guide:#d4a73c;--ds-guide-ink:var(--ds-navink)}',
+  '#bk-wt-bar{position:fixed;z-index:96;left:50%;top:64px;transform:translateX(-50%);display:flex;align-items:center;gap:var(--ds-s3);max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 14px 12px;background:var(--surface);border:1px solid var(--bk-ctl-line);border-top:3px solid var(--ds-guide);border-radius:var(--ds-r1);box-shadow:0 10px 28px color-mix(in srgb,currentColor 18%,transparent);font-size:var(--ds-t-s);overflow:hidden}',
+  '#bk-wt-bar .wt-cap{font-size:var(--ds-t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ds-guide);white-space:nowrap}',
+  '#bk-wt-bar .wt-now{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bk-wt-bar .wt-val{font-variant-numeric:tabular-nums;font-weight:600}',
+  '#bk-wt-bar .wt-src{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--ds-t-xs);font-weight:600;color:var(--ds-guide);background:color-mix(in srgb,var(--ds-guide) 12%,transparent)}',
+  '#bk-wt-bar .wt-n{opacity:.65;white-space:nowrap;font-variant-numeric:tabular-nums}#bk-wt-bar .wt-skip{border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline;opacity:.75;cursor:pointer;white-space:nowrap}#bk-wt-bar .wt-skip:hover{opacity:1}',
+  '#bk-wt-bar .wt-prog{position:absolute;left:0;bottom:0;height:3px;background:var(--ds-guide);transition:width .6s linear}',
+  '@media (max-width:760px){#bk-wt-bar{top:auto;bottom:12px;flex-wrap:wrap;gap:4px var(--ds-s3);width:calc(100vw - 24px)}#bk-wt-bar .wt-cap{flex-basis:100%}#bk-wt-bar .wt-now{flex:1 1 100%}}',
+  '@media (prefers-reduced-motion:reduce){#bk-wt-bar .wt-prog{transition:none}}@media print{#bk-wt-bar,#bk-wt-stop{display:none !important}}',
+  '.wt-card{width:320px;border-left-color:var(--ds-guide)}.wt-card::before{border-right-color:var(--ds-guide) !important}.wt-card.as-left::before{border-left-color:var(--ds-guide) !important}',
+  '.wt-pg{height:4px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);overflow:hidden}.wt-pg i{display:block;height:100%;background:var(--ds-guide)}',
+  '.wt-cnt{display:flex;justify-content:space-between;margin:6px 0 var(--ds-s4);font-size:var(--ds-t-xs);opacity:.7;font-variant-numeric:tabular-nums}',
+  '.wt-next{margin:0 0 var(--ds-s4)}.wt-next span{display:block;font-size:var(--ds-t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ds-guide)}.wt-next b{display:block;margin:4px 0 0;font-size:var(--ds-t-l);line-height:1.3}.wt-next p{margin:6px 0 0;font-size:var(--ds-t-s);line-height:1.5;opacity:.75}.wt-next.done span{color:var(--ds-guide)}',
+  '.wt-card .wt-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;border:0;border-radius:var(--ds-r1);background:var(--ds-guide);color:var(--ds-guide-ink);font-size:var(--ds-t-m);font-weight:600}.wt-card .wt-go:hover{filter:brightness(1.08)}.wt-go i{font-style:normal}',
+  '.wt-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-s2);margin-top:var(--ds-s2)}.wt-card .wt-two button{height:36px;padding:0 8px;border:1px solid var(--bk-ctl-line);border-radius:var(--ds-r1);background:var(--surface);color:inherit;font-size:var(--ds-t-s);font-weight:600;white-space:nowrap}.wt-card .wt-two button:hover{border-color:var(--ds-accent);color:var(--ds-accent)}',
+  '.wt-foot{margin:var(--ds-s3) 0 0;font-size:var(--ds-t-xs);opacity:.55;text-align:center}.wt-back{margin:0 0 var(--ds-s3)}',
+  '.wt-h{margin:var(--ds-s3) 0 4px;font-size:var(--ds-t-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--ds-guide)}.wt-l{list-style:none;margin:0;padding:0}',
+  '.wt-l button{display:flex;width:100%;justify-content:space-between;gap:var(--ds-s3);padding:6px 4px;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 9%,transparent);background:none;color:inherit;font-size:var(--ds-t-s);text-align:left}.wt-l button:hover{background:color-mix(in srgb,var(--ds-accent) 6%,transparent)}',
+  '.wt-l b{font-variant-numeric:tabular-nums;white-space:nowrap}.wt-l em{font-style:normal;font-size:var(--ds-t-xs);color:var(--ds-guide)}',
+  '.wt-card.wt-free::before{display:none}.wt-card.as-sheet{max-height:62vh;border-top-color:var(--ds-guide)}.wt-card.as-sheet .as-b{padding:var(--ds-s3) var(--ds-s4)}'
+].join('');
+var st = document.createElement('style'); st.id = 'bk-walkthrough-css'; st.textContent = css; document.head.appendChild(st);
 })();
 </script>
 <script id="bk-pagestatus">/* PAGE STATUS. A small symbol beside each input page in the sidebar, and a roll-up beside each group, from the one completion reading (bkCompletion, src/241): Completed, Started, Needs review, Not started,
