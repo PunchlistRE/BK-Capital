@@ -36204,6 +36204,7 @@ function wiz(){ var R = window.BKReg, list = R ? R.analyses() : [], a = W.a && R
     h = '<h3>How do you want to begin?</h3><p>Anything you upload is read first; you confirm what it found before it is used.</p><div class="hub-docs"><button type="button" class="hub-doc" onclick="bkHubChoose(this,\'DOCS\')"><b>Upload documents</b><span>Offering memorandum, T-12, rent roll, listing summary or several at once.</span></button><button type="button" class="hub-doc manual" onclick="bkHubChoose(this,\'MANUAL\')"><b>Start analysis</b><span>Go to the first page and enter what you know.</span></button></div><div class="btns"><button type="button" class="pl-hbtn" onclick="bkHubStep(3)">Back</button></div>'; }
   modal(dots() + h); var nm = document.getElementById('hub-nm'); if(nm){ nm.focus(); nm.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); bkHubStep(4); } }); } }
 /* the chosen card is highlighted (and the other dimmed) for a moment before the project opens, so the choice is seen to register */
+function focusFirstEmpty(){ var j = document.querySelector('.bk-req button[data-bk-jump-key]'); if(!j) return; var k = j.getAttribute('data-bk-jump-key'), tr = document.querySelector('tr[data-bk-key="' + k + '"]'), f = tr && tr.querySelector('select,input,textarea'); if(f){ try { f.scrollIntoView({ block:'center' }); f.focus(); } catch(e){} } }
 window.bkHubChoose = function(el, how){ if(W.chosen) return; W.chosen = how; var box = el.parentNode; if(box){ box.classList.add('picked'); Array.prototype.forEach.call(box.querySelectorAll('.hub-doc'), function(b){ b.classList.toggle('on', b === el); }); }
   var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; setTimeout(function(){ W.chosen = null; window.bkHubCreate(how); }, calm ? 60 : 420); };
 window.bkHubCreate = function(how){
@@ -36212,7 +36213,8 @@ window.bkHubCreate = function(how){
   var id = nm ? nm.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase().slice(0, 24) : 'NEW-' + Date.now().toString(36).toUpperCase();
   close(); if(typeof bkCreateNewDeal === 'function') bkCreateNewDeal({ name:nm, dealId:id, dealType:a.dealType, analysisType:a.id, blankStructure:true });
   var mode = W.mode || 'manual'; touch(id); setMode(mode); window.__bkGuideNext = mode === 'guide';
-  if(how === 'MANUAL'){ if(mode === 'guide' && typeof window.bkGuideBegin === 'function') window.bkGuideBegin(); else if(typeof showSheet === 'function') showSheet('Deal Underwrite'); }
+  /* Start analysis lands on the working page itself (sidebar and tabs in view), with the cursor in the first required input that is still empty. Guided Autopilot is the guide that sits alongside the page; it is not a separate screen, and the header Guide switch turns it on or off at any time. */
+  if(how === 'MANUAL'){ if(typeof showSheet === 'function') showSheet('Deal Underwrite'); setTimeout(focusFirstEmpty, 400); }
   else if(typeof showSheet === 'function') showSheet('Import'); };
 window.bkStartAnalysis = function(id){ var R = window.BKReg, a = R && R.analysis(id); if(!a || !a.live) return; window.bkHubNew(id); };
 window.bkNewDealDialog = function(id){ window.bkHubNew(id || null); };
