@@ -104,7 +104,8 @@ const T = [
   // a clean base deal has no ERROR and nothing but the policy-sizing note
   await mk('A'); let list = await p.evaluate(() => bkConflicts().map(c => c.level + ' ' + c.id));
   check('clean base deal has no ERROR', !list.some(x => x.startsWith('ERROR')), list.join(', '));
-  check('clean base deal raises only the policy-sizing warning, and the unconfirmed model defaults it was created with (owner decision, November 2026: a populated field is not an approved assumption)', list.length === 2 && list.includes('WARN debt.sizing-looser-than-policy') && list.includes('WARN model.defaults-unconfirmed'), list.join(', '));
+  /* December 2026: the base deal sells at a taxed gain, so the informational 1031 check (a structure the model does not support, never blocking) is part of the expected list. It is INFO and acknowledgeable; the two warnings are unchanged. */
+  check('clean base deal raises only the policy-sizing warning, the unconfirmed model defaults it was created with (owner decision, November 2026: a populated field is not an approved assumption), and the informational 1031 note (its sale is taxed in full)', list.length === 3 && list.includes('WARN debt.sizing-looser-than-policy') && list.includes('WARN model.defaults-unconfirmed') && list.includes('INFO struct.1031-exchange'), list.join(', '));
   for (const [id, level, setup, base, fix] of T) {
     await mk(base);
     if (setup) await run(setup);
