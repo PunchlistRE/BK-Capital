@@ -352,10 +352,17 @@ rule('struct.1031-exchange', 'INFO', 'Tax', 'Depreciation', function(s){
 /* GROUND LEASE: land the property sits on is leased, not owned. The model has no ground-rent schedule, reversion or leasehold valuation. */
 rule('struct.ground-lease', 'INFO', 'Structure', 'Depreciation', function(s){
   var lr = typeof window.bkLandReview === 'function' ? window.bkLandReview(s) : { treatment:'' };
-  var named = /ground[- ]?lease|ground rent|leasehold|master[- ]?lease/i.test(dealText(s)) || /ground lease/i.test(String(lr.treatment || ''));
+  var named = /ground[- ]?lease|ground rent|leasehold/i.test(dealText(s)) || /ground lease/i.test(String(lr.treatment || ''));
   if(!named) return;
   return { msg:'This deal looks like a ground lease or leasehold, and the model does not support it.',
     why:'The model values and finances the property as owned in fee. It has no ground-rent schedule (fixed steps, CPI or fair-market resets), no lease term running out against the hold, no reversion of the improvements to the landowner, no leasehold valuation and no leasehold-mortgage terms, and it does not approximate them. If ground rent is paid, it is only in the figures you entered as an expense, and the exit value assumes fee ownership. Treat the returns as indicative until those terms are modelled outside the model. Acknowledge this check once you have noted it; it never blocks anything.' };
+});
+
+/* MASTER LEASE: one tenant (an operator, an affiliate or the seller) leases the whole property or a block of space and sub-leases or operates it, or the seller master-leases vacant space for income support. A different structure from a ground lease: the land is owned, the rent roll is not the cash flow. The model reads a rent roll of real tenants and has no master-tenant layer. */
+rule('struct.master-lease', 'INFO', 'Structure', 'Rent Roll', function(s){
+  if(!/master[- ]?lease|master tenant|sale[- ]?leaseback|income[- ]support/i.test(dealText(s))) return;
+  return { msg:'This deal looks like a master lease, and the model does not support it.',
+    why:'The model underwrites the rent roll of the tenants in place. It has no master-tenant layer: no master rent paid to the owner above the sub-tenant rents, no sub-lease spread, no income-support (master lease on vacant space) that burns off as space leases, no master-lease term, escalations or renewal at the master level, and no credit or coverage test of the master tenant, and it does not approximate them. If a master lease drives the income, the revenue lines, vacancy and exit value rest on what you entered by hand. Treat the returns as indicative until those terms are modelled outside the model. Acknowledge this check once you have noted it; it never blocks anything.' };
 });
 
 /* ==================================================== evaluation */
