@@ -522,7 +522,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && docum
         + tile('Equity Multiple', mult(h.levMOIC), money(h.profit) + ' profit', true)
         + tile('Unlevered IRR', pct(h.unlevIRR), mult(h.unlevMOIC) + ' multiple')
         + tile('LP IRR', pct(h.lpIRR), mult(h.lpMOIC) + ' LP multiple')
-        + tile('GP IRR', pct(h.gpIRR), mult(h.gpMOIC) + ' GP multiple')
+        + tile('GP IRR', pct(h.gpIRR), isFinite(h.gpIRR) ? mult(h.gpMOIC) + ' GP multiple' : 'no GP equity contributed')
         + tile(capName('closingEquity', isDev(h.s)), money(h.peak), 'total contributed ' + money(h.contrib))
         + '</div>' + (o.main || '');
     } catch(e){}

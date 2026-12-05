@@ -84,7 +84,7 @@
     const dates=rows.map(r=>r.dt), lpVals=rows.map(r=>r.lpCF), gpVals=rows.map(r=>r.gpCF), _eq0=Number(x.rows[0]&&x.rows[0].eqDraw)||0;
     const lpIRR=bkXirrClose(lpVals,dates,x.closeDt,-_eq0*lpS), gpIRR=bkXirrClose(gpVals,dates,x.closeDt,-_eq0*gs);
     const lpDistTot=rows.reduce((z,r)=>z+r.lpDist,0), lpConTot=rows.reduce((z,r)=>z-r.lpCon,0), gpDistTot=rows.reduce((z,r)=>z+r.gpDist,0), gpConTot=rows.reduce((z,r)=>z-r.gpCon,0);
-    return {x,s,rows,lpIRR,gpIRR,lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm,promoteOp:rows.reduce((z,r)=>z+r.promoteOp,0),promoteSale:rows.reduce((z,r)=>z+r.promoteSale,0)};
+    return {x,s,rows,lpIRR,gpIRR:(gpConTot>0?gpIRR:NaN),lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm,promoteOp:rows.reduce((z,r)=>z+r.promoteOp,0),promoteSale:rows.reduce((z,r)=>z+r.promoteSale,0)};
   }
   function bkWaterfallV299(opts){
     const x=(opts&&opts.x)?opts.x:bkMonthlyReturns(),s=(opts&&opts.s)?opts.s:x.s;
@@ -134,7 +134,7 @@
     const lpIRR=bkXirrClose(lpVals,dates,x.closeDt,-_eq0*(1-_gs)),gpIRR=bkXirrClose(gpVals,dates,x.closeDt,-_eq0*_gs);
     const lpDistTot=rows.reduce((z,r)=>z+r.lpDist,0), lpConTot=rows.reduce((z,r)=>z-r.lpCon,0);
     const gpDistTot=rows.reduce((z,r)=>z+r.gpDist,0), gpConTot=rows.reduce((z,r)=>z-r.gpCon,0);
-    return {x,s,rows,lpIRR,gpIRR,lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm};
+    return {x,s,rows,lpIRR,gpIRR:(gpConTot>0?gpIRR:NaN),lp:{dist:lpDistTot,contrib:lpConTot,moic:lpConTot?lpDistTot/lpConTot:0},gp:{dist:gpDistTot,contrib:gpConTot,moic:gpConTot?gpDistTot/gpConTot:0},promote:cumProm};
   }
   window.bkWaterfallV07=bkWaterfallV299;
 

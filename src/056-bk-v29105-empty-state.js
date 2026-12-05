@@ -140,7 +140,8 @@ window.bkCreateNewDeal = function(opts){
   try { localStorage.removeItem('bkcapital.cre.v02'); } catch(e){}
   var merged = Object.assign({}, bkLoad(), blank);
   /* A blank start has NO values, not zeros: every numeric input that is 0 becomes empty, so the sheets show empty cells and the status chips say what is missing. Switches, tier splits, curve shapes and conventions are settings, not inputs, and keep their value. The engine reads an empty cell as 0, so no calculation changes. */
-  if(opts.blankStructure){ var KEEP = /On$|^refiAt|Enabled$|^t[234]LP$|Basis$|Steepness$|^_|^cv/; Object.keys(merged).forEach(function(k){ if(typeof merged[k] === 'number' && merged[k] === 0 && !KEEP.test(k)) merged[k] = ''; }); }
+  if(opts.blankStructure){ var KEEP = /On$|^refiAt|Enabled$|^t[234]LP$|Basis$|Steepness$|^_|^cv/, read0 = (opts._imp && opts._imp.fields) || {};   /* a zero a document stated (the OM's 0% vacancy, read and recorded with its confidence) is a figure, not a blank */
+    Object.keys(merged).forEach(function(k){ if(typeof merged[k] === 'number' && merged[k] === 0 && !KEEP.test(k) && !read0[k]) merged[k] = ''; }); }
   if(opts.blankStructure){ merged.debtRateType = ''; }
   if(opts.clearAll){ merged.status = ''; }   /* Clear inputs removes everything the user set, the deal status included; only the kind of analysis stays */   /* the engine reads an empty rate type as Fixed */
   window.bkProvision('new-deal', merged);
