@@ -34,10 +34,10 @@ Status: draft of 5 December 2026. Levels come from reading each reference model 
 | 13 | Valuation functions (PV, NPV, FV, break-even rate, maximum supportable price) | B | none | `valuation_engine` (hand-computed values, NPV = 0 at the IRR, brute-force price scan), `present_value`, `prebid`, `investment_target` | Adequate for the pure functions; the deal-level inputs are the engine's own |
 | 14 | Commercial lease engine (rollover, recoveries, free rent, TI and commissions, CPI, stops, caps) | C *(confirm)* | none | `lease`, `lease_fix`, `lease_terms`, `lease_audit` (tenant blocks tie to the engine's monthly series; leasing costs tie to the Cash Flow Report) | **No independent lease model**. The tests tie the engine to itself and to hand cases |
 | 15 | Debt structure: floating rate, SOFR-based, interest-only periods, covenants, prepayment lockout (flag-only) | A for schedule and sizing; C for the rest | `debt_ref.py` (93 structures, 46,000 checks, no differences) | `debt_structure`, `debt_refinements`, `debt_lockout`, `covenant_blank` | Reference covers rate structures, resets, floors and caps, repayment styles, day count, extensions, fees and loan sizing. Not covered: refinance at maturity, prepayment premium types, covenants |
-| 16 | Hold and disposition (sell today vs hold) | C | none | `hold_analysis` | Every figure is the hold engine's own |
+| 16 | Hold and disposition (sell today vs hold) | A for acquisition deals | `hold_ref.py` (90 seeded deals, 11,000 checks, no differences; imports `rentroll_ref.py` for the year-1 statement) | `hold_analysis` | Reference covers the sell-year table, existing-loan balance and balloon at maturity (amortization 0 to 30 years, blank or odd maturity formats), tax on sale (recapture and capital gains), IRR, break-even exit cap, the sensitivity grid and the engine's checks. Not covered: development deals, ground-up hold, exits beyond the debt term with a refinance. Observation: the hold exit is priced on NOI before reserves, the acquisition engine defaults to after reserves (owner decision)|
 | 17 | Mezzanine and preferred equity through cash flow and waterfall | C | none | `pref_equity_reconcile` (reads only), `capital_measures` | No independent model of accrual, current pay or proceeds-limited payoff |
 | 18 | Sources and uses, funding ledger, contributed equity | B | none | `tie`, `sources_uses`, `funding_scenarios` (180 configurations of identities) | Identities, not a model; a wrong but self-consistent number would pass |
-| 19 | Deal optimizer and financing comparison | C | none | `optimizer`, `fincompare` | Each figure is a scratch run of the engine |
+| 19 | Deal optimizer and financing comparison | A for levers, solves, hurdle chips and page figures; C for financing alternatives and combinations | `optimizer_ref.py` (16 deals, 1,750 checks, no differences; measures re-derived from `model.py`) | `optimizer`, `fincompare` | Reference covers baseline, the lever definitions (price, rent, opex, hold, exit cap), the three solves against the IRR target, hurdle chips and the figures shown on the page. Not covered: financing alternatives, mezzanine and preferred equity variants, combinations and winners ranking, development deals. Skipped on purpose: IRR, multiple and chips where the hold exceeds the loan term (balloon inside the hold). Observations: NPV uses 365.25-day years while the IRR uses 365; the page garbled a negative NPV (display fix in this PR, no calculation change); `optimizer_test.js` has one failing check on main and is not wired into the audit |
 | 20 | Scenario comparisons (what changed) | C | none | `scenarios` | By design: reconciles to the engine, adds no number |
 | 21 | Rent-roll revenue, growth curves, miscellaneous income, dated capital items | A | `rentroll_ref.py` (80 seeded deals, 133,000 checks, no differences) | `editor_engine`, `import_rr`, `inflation`, `units` | Reference covers the year-1 statement and every monthly line, growth curves, other-income lines, concessions, rollover with TI and LC, renovation program, capital items, sale and unlevered return. Not covered: lease model (row 14), development deals |
 | 22 | Investor summary and PDF figures, sensitivity grid | C | none | `summary`, `sensitivity_grid`, `zero_values`, `print_*` | Figures are checked against the engine, not recomputed |
@@ -52,7 +52,8 @@ Reconciliation across the whole chain (source, assumptions, property cash flow, 
 | Ground-up development | Supported; level A |
 | Refinance and recapitalisation | Supported; level A |
 | Property valuation, business valuation | Supported; level A |
-| Hold and disposition, deal optimizer, portfolio | Supported; level C |
+| Hold and disposition, deal optimizer | Supported; level A for acquisition deals, C for financing alternatives |
+| Portfolio | Supported; level C |
 | 1031 exchange | Not supported. Informational Model Check flags possible applicability, never approximates (#347) |
 | Ground lease, leasehold | Not supported. Informational Model Check (#347) |
 | Master lease, sale-leaseback, income support | Not supported. Informational Model Check (#348) |
@@ -68,7 +69,7 @@ Each is one change with its own pull request. In each, the reference model is wr
 2. **Investor waterfall** (12) *(done: `waterfall_ref.py`; preferred equity remains)*: a full independent model (`waterfall_ref.py`): tiers, promote, catch-up, multiple partners, preferred equity (17) in the same pass.
 3. **Commercial lease engine** (14): `lease_ref.py` for rollover branches, recoveries, CPI, stops and caps, free rent, TI and commissions.
 4. **Rent-roll revenue** (21) *(done: `rentroll_ref.py`)*: extend `model.py` beyond the average-rent case.
-5. **Hold and disposition** (16) and the optimizer (19): re-derive from the validated pieces.
+5. **Hold and disposition** (16) and the optimizer (19) *(done: `hold_ref.py`, `optimizer_ref.py`; financing alternatives and combinations remain)*: re-derive from the validated pieces.
 6. **Sources and uses** (18): replace identities with an expected-value model for each funding configuration.
 
 After each, the matrix above is updated and the regression test for any defect found is added with it.
