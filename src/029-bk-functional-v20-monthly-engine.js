@@ -1,3 +1,5 @@
+/* GP IRR as shown: with no GP equity contributed the IRR has no meaning (the solver returns its boundary), so screens and reports show none. Display only: the waterfall's own figure is unchanged. */
+window.bkGpIrrShown = function(w){ return !w ? NaN : (w.gp && !(Number(w.gp.contrib) > 0)) ? NaN : w.gpIRR; };
 
 /* Punchlist Capital V2.0 - Monthly Engine group. Every sheet here reuses the already-verified engine
    (bkMonthlyReturns/bkWaterfallV07/bkAnnualCF/bkDebt) at its native monthly grain -- no separate
@@ -12,7 +14,7 @@ RENDERERS['Waterfall (M)'] = function(){
     <div class="note-flag"><span>&#10003;</span><div><b>Live -</b> every row is the waterfall engine's real per-month output, the same engine Equity Waterfall summarizes to its last 18 active months. This is the full, unabridged monthly detail.</div></div>`;
   const sidebar = sidebarShell(`<div class="card"><div class="card-head">Totals</div><div class="metric-list">
     <div class="metric-row"><span class="k">LP XIRR</span><span class="v">${isFinite(w.lpIRR)?bkPct(w.lpIRR):'-'}</span></div>
-    <div class="metric-row"><span class="k">GP XIRR</span><span class="v">${isFinite(w.gpIRR)?bkPct(w.gpIRR):'-'}</span></div>
+    <div class="metric-row"><span class="k">GP XIRR</span><span class="v">${isFinite(bkGpIrrShown(w))?bkPct(w.gpIRR):'-'}</span></div>
     <div class="metric-row"><span class="k">Total Promote</span><span class="v">${m(w.promote)}</span></div>
   </div></div>${modelInfoCard(`<div class="metric-row"><span class="k">Tab Group</span><span class="v">Monthly Engine</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>`)}${colorKeyCard()}`);
   return {title:'Waterfall (M)', crumbs:'Monthly Engine', desc:'Full monthly hurdle-account waterfall detail, every month of the hold.', meta:{Property:s.name,Months:w.rows.length,'LP XIRR':isFinite(w.lpIRR)?bkPct(w.lpIRR):'-',Currency:'USD'}, main, sidebar};

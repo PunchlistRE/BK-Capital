@@ -107,9 +107,13 @@ var REASON = { acqLTV:'it determines how much debt the project can support', acq
   Object.keys(MORE).forEach(function(id){ if(!STEPWHY[id]) STEPWHY[id] = MORE[id][0]; if(!STEPSHORT[id]) STEPSHORT[id] = MORE[id][1]; });
   window.BK_GUIDE_WHY = { field:REASON, step:STEPWHY };
   var reasonOf = function(k, step, tier){ var w = tier <= 1 ? 'the model cannot calculate without it' : (REASON[k] || STEPWHY[step] || ''); return w ? 'We\u2019re setting this now because ' + w + '.' : ''; };
-  for(var i = 0; i < ordered.length && !next; i++){ var f = ordered[i]; var k = f.field || (f.fieldsOf && f.fieldsOf[0]); if(!k || skipped[k] || later[k]) continue; var r = rows.filter(function(x){ return x.k === k; })[0]; if(!r) continue;
-    var secNow = secs.filter(function(x){ return x.id === fStep(f); })[0] || null;
-    next = { k:k, label:r.label, reason:reasonOf(k, fStep(f), f.tier), shortReason:shortOf(k, fStep(f), f.tier), position:secNow ? { index:Math.min(secNow.total, secNow.entered + 1), total:secNow.total } : null, section:fStep(f), sectionTitle:(secs.filter(function(x){ return x.id === fStep(f); })[0] || {}).title || r.step, sheet:r.sheet, tier:f.tier, finding:f.title, why:why(f, r), help:r.help || '', kind:f.kind }; }
+  /* the walk: everything still open in order; a question put off with Next comes back only once everything else has been asked, the longest-deferred first */
+  var keyOf = function(f){ return f.field || (f.fieldsOf && f.fieldsOf[0]); }, rowOf = function(k){ return rows.filter(function(x){ return x.k === k; })[0]; }, seenK = {};
+  var open = ordered.filter(function(f){ var k = keyOf(f); if(!k || skipped[k] || seenK[k] || !rowOf(k)) return false; seenK[k] = 1; return true; });
+  var walk = open.filter(function(f){ return !later[keyOf(f)]; }).concat(open.filter(function(f){ return later[keyOf(f)]; }).sort(function(a, b){ return Number(later[keyOf(a)]) - Number(later[keyOf(b)]); }));
+  for(var i = 0; i < walk.length && !next; i++){ var f = walk[i]; var k = keyOf(f), r = rowOf(k);
+    var secNow = secs.filter(function(x){ return x.id === fStep(f); })[0] || null, inSec = open.filter(function(g){ return fStep(g) === fStep(f); }), done0 = secNow ? secNow.entered : 0;
+    next = { k:k, label:r.label, reason:reasonOf(k, fStep(f), f.tier), shortReason:shortOf(k, fStep(f), f.tier), position:secNow ? { index:done0 + inSec.indexOf(f) + 1, total:done0 + inSec.length } : null, section:fStep(f), sectionTitle:(secs.filter(function(x){ return x.id === fStep(f); })[0] || {}).title || r.step, sheet:r.sheet, tier:f.tier, finding:f.title, why:why(f, r), help:r.help || '', kind:f.kind }; }
   if(focusK){ var fr = rows.filter(function(x){ return x.k === focusK; })[0]; if(fr){ var fsec = secs.filter(function(x){ return x.id === fr.stepId; })[0] || null;
     next = { k:focusK, label:fr.label, reason:reasonOf(focusK, fr.stepId, 3), shortReason:shortOf(focusK, fr.stepId, 3), position:fsec ? { index:Math.min(fsec.total, fsec.entered + 1), total:fsec.total } : null, section:fr.stepId, sectionTitle:(fsec || {}).title || fr.step, sheet:fr.sheet, tier:3, finding:'', why:fr.help || '', help:fr.help || '', kind:'focus', focused:true }; } }
   var sg = next ? safe(function(){ var fl = R.field(next.k); return fl && typeof fl.sug === 'function' ? fl.sug(s) : null; }, null) : null;

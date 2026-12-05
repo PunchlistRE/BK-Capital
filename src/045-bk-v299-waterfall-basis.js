@@ -154,7 +154,7 @@
       <tr><td class="rowlabel">Tier 4 Residual Split</td><td>${bkPct(Number(s.t4LP))}</td><td>${bkPct(1-Number(s.t4LP))}</td><td>Above Tier 3</td></tr>
       <tr><td class="rowlabel">Contributions</td><td>${m(w.lp.contrib)}</td><td>${m(w.gp.contrib)}</td><td>${m(w.lp.contrib+w.gp.contrib)}</td></tr>
       <tr><td class="rowlabel">Distributions</td><td>${m(w.lp.dist)}</td><td>${m(w.gp.dist)}</td><td>${m(w.lp.dist+w.gp.dist)}</td></tr>
-      <tr class="grandtotal"><td class="rowlabel">Partner XIRR</td><td>${isFinite(w.lpIRR)?bkPct(w.lpIRR):'-'}</td><td>${isFinite(w.gpIRR)?bkPct(w.gpIRR):'-'}</td><td>${basis} waterfall</td></tr>
+      <tr class="grandtotal"><td class="rowlabel">Partner XIRR</td><td>${isFinite(w.lpIRR)?bkPct(w.lpIRR):'-'}</td><td>${isFinite(bkGpIrrShown(w))?bkPct(w.gpIRR):'-'}</td><td>${basis} waterfall</td></tr>
       <tr class="grandtotal"><td class="rowlabel">Equity Multiple</td><td>${w.lp.moic.toFixed(3)}x</td><td>${w.gp.moic.toFixed(3)}x</td><td>${basis} waterfall</td></tr>
       <tr><td class="rowlabel">GP Promote</td><td>-</td><td>${m(w.promote)}</td><td>Excess over pro-rata</td></tr>
       </tbody></table></div>
