@@ -39355,10 +39355,10 @@ html.bk-guide #viewport .gd-prog:not(.open) .gd-chip:not(.cur):not(.gd-more){ di
 html.bk-guide #viewport .gd-prog:not(.open) + .gd-key{ display:none; }
 html.bk-guide #viewport .gd-prog{ margin-bottom:var(--ds-s4); }
 /* Sub-tabs: a navy bar with a lit, raised open tab (owner choice 2 of 5, December 2026). Same buttons, same order, same behaviour. */
-html body .bk-ribbon{ background:linear-gradient(#1c3557,#13263f) !important; padding:4px 8px !important; border-bottom:2px solid #0c1a2c !important; }
-html body .bk-ribbon .rb-t, html[data-theme="dark"] body .bk-ribbon .rb-t, html:not([data-theme="light"]) body .bk-ribbon .rb-t{ border:1px solid rgba(255,255,255,.10) !important; border-radius:1px !important; margin:0 2px !important; padding:0 12px !important; line-height:24px !important; font-size:12px !important; font-weight:600 !important; color:#b9c8da !important; opacity:1 !important; background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.02)) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.12) !important; }
-html body .bk-ribbon .rb-t:hover{ color:#fff !important; background:rgba(255,255,255,.14) !important; }
-html body .bk-ribbon .rb-t.on, html[data-theme="dark"] body .bk-ribbon .rb-t.on, html:not([data-theme="light"]) body .bk-ribbon .rb-t.on{ color:#fff !important; background:linear-gradient(#3b82d6,#2865b3) !important; border-color:#6aa6ec !important; box-shadow:0 0 0 1px #1a4c8a,0 2px 6px rgba(59,130,214,.45),inset 0 1px 0 rgba(255,255,255,.35) !important; }
+html body .bk-ribbon{ background-color:#172f50 !important; background-image:linear-gradient(#1c3557,#13263f) !important; padding:4px 8px !important; border-bottom:2px solid #0c1a2c !important; }
+html body .bk-ribbon .rb-t, html[data-theme="dark"] body .bk-ribbon .rb-t, html:not([data-theme="light"]) body .bk-ribbon .rb-t{ border:1px solid rgba(255,255,255,.10) !important; border-radius:2px !important; margin:0 2px !important; padding:0 12px !important; line-height:26px !important; min-height:28px; font-size:12px !important; font-weight:600 !important; color:#dbe6f3 !important; opacity:1 !important; background-color:#244266 !important; background-image:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.02)) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.12) !important; }
+html body .bk-ribbon .rb-t:hover{ color:#fff !important; background-color:#2f5183 !important; }
+html body .bk-ribbon .rb-t.on, html[data-theme="dark"] body .bk-ribbon .rb-t.on, html:not([data-theme="light"]) body .bk-ribbon .rb-t.on{ color:#fff !important; background-color:#2865b3 !important; background-image:linear-gradient(#3b82d6,#2865b3) !important; border-color:#6aa6ec !important; box-shadow:0 0 0 1px #1a4c8a,0 2px 6px rgba(59,130,214,.45),inset 0 1px 0 rgba(255,255,255,.35) !important; }
 html body .bk-ribbon .rb-c{ color:#dbe6f3 !important; opacity:1 !important; }
 html body .bk-ribbon .rb-c:hover{ background:rgba(255,255,255,.14) !important; border-color:rgba(255,255,255,.25) !important; }
 html body .bk-ribbon .rb-arrow, html body .bk-ribbon .rb-nav{ color:#16315a !important; opacity:1 !important; }
@@ -39368,6 +39368,9 @@ html body .bk-ribbon .rb-c:hover{ background:rgba(255,255,255,.14) !important; b
 html body .bk-ribbon .rb-c svg, html body .bk-ribbon .rb-c svg *{ stroke:#dbe6f3 !important; }
 /* Top tabs: all the same width, the width of the longest label ("Model & Data"); they share the row equally when there is room and the row scrolls when there is not. */
 html body .tabnav-primary .grp-btn{ flex:1 1 0 !important; min-width:112px; justify-content:center; padding-left:6px !important; padding-right:6px !important; white-space:nowrap; }
+html body .bk-ribbon .rb-c{ background-color:#172f50 !important; }
+html[data-theme="dark"] .imp-browse{ color:#8ec1f5; }
+@media (prefers-color-scheme:dark){ html:not([data-theme="light"]) .imp-browse{ color:#8ec1f5; } }
 </style>
 </body>
 </html>
