@@ -20,6 +20,8 @@ const T = [
   ['dep.bonus-elect-above-statutory', 'INFO', SEG + "bkDeprSet('bonusMode','elect'); bkDeprSet('bonusPct',0.5);", 'A', null],
   ['dep.explicit-hy-with-q4', 'WARN', set({ closing: '10/20/2027' }) + comp({ convention: 'HY' }), 'A', null],
   ['dep.mid-month-on-short-life', 'WARN', comp({ convention: 'MM' }), 'A', null],
+  ['struct.1031-exchange', 'INFO', "", 'A', null],
+  ['struct.ground-lease', 'INFO', set({ landReviewTreatment: 'Leasehold or ground lease', landReviewNote: 'Ground lease, 75 years remaining' }), 'A', set({ landReviewTreatment: '', landReviewNote: '' })],
   ['tax.rate-order', 'WARN', set({ taxRate: 0.37, depRecaptureRate: 0.4 }), 'A', set({ depRecaptureRate: 0.25 })],
   ['tax.rate-percent-typo', 'ERROR', set({ taxRate: 37 }), 'A', set({ taxRate: 0.37 })],
   ['tax.losses-usable', 'INFO', SEG + "bkDeprSet('lossMode','usable');", 'A', null],
