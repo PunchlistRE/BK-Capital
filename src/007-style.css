@@ -35,7 +35,7 @@
     --ds-accent:#12609f; --ds-accent-soft:#e3eefb; --ds-band:#e9eff6;
     --ds-pos:#1d7a4b; --ds-pos-soft:#e2f3ea; --ds-neg:#b23a2c; --ds-neg-soft:#fbe9e6; --ds-warn:#a86a00; --ds-warn-soft:#fbf0d9; --ds-scrim:#0b1220; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#1b3f66;
-    --ds-st-done:#5cc58a; --ds-st-start:#6fb4f2; --ds-st-review:#e8b155; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
+    --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
     --ds-t-xs:11px; --ds-t-s:12.5px; --ds-t-m:14px; --ds-t-l:17px; --ds-t-xl:22px; --ds-t-xxl:30px;
     --ds-s1:4px; --ds-s2:8px; --ds-s3:12px; --ds-s4:16px; --ds-s5:24px; --ds-s6:32px; --ds-s7:48px;
     --ds-r1:4px; --ds-r2:8px; --ds-r3:12px; --ds-w1:1px; --ds-w2:2px;
@@ -45,7 +45,7 @@
     --ds-accent:#6fb4f2; --ds-accent-soft:#132a45; --ds-band:#16304f;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12; --ds-scrim:#000; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#4f86c0;
-    --ds-st-done:#5cc58a; --ds-st-start:#6fb4f2; --ds-st-review:#e8b155; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
+    --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
       --cream-50:#0a1a2e;
       --cream-100:#0f2640;
       --cream-200:#17345280;
@@ -68,7 +68,7 @@
     --ds-accent:#6fb4f2; --ds-accent-soft:#132a45; --ds-band:#16304f;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12; --ds-scrim:#000; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#4f86c0;
-    --ds-st-done:#5cc58a; --ds-st-start:#6fb4f2; --ds-st-review:#e8b155; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
+    --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
     --cream-50:#0a1a2e;
     --cream-100:#0f2640;
     --cream-200:#17345280;
