@@ -49,3 +49,38 @@ html body #viewport .ae-grid td.inh input{ background:var(--ae-cell-ro) !importa
 html body #viewport .ae-grid td.inh input::placeholder{ color:var(--ae-dim); font-style:italic; font-weight:400; opacity:1; }
 html body #viewport .ae-grid td.inh input:focus{ background:var(--bk-in-fill,#fdfae6) !important; border-color:var(--bk-in-line,var(--ae-accent)) !important; }
 html body #viewport .ae-grid tr.na td{ color:var(--ae-dim); }
+
+/* Grids: text left, figures right, the heading over its column the same way; every input fills its cell; each column group (Lease Term, Rent, Recoveries) starts at a firm rule. A later global input style had set every grid input to the right and left gaps around them. */
+html body #viewport .ae-grid td{ vertical-align:middle; }
+html body #viewport .ae-grid td input:not([type=checkbox]):not([type=radio]), html body #viewport .ae-grid td select{ width:100% !important; margin:0 !important; box-sizing:border-box; }
+html body #viewport .ae-grid td input.w, html body #viewport .ae-grid td input[type=date], html body #viewport .ae-grid td input[type=month]{ text-align:left !important; }
+html body #viewport .ae-grid td input.num{ text-align:right !important; }
+html body #viewport .ae-grid th.r{ text-align:right; }
+html body #viewport .ae-grid th.gs, html body #viewport .ae-grid td.gs{ border-left:2px solid color-mix(in srgb, var(--ae-ink) 38%, transparent); }
+html body #viewport .ae-grid th.grp{ letter-spacing:.06em; text-transform:uppercase; font-size:var(--ds-t-xs); }
+html body #viewport .ae-grid tr.sel td{ box-shadow:inset 0 2px 0 var(--ae-accent), inset 0 -2px 0 var(--ae-accent); }
+html body #viewport .ae-grid input[type=date].unset{ color:var(--ae-dim); font-style:italic; }
+html body #viewport .ae-grid input[type=date].unset::-webkit-datetime-edit{ opacity:.55; }
+
+/* the lease timeline */
+.ae-tl-cap{ margin:0 0 10px; padding:0 12px; font-size:var(--ds-t-s); color:var(--ae-dim); }
+.ae-tl-row{ display:grid; grid-template-columns:170px minmax(0,1fr); align-items:center; gap:12px; padding:0 12px; min-height:30px; border-top:1px solid color-mix(in srgb, var(--ae-ink) 8%, transparent); }
+.ae-tl-axis{ border-top:0; min-height:22px; }
+.ae-tl-nm{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ae-tl-trk{ position:relative; height:30px; background:repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 1px), color-mix(in srgb, var(--ae-ink) 6%, transparent) calc(20% - 1px), color-mix(in srgb, var(--ae-ink) 6%, transparent) 20%); }
+.ae-tl-axis .ae-tl-trk{ background:none; height:22px; }
+.ae-tl-tick{ position:absolute; top:0; bottom:0; border-left:1px solid color-mix(in srgb, var(--ae-ink) 25%, transparent); }
+.ae-tl-tick b{ position:absolute; top:3px; left:4px; font-size:var(--ds-t-xs); font-weight:600; color:var(--ae-dim); white-space:nowrap; }
+.ae-tl-bar{ position:absolute; top:6px; height:18px; border-radius:4px; background:color-mix(in srgb, var(--ds-accent) 22%, transparent); border:1px solid var(--ds-accent); box-sizing:border-box; }
+.ae-tl-bar.open{ border-style:dashed; background:color-mix(in srgb, var(--ae-ink) 7%, transparent); border-color:color-mix(in srgb, var(--ae-ink) 35%, transparent); }
+.ae-tl-bar em{ position:absolute; top:50%; transform:translateY(-50%); font-style:normal; font-size:var(--ds-t-xs); font-weight:600; white-space:nowrap; color:var(--ae-ink); }
+.ae-tl-bar em.s{ left:6px; } .ae-tl-bar em.e{ right:6px; }
+.ae-tl-exp{ position:absolute; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; transform:rotate(45deg); background:var(--ds-warn); border:1px solid var(--ae-cell); }
+.ae-tl-note{ position:absolute; left:8px; top:50%; transform:translateY(-50%); z-index:1; font-size:var(--ds-t-s); color:var(--ae-dim); white-space:nowrap; }
+.ae-tl-note.warn{ color:var(--ds-warn); font-weight:600; }
+@media (max-width:760px){ .ae-tl-row{ grid-template-columns:96px minmax(0,1fr); gap:8px; } .ae-tl-bar em.s{ display:none; } }
+@media print{ .ae-tl{ break-inside:avoid; } }
+/* a grid column of names is never squeezed below a readable width; the row actions stay on one line */
+html body #viewport table.ae-grid td:has(> input.w){ min-width:150px; }
+html body #viewport table.ae-grid td:has(> input[type=date]){ min-width:140px; }
+html body #viewport table.ae-grid td.c:last-child{ white-space:nowrap; }

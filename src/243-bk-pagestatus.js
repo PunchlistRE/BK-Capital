@@ -37,8 +37,10 @@ var css = [
   '.pg-st.completed{background:var(--ds-st-done)}.pg-st.started{background:var(--ds-st-start)}.pg-st.review{background:var(--ds-st-review)}.pg-st.notstarted{background:var(--ds-st-idle)}',
   '.pg-st.na{background:transparent;border:1.5px dashed var(--ds-st-idle)}',
   /* the section status as the app's own status pill (src/007 .status-chip: dot, small bold capitals, tinted fill, fully rounded), in the sidebar's vivid colours; absolute, so a row never grows */
-  '.pg-tx{position:absolute;left:60%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 8px;border-radius:20px;pointer-events:none}',
-  '.pg-tx::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}',
+  /* in the row, not over it: the heading is a flex row of title, status, count, so the status can never sit on the title or the count at any sidebar width (a long title shortens with an ellipsis instead) */
+  '.rail .rail-group-label[data-pg] > span:first-child{order:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rail .rail-group-label[data-pg] > .grp-tag{order:2;flex:0 0 auto;margin-left:8px}',
+  '.pg-tx{order:1;position:static;margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.05em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 7px 3px 6px;border-radius:999px;pointer-events:none}',
+  '.pg-tx::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 5px}',
   '.pg-tx.completed{color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 16%,transparent)}.pg-tx.started{color:var(--ds-st-start);background:color-mix(in srgb,var(--ds-st-start) 16%,transparent)}.pg-tx.review{color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 16%,transparent)}',
   '.pg-tx.notstarted,.pg-tx.na{color:var(--ds-st-idle);background:color-mix(in srgb,var(--ds-st-idle) 14%,transparent)}',
   /* collapsed sidebar: the group letter chips only, each with a small status dot; no page squares, pills or legend (the full rail has them) */
