@@ -77,6 +77,6 @@ document.addEventListener('mouseover', function(e){
 });
 document.addEventListener('mouseout', function(e){ if(TIP && e.target.closest && e.target.closest('#viewport td.rowlabel, #viewport th, #viewport caption, #viewport .pl-kpi .k, #viewport .pl-row .l, #viewport .metric-row .k, #viewport .bk-sx-title')) TIP.style.display = 'none'; });
 document.addEventListener('scroll', function(){ if(TIP) TIP.style.display = 'none'; }, true);
-var CSS = '#pl-tip{position:fixed;z-index:2200;display:none;background:#0e2a4a;color:#fff;border-radius:8px;padding:10px 12px;font:12px/1.45 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:none}#pl-tip b{display:block;color:#3E9AE6;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}';
+var CSS = '#pl-tip{position:fixed;z-index:2200;display:none;background:#0e2a4a;color:#fff;border-radius:8px;padding:10px 12px;font:11px/1.45 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:none}#pl-tip b{display:block;color:#3E9AE6;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}';
 var st = document.createElement('style'); st.id = 'pl-flow-css'; st.textContent = CSS; document.head.appendChild(st);
 })();

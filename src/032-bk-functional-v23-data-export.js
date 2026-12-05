@@ -264,7 +264,7 @@ RENDERERS['Data Export'] = function(){
     const btn = avail
       ? `<button type="button" class="status-chip pass" onclick="bkExportOne('${it.key}')">Export CSV</button>`
       : `<button type="button" class="status-chip warn" disabled style="opacity:.55;cursor:not-allowed">N/A</button>`;
-    return `<tr><td class="rowlabel">${it.label}<div style="font-size:12px;opacity:.7;margin-top:2px">${it.desc}</div></td><td>${size}</td><td style="font-size:11px;word-break:normal;overflow-wrap:normal">${String(it.data.filename||'').replace(/([_.])/g,'$1<wbr>')}</td><td>${btn}</td></tr>`;
+    return `<tr><td class="rowlabel">${it.label}<div style="font-size:11px;opacity:.7;margin-top:2px">${it.desc}</div></td><td>${size}</td><td style="font-size:10px;word-break:normal;overflow-wrap:normal">${String(it.data.filename||'').replace(/([_.])/g,'$1<wbr>')}</td><td>${btn}</td></tr>`;
   }).join('');
   const main = `<div class="tbl-wrap"><table class="fin"><caption>Data Export Center - Active Deal</caption><thead><tr><th class="rowlabel-h">Dataset</th><th>Size</th><th>File Name</th><th>Export</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
   <div style="margin-top:16px"><button type="button" class="status-chip pass" onclick="bkExportFullDeal()">Export Full Deal (${availCount} CSV file${availCount===1?'':'s'}, one ZIP)</button></div>

@@ -143,6 +143,6 @@ function render(){
 }
 RENDERERS[SHEET] = render;
 if(typeof window.bkRegisterRenderer === 'function') try { window.bkRegisterRenderer(SHEET, render); } catch(e){}
-var css = '.bk-opt-d{font-size:12px;font-weight:600;margin-left:4px}.bk-opt-d.up{color:var(--bk-link-ink,#1f6b45)}.bk-opt-d.dn{color:var(--bk-tier-fail-ink,#A32F24)}.bk-opt-gap{font-size:12px;color:var(--ae-dim,#56616c);margin-left:4px}';
+var css = '.bk-opt-d{font-size:11px;font-weight:600;margin-left:4px}.bk-opt-d.up{color:var(--bk-link-ink,#1f6b45)}.bk-opt-d.dn{color:var(--bk-tier-fail-ink,#A32F24)}.bk-opt-gap{font-size:11px;color:var(--ae-dim,#56616c);margin-left:4px}';
 var st = document.createElement('style'); st.id = 'bk-optimizer-css'; st.textContent = css; document.head.appendChild(st);
 })();

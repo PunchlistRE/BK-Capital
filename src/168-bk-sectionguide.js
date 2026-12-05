@@ -89,17 +89,17 @@ function cardFor(sheet){
   return '<details class="bk-sg"' + (isOpen() ? ' open' : '') + '><summary><span><b>Guide</b> · ' + esc(sheet) + '</span>' + badge + '</summary><div class="bk-sg-b"><div class="bk-sg-grid"><div class="bk-sg-l">' + left + '</div><div class="bk-sg-r">' + right + '</div></div></div></details>';
 }
 var css = '.bk-sg{margin:0 0 14px;border:1px solid var(--ae-line,#cfd6dd);background:var(--ae-cell-ro,#f6f8fa);border-left:3px solid var(--ae-accent,#2f5f9a)}'
- + '.bk-sg>summary{cursor:pointer;padding:9px 14px;font-size:12px;list-style:none;color:var(--ae-ink,#1f2933);display:flex;align-items:center;justify-content:space-between;gap:10px}.bk-sg>summary::-webkit-details-marker{display:none}'
+ + '.bk-sg>summary{cursor:pointer;padding:9px 14px;font-size:11px;list-style:none;color:var(--ae-ink,#1f2933);display:flex;align-items:center;justify-content:space-between;gap:10px}.bk-sg>summary::-webkit-details-marker{display:none}'
  + '.bk-sg>summary::after{content:"\\25BE";margin-left:auto;padding-left:8px;color:var(--ae-dim,#5a6877);transition:transform .15s}.bk-sg[open]>summary::after{transform:rotate(180deg)}.bk-sg>summary>span:first-child{letter-spacing:.02em}'
- + '.bk-sg-badge{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}.bk-sg-badge.w{background:rgba(176,130,40,.16);color:#8a6414}.bk-sg-badge.g{background:rgba(63,107,82,.16);color:#2f6b4a}'
- + '.bk-sg-b{padding:2px 16px 14px;font-size:12px;line-height:1.5}.bk-sg-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:4px 28px}'
- + '.bk-sg-b p{margin:2px 0 6px;color:var(--ae-ink,#1f2933)}.bk-sg-h{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ae-dim,#5a6877);font-weight:700;margin:12px 0 5px}.bk-sg-l .bk-sg-h:first-child,.bk-sg-r .bk-sg-h:first-child{margin-top:8px}'
+ + '.bk-sg-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}.bk-sg-badge.w{background:rgba(176,130,40,.16);color:#8a6414}.bk-sg-badge.g{background:rgba(63,107,82,.16);color:#2f6b4a}'
+ + '.bk-sg-b{padding:2px 16px 14px;font-size:11px;line-height:1.5}.bk-sg-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:4px 28px}'
+ + '.bk-sg-b p{margin:2px 0 6px;color:var(--ae-ink,#1f2933)}.bk-sg-h{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ae-dim,#5a6877);font-weight:700;margin:12px 0 5px}.bk-sg-l .bk-sg-h:first-child,.bk-sg-r .bk-sg-h:first-child{margin-top:8px}'
  + '.bk-sg-d{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;margin:0}.bk-sg-d dt{font-weight:700;color:var(--ae-ink,#1f2933)}.bk-sg-d dd{margin:0;color:var(--ae-dim,#4d5b69)}'
  + '.bk-sg-c{list-style:none;margin:0;padding:0;display:grid;gap:6px}.bk-sg-c li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;padding:6px 9px;border:1px solid var(--ae-line,#cfd6dd);background:var(--ae-cell,#fff)}'
- + '.bk-sg-c li i{font-style:normal;font-weight:800;font-size:12px;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:#8a97a5;margin-top:1px}'
+ + '.bk-sg-c li i{font-style:normal;font-weight:800;font-size:11px;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:#8a97a5;margin-top:1px}'
  + '.bk-sg-c li.ok i{background:#4f8a69}.bk-sg-c li.warn{border-left:3px solid #b08228;background:rgba(176,130,40,.09)}.bk-sg-c li.warn i{background:#b08228}'
  + '.bk-sg-n{display:grid;gap:6px}.bk-sg-n button{display:grid;gap:1px;text-align:left;padding:7px 10px;border:1px solid var(--ae-line,#cfd6dd);background:var(--ae-cell,#fff);color:var(--ae-ink,#1f2933);font:inherit;cursor:pointer}.bk-sg-n button:hover{border-color:var(--ae-accent,#2f5f9a)}'
- + '.bk-sg-n button b{font-size:12px;color:var(--ae-accent,#2f5f9a)}.bk-sg-n button span{font-size:12px;color:var(--ae-dim,#5a6877)}'
+ + '.bk-sg-n button b{font-size:11px;color:var(--ae-accent,#2f5f9a)}.bk-sg-n button span{font-size:11px;color:var(--ae-dim,#5a6877)}'
  + '@media (max-width:760px){.bk-sg-grid{grid-template-columns:minmax(0,1fr)}.bk-sg-d{grid-template-columns:minmax(0,1fr)}.bk-sg-d dd{margin-bottom:4px}}'
  + '@media print{.bk-sg{display:none !important}}';
 var st = document.createElement('style'); st.id = 'bk-sg-css'; st.textContent = css; document.head.appendChild(st);

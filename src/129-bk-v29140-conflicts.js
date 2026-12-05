@@ -398,7 +398,7 @@ function renderToast(){
   if(!queue.length){ if(el) el.remove(); return; }
   if(!el){
     el = document.createElement('div'); el.id = 'bk-conflict-toast';
-    el.style.cssText = 'position:fixed;right:18px;bottom:18px;width:400px;max-width:calc(100vw - 36px);z-index:99999;font:12px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px';
+    el.style.cssText = 'position:fixed;right:18px;bottom:18px;width:400px;max-width:calc(100vw - 36px);z-index:99999;font:11px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px';
     document.body.appendChild(el);
   }
   var esc = function(v){ return String(v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -407,12 +407,12 @@ function renderToast(){
     return '<div class="bk-conflict-card" data-id="' + c.id + '" style="background:#fff;border:1px solid #d9d4c8;border-left:5px solid ' + col + ';border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px 14px;color:#222">'
       + '<div style="font-weight:700;color:' + col + ';margin-bottom:4px">' + (c.level === 'ERROR' ? 'Conflict: results will be wrong' : 'Check this selection') + ' · ' + esc(c.area) + '</div>'
       + '<div style="margin-bottom:6px">' + esc(c.message) + '</div>'
-      + '<div style="font-size:12px;color:#444;background:#f7f5ef;border-radius:4px;padding:7px 9px"><b>Why it matters.</b> ' + esc(c.why) + '</div>'
+      + '<div style="font-size:11px;color:#444;background:#f7f5ef;border-radius:4px;padding:7px 9px"><b>Why it matters.</b> ' + esc(c.why) + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:9px;justify-content:flex-end">'
       + '<button type="button" onclick="bkConflictDismiss(\'' + c.id + '\')" style="cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:4px;padding:4px 10px">Dismiss</button>'
       + (c.level === 'ERROR' ? '' : '<button type="button" onclick="bkAckConflict(\'' + c.id + '\')" style="cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:4px;padding:4px 10px">Acknowledge</button>')
       + '<button type="button" onclick="bkConflictDismiss(\'' + c.id + '\');showSheet(\'Model Checks\')" style="cursor:pointer;border:0;background:#163a62;color:#fff;border-radius:4px;padding:4px 10px">All checks</button></div></div>';
-  }).join('') + (queue.length > 3 ? '<div style="text-align:right;font-size:12px"><a href="#" onclick="showSheet(\'Model Checks\');return false" style="color:#163a62">+' + (queue.length - 3) + ' more on Model Checks</a></div>' : '');
+  }).join('') + (queue.length > 3 ? '<div style="text-align:right;font-size:11px"><a href="#" onclick="showSheet(\'Model Checks\');return false" style="color:#163a62">+' + (queue.length - 3) + ' more on Model Checks</a></div>' : '');
 }
 window.bkConflictDismiss = function(id){ queue = queue.filter(function(q){ return q.id !== id; }); renderToast(); };
 var origSave = window.bkSave;

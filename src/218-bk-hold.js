@@ -140,6 +140,6 @@ function report(){ var s = bkLoad(), r = window.bkHold(s), secs = window.BKReg ?
 window.bkHoldReportSections = function(){ return Object.keys(SECT); };
 var reg = function(name, fn){ var w = function(){ if(typeof window.bkHasActiveDeal === 'function' && !window.bkHasActiveDeal() && typeof window.bkEmptyState === 'function') return window.bkEmptyState(name); return fn(); }; if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer(name, w); else RENDERERS[name] = w; };
 reg('Hold vs Sell', sheet); reg('Hold vs Sell Report', report);
-var st = document.createElement('style'); st.textContent = '.hd .hd-n{font-size:12px;color:var(--ae-dim,#566577);margin:6px 2px 0}html body #viewport .hd table.fin td.hd-ok{background:var(--bk-ok-bg,#e3f3ea);font-weight:600}';
+var st = document.createElement('style'); st.textContent = '.hd .hd-n{font-size:11px;color:var(--ae-dim,#566577);margin:6px 2px 0}html body #viewport .hd table.fin td.hd-ok{background:var(--bk-ok-bg,#e3f3ea);font-weight:600}';
 document.head.appendChild(st);
 })();

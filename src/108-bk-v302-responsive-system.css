@@ -15,7 +15,7 @@
 @media (max-width: 760px){
   html, body { max-width: 100%; }
   .brand-tag { display: none; }
-  .brand-mid .l1 { font-size: 12px; letter-spacing: .04em; }
+  .brand-mid .l1 { font-size: 11px; letter-spacing: .04em; }
   .body-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .main-col, .side-col { min-width: 0 !important; max-width: 100%; }
   .main-col { padding: 14px 12px 32px; }
@@ -47,7 +47,7 @@
   html body #viewport table.fin.bk-m-stack.bk-m-stack tr.grandtotal td, html body #viewport table.fin.bk-m-stack.bk-m-stack tr.total td { background: #0e2a4a !important; color: #eaf0f6 !important; }
   html body #viewport table.fin.bk-m-stack.bk-m-stack td[colspan] { flex: 1 0 100%; }
   html body #viewport table.fin.bk-m-stack.bk-m-stack td[data-bk-label]::before { content: attr(data-bk-label); display: block;
-       font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #8A8171; line-height: 1.2; }
+       font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #8A8171; line-height: 1.2; }
 
   /* ---- scrolling financial schedules ---- */
   html body #viewport table.fin.bk-m-scroll.bk-m-scroll { table-layout: auto !important; width: max-content !important; min-width: 100% !important; }
@@ -57,7 +57,7 @@
   html body #viewport table.fin.bk-m-scroll.bk-m-scroll thead th:first-child { position: sticky; left: 0; z-index: 2; }
   html body #viewport table.fin.bk-m-scroll.bk-m-scroll tr.grandtotal > :first-child, html body #viewport table.fin.bk-m-scroll.bk-m-scroll tr.total > :first-child { background: #0e2a4a; color: #eaf0f6; }
   #viewport .tbl-wrap.bk-scrollable::before { content: 'Scroll sideways for all columns \2192'; display: block;
-       font-size: 11px; letter-spacing: .04em; color: var(--muted, #566a80); padding: 6px 10px 0; }
+       font-size: 10px; letter-spacing: .04em; color: var(--muted, #566a80); padding: 6px 10px 0; }
 }
 /* The signed-in page background matches the application canvas, so no dark band of the sign-in
    theme shows below short pages. */

@@ -9,8 +9,8 @@
 html body #viewport{ --bk-fill-head:var(--ae-head); --bk-fill-head2:var(--ae-head2); --bk-fill-key:var(--bk-key-fill); --bk-fill-sub:rgba(90,110,130,.07); }
 html body #viewport .tbl-wrap{ border:1px solid var(--ae-line) !important; border-radius:0 !important; background:var(--ae-cell-ro) !important; box-shadow:none !important; margin-bottom:12px; overflow-x:auto; }
 html body #viewport table.fin{ border-collapse:collapse !important; background:var(--ae-cell) !important; color:var(--ae-ink); font-variant-numeric:tabular-nums; border:0 !important; border-radius:0 !important; }
-html body #viewport table.fin caption{ caption-side:top; text-align:left !important; background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)) !important; color:var(--ae-ink) !important; border-bottom:1px solid var(--ae-line); padding:6px 10px !important; font:700 12px/1.3 Inter,"Segoe UI",system-ui,sans-serif !important; letter-spacing:.01em !important; text-transform:none !important; }
-html body #viewport table.fin th{ background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)) !important; color:var(--ae-ink) !important; border:1px solid var(--ae-line) !important; padding:5px 8px !important; font-weight:600 !important; font-size:12px !important; letter-spacing:0 !important; text-transform:none !important; }
+html body #viewport table.fin caption{ caption-side:top; text-align:left !important; background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)) !important; color:var(--ae-ink) !important; border-bottom:1px solid var(--ae-line); padding:6px 10px !important; font:700 11px/1.3 Inter,"Segoe UI",system-ui,sans-serif !important; letter-spacing:.01em !important; text-transform:none !important; }
+html body #viewport table.fin th{ background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)) !important; color:var(--ae-ink) !important; border:1px solid var(--ae-line) !important; padding:5px 8px !important; font-weight:600 !important; font-size:11px !important; letter-spacing:0 !important; text-transform:none !important; }
 html body #viewport table.fin td{ border:1px solid var(--ae-line) !important; padding:5px 8px !important; background:var(--ae-cell); color:var(--ae-ink); }
 html body #viewport table.fin tr.subtotal td{ background:var(--bk-fill-sub) !important; font-weight:700; }
 html body #viewport table.fin tr.grandtotal td, html body #viewport table.fin tr.tot td{ background:var(--bk-fill-key) !important; font-weight:700; }
@@ -39,7 +39,7 @@ html:where(.bk-printing) body #viewport table.fin tr.input td.v:hover{ box-shado
 html body #viewport input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]), html body #viewport select, html body #viewport textarea{ border:1px solid var(--bk-in-line); background:var(--bk-in-fill); color:var(--bk-in-ink); font-weight:600; border-radius:0; }
 html body #viewport input::placeholder, html body #viewport textarea::placeholder{ color:var(--bk-in-ink); opacity:.45; font-weight:400; }
 /* calculated: black, no fill. linked: green. N/A: grey. attention: a red or amber outline on the value cell */
-html body .keyrow .keyswatch{ width:30px; height:18px; margin-top:0; display:inline-flex; align-items:center; justify-content:center; font:600 11px/1 Inter,system-ui,sans-serif; border-radius:2px; }
+html body .keyrow .keyswatch{ width:30px; height:18px; margin-top:0; display:inline-flex; align-items:center; justify-content:center; font:600 10px/1 Inter,system-ui,sans-serif; border-radius:2px; }
 html body #viewport .ae-ro{ background:transparent; color:var(--ae-ink); }
 html body #viewport .bk-link, html body #viewport td.bk-link, html body #viewport .ae-ro.bk-link, html body #viewport [data-bk-link]{ color:var(--bk-link-ink) !important; font-weight:600; }
 html body #viewport table.fin tbody tr.bk-na:not(.grandtotal):not(.total):not(.section) > td[data-bk-kind]:not(:last-child), html body #viewport table.fin tbody tr.bk-na > td:not(:last-child){ opacity:1 !important; color:var(--bk-na-ink) !important; background:transparent !important; background-color:transparent !important; box-shadow:none !important; }
@@ -49,14 +49,14 @@ html body #viewport table.fin tbody tr.bk-req-missing > td.v{ box-shadow:inset 0
 html body #viewport input:focus, html body #viewport select:focus, html body #viewport textarea:focus{ outline:2px solid var(--ae-accent); outline-offset:-1px; }
 /* cards and side panels: a panel with a header bar */
 html body #viewport .card, html body #viewport .bk-snap{ border:1px solid var(--ae-line) !important; border-radius:0 !important; background:var(--ae-cell-ro) !important; box-shadow:none !important; }
-html body #viewport .card-head, html body #viewport .bk-snap > .card-head{ background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)) !important; color:var(--ae-ink) !important; border-bottom:1px solid var(--ae-line) !important; padding:6px 10px !important; font:700 12px/1.3 Inter,"Segoe UI",system-ui,sans-serif !important; letter-spacing:.01em !important; text-transform:none !important; display:flex; align-items:center; gap:8px; }
+html body #viewport .card-head, html body #viewport .bk-snap > .card-head{ background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)) !important; color:var(--ae-ink) !important; border-bottom:1px solid var(--ae-line) !important; padding:6px 10px !important; font:700 11px/1.3 Inter,"Segoe UI",system-ui,sans-serif !important; letter-spacing:.01em !important; text-transform:none !important; display:flex; align-items:center; gap:8px; }
 html body #viewport .metric-row{ border-bottom:1px solid var(--ae-line); }
 /* the letter icon the decorator puts in each panel header (same square as the editor's) */
-html body #viewport [data-ic]::before{ content:attr(data-ic); display:inline-block; flex:0 0 auto; width:16px; height:16px; border-radius:2px; background:var(--ae-accent); color:#fff; font:700 11px/16px Inter,system-ui,sans-serif; text-align:center; margin-right:8px; vertical-align:-2px; letter-spacing:0; text-transform:none; }
+html body #viewport [data-ic]::before{ content:attr(data-ic); display:inline-block; flex:0 0 auto; width:16px; height:16px; border-radius:2px; background:var(--ae-accent); color:#fff; font:700 10px/16px Inter,system-ui,sans-serif; text-align:center; margin-right:8px; vertical-align:-2px; letter-spacing:0; text-transform:none; }
 /* DEAL UNDERWRITE TAB BAR: one horizontal row of seven group tabs, sticky under the pinned header, scrolling sideways on a phone (never wrapping to a second row). The open tab has a
    colored underline and a raised fill; a red count marks required inputs still missing in that group; a group that does not apply reads N/A. */
 html body #viewport .bk-dui.bk-tabs{ position:sticky; top:var(--bk-stick,0px); z-index:12; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:2px; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:thin; background:var(--ae-head2); border:1px solid var(--ae-line); border-left:4px solid var(--ae-accent); border-radius:0; padding:8px 8px 0 10px; margin:0 0 12px; box-shadow:none; }   /* the panel tabs of the editor (src/210): one look for every set of sub-tabs */
-html body #viewport .bk-dui.bk-tabs .bk-dt{ flex:0 0 auto; position:relative; display:inline-flex; align-items:center; gap:6px; box-sizing:border-box; height:30px; margin:0 0 -1px; padding:0 14px !important; background:var(--ae-cell-ro, var(--ae-head)) !important; border:1px solid var(--ae-line) !important; border-bottom:0 !important; border-radius:0 !important; box-shadow:none !important; color:var(--ae-dim) !important; font:500 12px/1 Inter,system-ui,sans-serif !important; letter-spacing:0; white-space:nowrap; cursor:pointer; }
+html body #viewport .bk-dui.bk-tabs .bk-dt{ flex:0 0 auto; position:relative; display:inline-flex; align-items:center; gap:6px; box-sizing:border-box; height:30px; margin:0 0 -1px; padding:0 14px !important; background:var(--ae-cell-ro, var(--ae-head)) !important; border:1px solid var(--ae-line) !important; border-bottom:0 !important; border-radius:0 !important; box-shadow:none !important; color:var(--ae-dim) !important; font:500 11px/1 Inter,system-ui,sans-serif !important; letter-spacing:0; white-space:nowrap; cursor:pointer; }
 html body #viewport .bk-dui.bk-tabs .bk-dt::before{ content:none; }
 html body #viewport .bk-dui.bk-tabs .bk-dt:not(.on):hover{ color:var(--ae-ink) !important; background:var(--ae-head2) !important; }
 html body #viewport .bk-dui.bk-tabs .bk-dt.on{ color:var(--ae-ink) !important; background:var(--ae-cell,#fff) !important; border-top:2px solid var(--ae-accent) !important; font-weight:700 !important; }
@@ -64,9 +64,9 @@ html body #viewport .bk-dui.bk-tabs .bk-dt:focus-visible{ outline:2px solid var(
 html body #viewport .bk-dui.bk-tabs .bk-dt.na{ color:var(--bk-na-ink) !important; }
 html body #viewport .bk-dui.bk-tabs .bk-dt.na::before{ background:var(--bk-na-ink); }
 html body #viewport .bk-dui.bk-tabs .bk-dt.empty{ opacity:.45; pointer-events:none; }
-html body #viewport .bk-dui.bk-tabs .bk-dt-n{ min-width:17px; height:17px; padding:0 5px; border-radius:9px; background:var(--bk-attn-red); color:#fff; font:700 11px/17px Inter,system-ui,sans-serif; text-align:center; }
-html body #viewport .bk-dui.bk-tabs .bk-dt-na{ font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--bk-na-ink); border:1px solid var(--bk-na-ink); border-radius:2px; padding:1px 4px; }
-html body #viewport .bk-dui.bk-tabs .bk-dt-all{ flex:0 0 auto; margin-left:auto; position:static; height:auto; padding:0 11px !important; background:var(--ae-bg) !important; border:0 !important; border-left:1px solid var(--ae-line) !important; border-radius:0 !important; box-shadow:none !important; color:var(--ae-dim) !important; font:600 12px/1 Inter,system-ui,sans-serif !important; cursor:pointer; white-space:nowrap; }
+html body #viewport .bk-dui.bk-tabs .bk-dt-n{ min-width:17px; height:17px; padding:0 5px; border-radius:9px; background:var(--bk-attn-red); color:#fff; font:700 10px/17px Inter,system-ui,sans-serif; text-align:center; }
+html body #viewport .bk-dui.bk-tabs .bk-dt-na{ font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--bk-na-ink); border:1px solid var(--bk-na-ink); border-radius:2px; padding:1px 4px; }
+html body #viewport .bk-dui.bk-tabs .bk-dt-all{ flex:0 0 auto; margin-left:auto; position:static; height:auto; padding:0 11px !important; background:var(--ae-bg) !important; border:0 !important; border-left:1px solid var(--ae-line) !important; border-radius:0 !important; box-shadow:none !important; color:var(--ae-dim) !important; font:600 11px/1 Inter,system-ui,sans-serif !important; cursor:pointer; white-space:nowrap; }
 html body #viewport .bk-dui.bk-tabs .bk-dt-all:hover{ color:var(--ae-ink) !important; }
 html body #viewport .tbl-wrap.bk-grp-hide{ display:none !important; }
 @media print{ html body #viewport .tbl-wrap.bk-grp-hide{ display:block !important; } }
@@ -78,11 +78,11 @@ html body .tabnav-primary .grp-btn{ display:inline-flex; align-items:center; gap
 html body .tabnav-primary .grp-btn:hover{ color:var(--ae-ink) !important; }
 html body .tabnav-primary .grp-btn.active, html body .tabnav-primary .grp-btn.on, html body .tabnav-primary .bk-nav.active > .grp-btn{ background:var(--ae-tab-on) !important; color:var(--ae-ink) !important; border-top:2px solid var(--ae-accent) !important; padding-top:6px !important; }
 html body .tabnav-primary .grp-btn .sw{ width:16px !important; height:16px !important; border-radius:2px !important; display:inline-block; flex:0 0 auto; }
-html body .tabnav-primary .grp-btn .sw::before{ content:attr(data-ic); color:#fff; font:700 11px/16px Inter,system-ui,sans-serif; display:block; text-align:center; }
+html body .tabnav-primary .grp-btn .sw::before{ content:attr(data-ic); color:#fff; font:700 10px/16px Inter,system-ui,sans-serif; display:block; text-align:center; }
 
 /* COLLAPSIBLE SIDEBAR: the toggle sits in the rail header; collapsed, the rail is a slim strip of group letters */
 @media (min-width:901px){ html body .rail{ position:sticky; } }
-.bk-rail-toggle{ position:absolute; top:10px; right:8px; width:24px; height:24px; border:1px solid var(--ae-line); background:var(--ae-cell); color:var(--ae-dim); border-radius:2px; cursor:pointer; font:700 12px/20px system-ui,sans-serif; padding:0; z-index:2; }
+.bk-rail-toggle{ position:absolute; top:10px; right:8px; width:24px; height:24px; border:1px solid var(--ae-line); background:var(--ae-cell); color:var(--ae-dim); border-radius:2px; cursor:pointer; font:700 11px/20px system-ui,sans-serif; padding:0; z-index:2; }
 .bk-rail-toggle:hover{ color:var(--ae-ink); border-color:var(--ae-accent); }
 @media (min-width:901px){
   html.bk-rail-collapsed .rail{ width:52px !important; flex:0 0 52px !important; padding:44px 6px 12px !important; overflow-x:hidden; }
@@ -91,7 +91,7 @@ html body .tabnav-primary .grp-btn .sw::before{ content:attr(data-ic); color:#ff
   html.bk-rail-collapsed .rail .rail-group{ margin-top:6px !important; }
   html.bk-rail-collapsed .rail .rail-group-label{ justify-content:center; padding:0 !important; }
   html.bk-rail-collapsed .rail .rail-group-label::after{ display:none !important; }
-  html.bk-rail-collapsed .rail .rail-group-label::before{ content:attr(data-ic); display:block; width:28px; height:28px; border-radius:2px; background:var(--rg-color, var(--ae-accent)); color:#fff; font:700 12px/28px Inter,system-ui,sans-serif; text-align:center; letter-spacing:0; cursor:pointer; opacity:.9; }
+  html.bk-rail-collapsed .rail .rail-group-label::before{ content:attr(data-ic); display:block; width:28px; height:28px; border-radius:2px; background:var(--rg-color, var(--ae-accent)); color:#fff; font:700 11px/28px Inter,system-ui,sans-serif; text-align:center; letter-spacing:0; cursor:pointer; opacity:.9; }
   html.bk-rail-collapsed .rail .rail-group.has-active .rail-group-label::before{ opacity:1; box-shadow:0 0 0 2px var(--ae-accent); }
   html.bk-rail-collapsed .rail .rail-group-label:hover::before{ opacity:1; }
 }
@@ -135,7 +135,7 @@ html body .rail .bk-adv-head{ cursor:pointer; }   /* the Advanced heading folds 
 html.bk-rail-collapsed body .rail .rail-group-label{ cursor:pointer !important; }
 
 /* OVERVIEW: a quiet, professional palette. Status is carried by a small marker and a muted tone, not by saturated color fields. */
-html body #viewport .pl-home .pl-kpi .v{ font-weight:600; font-size:24px; color:var(--ae-ink,#1f2933); }
+html body #viewport .pl-home .pl-kpi .v{ font-weight:600; font-size:22px; color:var(--ae-ink,#1f2933); }
 html body #viewport .pl-home .pl-kpi.pass .v{ color:#3F6B52; } html body #viewport .pl-home .pl-kpi.warn .v{ color:#7E6428; } html body #viewport .pl-home .pl-kpi.fail .v{ color:#8C3B34; }
 html body #viewport .pl-home .pl-kpi{ border-radius:0; box-shadow:none; border-color:var(--ae-line,#cfd6dd); }
 html body #viewport .pl-home .pl-kpi:hover{ box-shadow:none; border-color:#7d8b99; }
@@ -161,7 +161,7 @@ html body #viewport .pl-home .pl-hero h2{ font-weight:600; }
 
 /* analysis panels written as cards (comparison, bid, remedies, waterfall checks): the same square panel as the tables */
 html body #viewport .bk-box{ border:1px solid var(--ae-line); border-radius:0; background:var(--ae-cell-ro); box-shadow:none; padding:12px 14px; margin:0 0 14px; }
-html body #viewport .bk-box > b:first-child, html body #viewport .bk-box > div:first-child > b:first-child{ font-size:12px; letter-spacing:.01em; }
+html body #viewport .bk-box > b:first-child, html body #viewport .bk-box > div:first-child > b:first-child{ font-size:11px; letter-spacing:.01em; }
 /* a status chip that has to wrap stays centred and reads as one label */
 /* print-legacy (design-system phase 1): active only while a page is being printed (html.bk-printing, set by src/167 for print preparation and printing), so printed pages are exactly as before; the screen uses the table standard (src/209). Remove in phase 5. */
 
@@ -187,13 +187,13 @@ html body #viewport .rp .rp-tbl td, html body #viewport .rp .rp-tbl th{ padding-
   html body .brand-bar .brand-mark{ flex:1 1 0; min-width:0; overflow:hidden; }
   html body .brand-bar .brand-mark > div:last-child{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   html body .brand-bar .brand-mark .sub{ display:none; }
-  html body .brand-bar .brand-mark .word{ font-size:11px !important; letter-spacing:0 !important; }
+  html body .brand-bar .brand-mark .word{ font-size:10px !important; letter-spacing:0 !important; }
   html body .brand-bar .brand-mark svg, html body .brand-bar .brand-mark img{ width:24px !important; height:24px !important; }
   html body .brand-bar .brand-mark .beta, html body .brand-bar .brand-mark .pill, html body .brand-bar .brand-mark .bk-beta{ display:none !important; }
   html body .brand-bar .pl-searchwrap{ flex:0 0 auto; gap:4px; }
-  html body .brand-bar #pl-guide-toggle{ padding:3px 6px; font-size:11px; gap:4px; }
+  html body .brand-bar #pl-guide-toggle{ padding:3px 6px; font-size:10px; gap:4px; }
   html body .brand-bar .pl-search kbd, html body .brand-bar .pl-search .kbd{ display:none; }
-  html body .brand-bar .pl-user button{ padding:4px 8px; font-size:12px; }
+  html body .brand-bar .pl-user button{ padding:4px 8px; font-size:11px; }
   /* stacked rows: a highlighted or total row is one light band with dark text, nothing boxed inside it */
   html body #viewport table.fin.bk-m-stack.bk-m-stack tr.total, html body #viewport table.fin.bk-m-stack.bk-m-stack tr.grandtotal, html body #viewport table.fin.bk-m-stack.bk-m-stack tr.subtotal,
   html body #viewport table.fin.bk-m-stack.bk-m-stack tbody tr[data-bk-emph="key"][data-bk-emph="key"][data-bk-emph="key"][data-bk-emph="key"][data-bk-emph="key"]{ background:var(--bk-key-fill) !important; color:var(--bk-key-ink) !important; }
@@ -207,7 +207,7 @@ html body #viewport .rp .rp-tbl td, html body #viewport .rp .rp-tbl th{ padding-
   html body #viewport table.bk-stk tr{ padding:6px 0; border-bottom:1px solid var(--ae-line,#dbe1e7); }
   html body #viewport table.bk-stk td{ border:0 !important; padding:1px 0 !important; text-align:left !important; white-space:normal !important; }
   html body #viewport table.bk-stk td:first-child{ font-weight:600; }
-  html body #viewport table.bk-stk td[data-l]:not(:first-child)::before{ content:attr(data-l) ': '; font-size:12px; opacity:.65; font-weight:400; }
+  html body #viewport table.bk-stk td[data-l]:not(:first-child)::before{ content:attr(data-l) ': '; font-size:11px; opacity:.65; font-weight:400; }
   html body #viewport table.bk-stk td[colspan]{ font-weight:700; }
   html body #viewport table.bk-stk td input{ width:100% !important; max-width:220px; }
   html body #viewport table.bk-stk td input:not([type=checkbox]):not([type=radio]), html body #viewport table.bk-stk td select, html body #viewport table.bk-m-stack td input:not([type=checkbox]):not([type=radio]), html body #viewport table.bk-m-stack td select{ border:1px solid var(--ae-line,#c9d1dc) !important; border-radius:6px; padding:6px 8px !important; background:var(--ae-card,#fff); color:inherit; min-height:34px; box-sizing:border-box; }
@@ -234,8 +234,8 @@ html body #viewport table.bk-sx-be td{ white-space:nowrap; }
 html body #viewport .tbl-wrap table.fin caption, html body #viewport table.bk-m-scroll caption{ position:sticky; left:0; max-width:calc(100vw - 56px); box-sizing:border-box; }
 
 /* file pickers: the native button takes the house button look */
-html body #viewport input[type=file]{ font:inherit; font-size:12px; color:var(--ae-ink); max-width:100%; }
-html body #viewport input[type=file]::file-selector-button{ font:inherit; font-weight:600; font-size:12px; padding:7px 14px; margin-right:10px; border:1px solid var(--ae-line); border-radius:6px; background:var(--ae-head,#eef2f7); color:var(--ae-ink); cursor:pointer; }
+html body #viewport input[type=file]{ font:inherit; font-size:11px; color:var(--ae-ink); max-width:100%; }
+html body #viewport input[type=file]::file-selector-button{ font:inherit; font-weight:600; font-size:11px; padding:7px 14px; margin-right:10px; border:1px solid var(--ae-line); border-radius:6px; background:var(--ae-head,#eef2f7); color:var(--ae-ink); cursor:pointer; }
 html body #viewport input[type=file]::file-selector-button:hover{ border-color:var(--ae-accent); }
 
 /* report tables: the key totals (EGR, NOI, cash flow) take the gold key-metric band; the blue-grey fill is reserved for headings, so a total never reads as a header row */
@@ -273,7 +273,7 @@ html:where(.bk-printing) body #viewport table.fin td.v > .status-chip, html:wher
   html:where(.bk-printing) body #viewport table.fin.bk-sp4 tr > :nth-child(4){ width:24% !important; }
   html:where(.bk-printing) body #viewport table.fin.bk-sp4 .status-chip{ white-space:nowrap !important; }
   html:where(.bk-printing) body #viewport table.fin.bk-sp4 tbody td{ height:40px; vertical-align:middle; white-space:normal; }
-  html:where(.bk-printing) body #viewport table.fin.bk-sp4 tbody td:nth-child(3){ font-size:12px; color:var(--ae-dim); font-weight:400; text-align:left; }
+  html:where(.bk-printing) body #viewport table.fin.bk-sp4 tbody td:nth-child(3){ font-size:11px; color:var(--ae-dim); font-weight:400; text-align:left; }
   html:where(.bk-printing) body #viewport table.fin.bk-sp4 tbody tr.grandtotal td:nth-child(3){ color:var(--bk-key-ink); font-weight:400; }
   html:where(.bk-printing) body #viewport table.fin.bk-sp4 th:nth-child(4), html:where(.bk-printing) body #viewport table.fin.bk-sp4 td:nth-child(4){ text-align:center; }
   
@@ -331,7 +331,7 @@ html:where(.bk-printing) body #viewport .status-chip{ overflow-wrap:normal !impo
    "PROPERTY EDITOR" label, so the third row is not mistaken for the top navigation's own Property / Market tabs. */
 html body #viewport .ae{ margin-top:6px }
 html body #viewport .ae > .ae-tabs{ background:var(--ae-head2); border:1px solid var(--ae-line); border-left:4px solid var(--ae-accent); border-bottom:0; padding:8px 8px 0 10px }
-html body #viewport .ae > .ae-tabs::before{ content:"PROPERTY EDITOR"; flex:0 0 100%; font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--ae-accent); padding:0 2px 7px }
+html body #viewport .ae > .ae-tabs::before{ content:"PROPERTY EDITOR"; flex:0 0 100%; font-size:10px; font-weight:700; letter-spacing:.14em; color:var(--ae-accent); padding:0 2px 7px }
 html body #viewport .ae > .ae-body{ border-left:4px solid var(--ae-accent) }
 
 /* ---- Night mode: the text that was dark on dark or white on light blue. Primary buttons get a mid blue that carries white text; status and negative colors are
@@ -359,7 +359,7 @@ html body #viewport .tbl-wrap.bk-scrollable, html body #viewport table.rp-tbl.bk
              linear-gradient(to right,rgba(14,42,74,.22),rgba(14,42,74,0)) 0 0/10px 100% no-repeat scroll,
              linear-gradient(to left,rgba(14,42,74,.22),rgba(14,42,74,0)) 100% 0/10px 100% no-repeat scroll,
              var(--ae-cell-ro) !important; }
-html body #viewport .tbl-wrap.bk-scrollable::before, html body #viewport table.rp-tbl.bk-scrollable::before, html body #viewport .ae div.bk-scrollable::before, html body #viewport .ae table.ae-grid.bk-scrollable::before{ content:'Scroll sideways for all columns \2192'; display:block; position:sticky; left:0; width:100%; box-sizing:border-box; text-align:right; padding:4px 10px; font:600 11px/1.3 Inter,system-ui,sans-serif; letter-spacing:.04em; color:var(--ae-dim); background:var(--ae-cell-ro); border-bottom:1px solid var(--ae-line); z-index:3; }
+html body #viewport .tbl-wrap.bk-scrollable::before, html body #viewport table.rp-tbl.bk-scrollable::before, html body #viewport .ae div.bk-scrollable::before, html body #viewport .ae table.ae-grid.bk-scrollable::before{ content:'Scroll sideways for all columns \2192'; display:block; position:sticky; left:0; width:100%; box-sizing:border-box; text-align:right; padding:4px 10px; font:600 10px/1.3 Inter,system-ui,sans-serif; letter-spacing:.04em; color:var(--ae-dim); background:var(--ae-cell-ro); border-bottom:1px solid var(--ae-line); z-index:3; }
 @media print{ html body #viewport .tbl-wrap.bk-scrollable::before{ display:none !important; } }
 
 /* Visual QA: empty-state kinds are visibly different (see emptyKinds in 162b). Zero stays a plain number. */
@@ -386,7 +386,7 @@ html body #viewport details.bk-conv-na > summary{ list-style:revert; }
 /* Polish: chart cards on the pro-forma sheets carry the same lettered title bar as every other section. */
 html body #viewport .pf-card{ padding:0 0 12px; }
 html body #viewport .pf-card > *{ margin-left:12px; margin-right:12px; }
-html body #viewport .pf-card > .t{ display:flex; align-items:center; margin:0 0 10px; padding:6px 10px; background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)); border-bottom:1px solid var(--ae-line); color:var(--ae-ink); font:700 12px/1.3 Inter,"Segoe UI",system-ui,sans-serif; letter-spacing:.01em; text-transform:none; }
+html body #viewport .pf-card > .t{ display:flex; align-items:center; margin:0 0 10px; padding:6px 10px; background:linear-gradient(180deg,var(--ae-head2),var(--ae-head)); border-bottom:1px solid var(--ae-line); color:var(--ae-ink); font:700 11px/1.3 Inter,"Segoe UI",system-ui,sans-serif; letter-spacing:.01em; text-transform:none; }
 
 /* Visual QA, phone: in a stacked row (table.fin.bk-m-stack) the column-width percentages of the wide layout (bk-tt2 / tt3 / tt4) do not apply. A value cell that holds a select took 22% of the row, so the control's text ran across the description beside it
    (Depreciation > Tax-Grade settings). The cell now takes the room its control needs, up to the row, and the description wraps below it. */

@@ -44,8 +44,8 @@ function render(){
     const src=r.source,app=r.app;
     const fields=(r.fields||[]).map(f=>{
       const ok=eligible(r,f);
-      const btn=ok?` <button type="button" onclick="bkApproveTenantField(${r.sourceIndex},${JSON.stringify(f.field).replace(/"/g,'&quot;')})" style="margin-left:6px;padding:3px 7px;border:1px solid var(--navy-900);border-radius:4px;background:var(--navy-900);color:white;font:600 11px Inter,sans-serif;cursor:pointer;">APPROVE</button>`:'';
-      const lock=(!ok&&(/^VARIANCE|^REVIEW/.test(f.status)))?' <span style="color:var(--ink-400);font-size:11px;">LOCKED</span>':'';
+      const btn=ok?` <button type="button" onclick="bkApproveTenantField(${r.sourceIndex},${JSON.stringify(f.field).replace(/"/g,'&quot;')})" style="margin-left:6px;padding:3px 7px;border:1px solid var(--navy-900);border-radius:4px;background:var(--navy-900);color:white;font:600 10px Inter,sans-serif;cursor:pointer;">APPROVE</button>`:'';
+      const lock=(!ok&&(/^VARIANCE|^REVIEW/.test(f.status)))?' <span style="color:var(--ink-400);font-size:10px;">LOCKED</span>':'';
       return `${esc(f.field)}: ${esc(f.status)}${btn}${lock}`;
     }).join('<br>')||'-';
     const sr=src&&src.baseRent!=null?'$'+bkFmt(Number(src.baseRent)):'-', ar=app?'$'+bkFmt(Number(app.inPlaceRent)):'-';
@@ -72,7 +72,7 @@ function qa(){
 window.bkApproveTenantField=apply; window.bkRenderTenantReconciliationV2998=render; window.bkRenderTenantApprovalLog=renderLog; window.bkRunTenantApprovalQA=qa;
 const prior=window.sheetSourceIngestion;
 if(typeof prior==='function'&&!prior.__bkV2998){
- const wrapped=function(){const o=prior();o.main+=`<div style="margin-top:16px"><button type="button" onclick="bkRenderTenantReconciliationV2998()" style="padding:7px 12px;border:1px solid var(--navy-900);border-radius:5px;background:var(--navy-900);color:white;font:600 12px Inter,sans-serif;cursor:pointer;">FIELD APPROVAL REVIEW</button><button type="button" onclick="bkRenderTenantApprovalLog()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 12px Inter,sans-serif;cursor:pointer;">APPROVAL LOG</button><button type="button" onclick="bkRunTenantApprovalQA()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 12px Inter,sans-serif;cursor:pointer;">RUN APPROVAL QA</button></div><div id="bkTenantApprovalLog" style="margin-top:16px"></div><div id="bkTenantApprovalQA" style="margin-top:16px"></div>`;o.meta.Status='Field-Level Tenant Approval + Audit';return o;};
+ const wrapped=function(){const o=prior();o.main+=`<div style="margin-top:16px"><button type="button" onclick="bkRenderTenantReconciliationV2998()" style="padding:7px 12px;border:1px solid var(--navy-900);border-radius:5px;background:var(--navy-900);color:white;font:600 11px Inter,sans-serif;cursor:pointer;">FIELD APPROVAL REVIEW</button><button type="button" onclick="bkRenderTenantApprovalLog()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 11px Inter,sans-serif;cursor:pointer;">APPROVAL LOG</button><button type="button" onclick="bkRunTenantApprovalQA()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 11px Inter,sans-serif;cursor:pointer;">RUN APPROVAL QA</button></div><div id="bkTenantApprovalLog" style="margin-top:16px"></div><div id="bkTenantApprovalQA" style="margin-top:16px"></div>`;o.meta.Status='Field-Level Tenant Approval + Audit';return o;};
  wrapped.__bkV2998=true; window.sheetSourceIngestion=wrapped; window.RENDERERS['Source Ingestion']=wrapped;
 }
 })();
