@@ -151,3 +151,14 @@ html:where(.bk-printing) body #viewport .status-chip.na{ background:transparent;
 .bk-controls-flag > summary{ list-style:none; }
 .bk-controls-flag > summary::-webkit-details-marker{ display:none; }
 .bk-controls-flag[open] > summary{ margin-bottom:6px; }
+/* Import: one drop zone; everything else is behind Details */
+.imp-drop{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:190px; margin:18px 0 10px; border:2px dashed #9fb3c8; border-radius:12px; background:rgba(47,111,181,.04); text-align:center; transition:border-color .15s, background .15s; }
+.imp-drop:hover,.imp-drop:focus-within{ border-color:#2f6fb5; background:rgba(47,111,181,.09); }
+.imp-drop input[type=file]{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.imp-drop-in{ display:flex; align-items:center; gap:10px; font-size:18px; }
+.imp-drop-in span{ opacity:.6; font-size:14px; }
+.imp-browse{ color:#1b5fa8; font-weight:600; }
+.imp-fmt{ font-size:12px; opacity:.7; }
+.imp-drop.busy{ opacity:.6; }
+.imp-more{ margin:12px 0; }
+.imp-more > summary{ cursor:pointer; font-size:13px; opacity:.8; }

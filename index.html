@@ -19387,6 +19387,17 @@ html:where(.bk-printing) body #viewport .status-chip.na{ background:transparent;
 .bk-controls-flag > summary{ list-style:none; }
 .bk-controls-flag > summary::-webkit-details-marker{ display:none; }
 .bk-controls-flag[open] > summary{ margin-bottom:6px; }
+/* Import: one drop zone; everything else is behind Details */
+.imp-drop{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:190px; margin:18px 0 10px; border:2px dashed #9fb3c8; border-radius:12px; background:rgba(47,111,181,.04); text-align:center; transition:border-color .15s, background .15s; }
+.imp-drop:hover,.imp-drop:focus-within{ border-color:#2f6fb5; background:rgba(47,111,181,.09); }
+.imp-drop input[type=file]{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.imp-drop-in{ display:flex; align-items:center; gap:10px; font-size:18px; }
+.imp-drop-in span{ opacity:.6; font-size:14px; }
+.imp-browse{ color:#1b5fa8; font-weight:600; }
+.imp-fmt{ font-size:12px; opacity:.7; }
+.imp-drop.busy{ opacity:.6; }
+.imp-more{ margin:12px 0; }
+.imp-more > summary{ cursor:pointer; font-size:13px; opacity:.8; }
 </style>
 <script id="bk-ux-workflow">
 /* ===========================================================================
@@ -32202,12 +32213,14 @@ window.bkImportHubFill = function(){
 
 /* ---------- the tab ---------- */
 function uploadBox(){ var box = window.bkConf ? window.bkConf.box : function(h){ return '<div class="note-flag">' + h + '</div>'; };
-  return box('<b>Upload</b><div style="margin:8px 0"><input id="bkImportHubFile" type="file" aria-label="Choose files to upload (PDF, Excel or CSV)" multiple accept=".pdf,.xlsx,.xlsm,.csv" onchange="bkImportHubRun(this)"' + (S.busy ? ' disabled' : '') + '></div>'
-    + '<div style="font-size:12px;opacity:.75">PDF, Excel (.xlsx, .xlsm) or CSV; add several together (an OM and its pro forma, say). The reader works out what each file is from what is in it, finds the inputs wherever they sit, and shows where each came from. A rent roll, an operating statement or a listing is read by its dedicated reader; pro formas, budgets and development offerings are read for labelled facts and tables; a workbook of several properties goes to Portfolio Import. Nothing is sent to a server.</div>'
-    + (S.busy ? '<div style="margin-top:8px"><b>' + esc(S.msg) + '</b></div>' : '') + (S.msg && !S.busy ? '<div style="margin-top:8px">' + esc(S.msg) + '</div>' : '') + learnedLine()); }
+  /* one job: get the documents in. The file input covers the zone, so a click opens the picker and a drop works natively; the explanation is behind Details */
+  return '<div class="imp-drop' + (S.busy ? ' busy' : '') + '"><input id="bkImportHubFile" type="file" aria-label="Choose files to upload (PDF, Excel or CSV)" multiple accept=".pdf,.xlsx,.xlsm,.csv" onchange="bkImportHubRun(this)"' + (S.busy ? ' disabled' : '') + '>'
+    + '<div class="imp-drop-in"><b>Drop files here</b><span>or</span><u class="imp-browse">Browse files</u></div><div class="imp-fmt">PDF, Excel (.xlsx, .xlsm) or CSV. Add several together. Nothing is sent to a server.</div></div>'
+    + (S.busy ? '<div style="margin-top:8px"><b>' + esc(S.msg) + '</b></div>' : '') + (S.msg && !S.busy ? '<div style="margin-top:8px">' + esc(S.msg) + '</div>' : '') + learnedLine()
+    + '<details class="imp-more"><summary>How the reader works</summary><div style="font-size:12.5px;line-height:1.5;margin-top:6px">The reader works out what each file is from what is in it, finds the inputs wherever they sit, and shows where each came from. A rent roll, an operating statement or a listing is read by its dedicated reader; pro formas, budgets and development offerings are read for labelled facts and tables; a workbook of several properties goes to Portfolio Import. Multi-property Yardi / Excel source packages with staged review: <a data-goto-sheet2="Source Ingestion" style="cursor:pointer">Source ingestion</a>.</div></details>'; }
 function learnedLine(){ var n = Object.keys(window.bkImportLearn.all()).length; return n ? '<div style="font-size:12px;margin-top:8px"><b>' + n + ' label' + (n === 1 ? '' : 's') + ' learned from your corrections</b> are applied to every file. <a style="cursor:pointer" onclick="if(confirm(\'Forget everything the reader has learned from your corrections?\')){ bkImportLearn.forget(); showSheet(currentSheet); }">Forget them</a></div>' : ''; }
 function render(){
-  var hdr = { title:'Import', crumbs:'Inputs', desc:'Drop any document that describes a deal: an offering memorandum or listing, a T-12 or operating statement, a pro forma, a rent roll, or several together. The reader works out what each one is.', meta:{ Files:S.files.length || 'none', Found:S.pick ? Object.keys(S.pick.fields).length + ' inputs' : '-', Kind:S.dev ? 'Development' : (S.files.length ? 'Acquisition / other' : '-') }, sidebar:'' };
+  var hdr = { title:'Import deal documents', crumbs:'Inputs', desc:'Upload an OM, T-12, rent roll, or other property documents to populate your analysis.', meta:S.files.length ? { Files:S.files.length || 'none', Found:S.pick ? Object.keys(S.pick.fields).length + ' inputs' : '-', Kind:S.dev ? 'Development' : (S.files.length ? 'Acquisition / other' : '-') } : {}, sidebar:'' };
   var box = window.bkConf ? window.bkConf.box : function(h){ return '<div class="note-flag">' + h + '</div>'; };
   var main = uploadBox();
   if(S.files.length){ main += box('<b>What was read</b><table class="fin" style="margin-top:6px"><thead><tr><th>File</th><th>Recognized as</th><th>Sheets / pages</th></tr></thead><tbody>' + S.files.map(function(x){ return '<tr><td>' + esc(x.f.name) + '</td><td>' + esc(x.info.kind) + (x.info.note ? '<br><span style="color:#B23A2C">' + esc(x.info.note) + '</span>' : '') + (x.info.err ? '<br><span style="color:#B23A2C">' + esc(x.info.err) + '</span>' : '') + '</td><td>' + (x.info.parsed ? x.info.parsed.sheets.length : '') + '</td></tr>'; }).join('') + '</tbody></table>'); }
@@ -32225,7 +32238,6 @@ function render(){
     if(S.res && S.res.unknown && S.res.unknown.length){ main += box('<details><summary style="cursor:pointer"><b>Not recognized yet (' + S.res.unknown.length + ')</b> <span style="opacity:.7;font-size:12px">labels with a number the reader could not place; teach it and it will know them in every later file</span></summary><table class="fin" style="margin-top:6px"><thead><tr><th>Label</th><th class="r">Value</th><th>Where</th><th>Teach</th></tr></thead><tbody>' + S.res.unknown.map(function(e){ return '<tr><td>' + esc(e.label) + '</td><td class="r">' + esc(e.v.unit === 'pct' ? e.v.n.toFixed(2) + '%' : (Math.abs(e.v.n) > 999 ? $(e.v.n) : e.v.text)) + '</td><td style="font-size:12px">' + esc(e.file) + ' · ' + esc(e.sheet) + ' · row ' + e.row + '</td><td>' + teachSelect(e.label) + '</td></tr>'; }).join('') + '</tbody></table></details>'); }
     if(S.res && S.res.extra.length){ main += box('<details><summary style="cursor:pointer"><b>Also found, with no input to put it in yet (' + S.res.extra.length + ')</b></summary><table class="fin" style="margin-top:6px"><thead><tr><th>Item</th><th class="r">Value</th><th>Where</th><th>Teach</th></tr></thead><tbody>' + S.res.extra.map(function(e){ return '<tr><td>' + esc(e.label) + '</td><td class="r">' + esc(e.text) + '</td><td style="font-size:12px">' + esc(e.f.file) + ' · ' + esc(e.f.sheet) + ' · row ' + e.f.row + (e.note ? '<br><span style="opacity:.7">' + esc(String(e.note).slice(0, 110)) + '</span>' : '') + '</td><td>' + (e.f && e.f.label && !e.f.derived ? teachSelect(e.f.label) : '') + '</td></tr>'; }).join('') + '</tbody></table><div style="font-size:12px;opacity:.7;margin-top:6px">These are kept with the document. They are not entered into the model because it has no input for them or they are results the model works out itself.</div></details>'); }
   }
-  main += '<div style="font-size:12px;opacity:.7;margin-top:12px">Multi-property Yardi / Excel source packages with staged review: <a data-goto-sheet2="Source Ingestion" style="cursor:pointer">Source ingestion</a>.</div>';
   hdr.main = main; return hdr;
 }
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Import', render); else RENDERERS['Import'] = render;
@@ -33491,9 +33503,9 @@ window.BK_INTAKE_MATRIX = [
 var esc = function(v){ return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
 var prev = window.RENDERERS && window.RENDERERS['Import'];
 if(typeof prev === 'function') window.RENDERERS['Import'] = function(){ var o = prev.apply(this, arguments);
-  try { if(o && typeof o.main === 'string') o.main += '<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>What the importers have been proven on</caption><thead><tr><th class="rowlabel-h">Source</th><th>Status</th><th style="text-align:left">Evidence</th></tr></thead><tbody>'
+  try { if(o && typeof o.main === 'string') o.main += '<details class="imp-more"><summary>What the importers have been proven on</summary><div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>What the importers have been proven on</caption><thead><tr><th class="rowlabel-h">Source</th><th>Status</th><th style="text-align:left">Evidence</th></tr></thead><tbody>'
     + window.BK_INTAKE_MATRIX.map(function(r){ var cls = r.status === 'Validated' ? 'pass' : r.status === 'Failed' ? 'fail' : r.status === 'Partial' ? 'warn' : 'na'; return '<tr><td class="rowlabel bk-wrap" data-bk-align="text">' + esc(r.source) + '</td><td><span class="status-chip ' + cls + '">' + r.status.toUpperCase() + '</span></td><td class="bk-wrap" data-bk-align="text">' + esc(r.evidence) + '</td></tr>'; }).join('')
-    + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>Four statuses only: <b>Validated</b> (read correctly on real documents), <b>Partial</b> (gaps named, or synthetic files, or files not in the repository), <b>Failed</b> (a known case it cannot read) and <b>Untested</b>. A status is raised only by adding the real document and its check.</div></div>'; } catch(e){}
+    + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>Four statuses only: <b>Validated</b> (read correctly on real documents), <b>Partial</b> (gaps named, or synthetic files, or files not in the repository), <b>Failed</b> (a known case it cannot read) and <b>Untested</b>. A status is raised only by adding the real document and its check.</div></div>' + '</details>'; } catch(e){}
   return o; };
 })();
 </script>
@@ -39342,6 +39354,11 @@ html.bk-guide #viewport .bk-ask .bk-ask-res{ flex:1 0 100%; margin-top:0; }
 html.bk-guide #viewport .gd-prog:not(.open) .gd-chip:not(.cur):not(.gd-more){ display:none; }
 html.bk-guide #viewport .gd-prog:not(.open) + .gd-key{ display:none; }
 html.bk-guide #viewport .gd-prog{ margin-bottom:var(--ds-s4); }
+/* Sub-tabs: flat text tabs with a single underline on the open one (the boxed, gradient tabs are retired). Same buttons, same order, same behaviour. */
+html body .bk-ribbon .rb-t, html[data-theme="dark"] body .bk-ribbon .rb-t, html:not([data-theme="light"]) body .bk-ribbon .rb-t{ background:transparent !important; background-image:none !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; padding:0 14px; font:500 13px/36px inherit; font-family:inherit; opacity:.78; color:inherit; transition:border-color .15s, opacity .15s; }
+html body .bk-ribbon .rb-t:hover, html[data-theme="dark"] body .bk-ribbon .rb-t:hover{ background:transparent !important; background-image:none !important; opacity:1; border-bottom-color:rgba(127,140,155,.55) !important; }
+html body .bk-ribbon .rb-t.on, html[data-theme="dark"] body .bk-ribbon .rb-t.on, html:not([data-theme="light"]) body .bk-ribbon .rb-t.on{ background:transparent !important; background-image:none !important; opacity:1; font-weight:650; border-bottom-color:var(--ae-accent,#2f6fb5) !important; box-shadow:none !important; }
+html body .bk-ribbon{ border-bottom:1px solid rgba(127,140,155,.28); }
 </style>
 </body>
 </html>

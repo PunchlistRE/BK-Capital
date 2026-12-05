@@ -11,3 +11,8 @@ html.bk-guide #viewport .bk-ask .bk-ask-res{ flex:1 0 100%; margin-top:0; }
 html.bk-guide #viewport .gd-prog:not(.open) .gd-chip:not(.cur):not(.gd-more){ display:none; }
 html.bk-guide #viewport .gd-prog:not(.open) + .gd-key{ display:none; }
 html.bk-guide #viewport .gd-prog{ margin-bottom:var(--ds-s4); }
+/* Sub-tabs: flat text tabs with a single underline on the open one (the boxed, gradient tabs are retired). Same buttons, same order, same behaviour. */
+html body .bk-ribbon .rb-t, html[data-theme="dark"] body .bk-ribbon .rb-t, html:not([data-theme="light"]) body .bk-ribbon .rb-t{ background:transparent !important; background-image:none !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; padding:0 14px; font:500 13px/36px inherit; font-family:inherit; opacity:.78; color:inherit; transition:border-color .15s, opacity .15s; }
+html body .bk-ribbon .rb-t:hover, html[data-theme="dark"] body .bk-ribbon .rb-t:hover{ background:transparent !important; background-image:none !important; opacity:1; border-bottom-color:rgba(127,140,155,.55) !important; }
+html body .bk-ribbon .rb-t.on, html[data-theme="dark"] body .bk-ribbon .rb-t.on, html:not([data-theme="light"]) body .bk-ribbon .rb-t.on{ background:transparent !important; background-image:none !important; opacity:1; font-weight:650; border-bottom-color:var(--ae-accent,#2f6fb5) !important; box-shadow:none !important; }
+html body .bk-ribbon{ border-bottom:1px solid rgba(127,140,155,.28); }
