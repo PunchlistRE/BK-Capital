@@ -285,7 +285,7 @@ function bkAcqFeeMirrorRow(){
           + '<td class="v linked">' + shown + '</td>'
           + '<td style="text-align:left">% of purchase price</td>'
           + '<td><span class="status-chip">Linked</span></td></tr>'
-          + '<tr><td class="rowlabel" colspan="4" style="font-size:10.5px;color:var(--ink-500);">'
+          + '<tr><td class="rowlabel" colspan="4" style="font-size:10px;color:var(--ink-500);">'
           + 'Same assumption as <b>Acquisition Fee to Sponsor</b> on Deal Underwrite - edit it there. '
           + 'Previously this was a second editable input for the same fee, which let the amount the deal '
           + 'pays differ from the amount the sponsor receives.</td></tr>';
@@ -631,9 +631,9 @@ const BK_SOURCE_SCHEMA_VERSION='V29.9.6';
 function sheetSourceIngestion(){
   const main = `
     <div class="tbl-wrap" style="padding:18px;">
-      <div style="font-family:'Schibsted Grotesk','Inter','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:20px;font-weight:600;color:var(--navy-900);margin-bottom:6px;">Source Ingestion</div>
-      <div style="font-size:12px;color:var(--ink-500);line-height:1.55;max-width:95ch;margin-bottom:14px;">Upload the original Yardi / Excel source. The pipeline preserves the raw file structure, normalizes explicit facts, classifies property scope, and creates review candidates. Nothing is written to underwriting unless an eligible candidate is explicitly approved.</div>
-      <input id="bkSourceFile" type="file" accept=".xlsx,.xls,.csv" style="font:12px Inter,sans-serif;max-width:100%;">
+      <div style="font-family:'Schibsted Grotesk','Inter','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:16px;font-weight:600;color:var(--navy-900);margin-bottom:6px;">Source Ingestion</div>
+      <div style="font-size:11px;color:var(--ink-500);line-height:1.55;max-width:95ch;margin-bottom:14px;">Upload the original Yardi / Excel source. The pipeline preserves the raw file structure, normalizes explicit facts, classifies property scope, and creates review candidates. Nothing is written to underwriting unless an eligible candidate is explicitly approved.</div>
+      <input id="bkSourceFile" type="file" accept=".xlsx,.xls,.csv" style="font:11px Inter,sans-serif;max-width:100%;">
       <button id="bkReadSourceBtn" type="button" disabled onclick="bkIngestSourceFile()" style="margin-left:8px;padding:7px 12px;border:1px solid var(--navy-900);border-radius:5px;background:var(--navy-900);color:white;font:600 11px Inter,sans-serif;cursor:pointer;">READ SOURCE</button>
       <button id="bkShowStagedBtn" type="button" disabled onclick="bkRenderStoredSource()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 11px Inter,sans-serif;cursor:pointer;">SHOW STAGED</button><button id="bkDecisionLogBtn" type="button" disabled onclick="bkRenderSourceDecisions()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 11px Inter,sans-serif;cursor:pointer;">DECISION LOG</button><button id="bkIngestionQABtn" type="button" disabled onclick="bkRunIngestionQA()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 11px Inter,sans-serif;cursor:pointer;">RUN INGESTION QA</button><button id="bkCloudLineageBtn" type="button" disabled onclick="bkRunCloudLineageQA()" style="margin-left:6px;padding:7px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink-700);font:600 11px Inter,sans-serif;cursor:pointer;">VERIFY CLOUD LINEAGE</button>
       <div id="bkIngestMsg" style="margin-top:12px;font-size:11px;color:var(--ink-500);">${localStorage.getItem(BK_SOURCE_STORE)?'A staged source package is available in this browser.':'No file staged.'}</div>

@@ -1,6 +1,6 @@
 /* PAGE POLISH (src/234): analysis tables outside the house table take the house table's type and right-align figures. Presentation only. */
 @media (min-width:761px){   /* a phone keeps each table's own, denser size (the Sensitivity grids must fit 390 px) */
-  html body #viewport table.bk-pt th, html body #viewport table.bk-pt td{ font-size:12px !important; }
+  html body #viewport table.bk-pt th, html body #viewport table.bk-pt td{ font-size:11px !important; }
   html body #viewport table.bk-pt th{ font-weight:600 !important; text-transform:none !important; letter-spacing:0 !important; }
 }
 html body #viewport table.bk-pt td.bk-pt-n{ text-align:right !important; font-variant-numeric:tabular-nums; }
@@ -9,7 +9,7 @@ html body #viewport table.bk-pt td.bk-pt-n{ text-align:right !important; font-va
 @media (max-width:760px){
   html body .bk-flow .bk-flow-right{ flex-wrap:wrap !important; row-gap:6px !important; gap:6px !important; overflow:visible !important; }   /* one row on a phone; a very narrow screen wraps rather than cutting anything off */
   html body .bk-flow .bk-flow-right .bk-case{ flex:0 0 auto !important; font-size:0 !important; letter-spacing:0 !important; }
-  html body .bk-flow .bk-flow-right .bk-case .bk-seg button{ font-size:11.5px !important; padding-left:8px !important; padding-right:8px !important; }
+  html body .bk-flow .bk-flow-right .bk-case .bk-seg button{ font-size:11px !important; padding-left:8px !important; padding-right:8px !important; }
   html body .bk-flow .bk-flow-right .bk-save{ flex:0 0 auto !important; max-width:none !important; white-space:nowrap !important; }
   html body .bk-flow .bk-save .bk-save-more, html body .bk-flow [data-bk-undo] .bk-undo-w{ display:none; }   /* "Local only" and the undo arrow on a phone; the full sentence and "Undo" stay in their tooltips */
   /* the Sheets button and the step bar share a line too (the steps go to their compact form, six marks and the current step's name, as they already do in a narrow space) */
