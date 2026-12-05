@@ -30,16 +30,16 @@ Status: draft of 5 December 2026. Levels come from reading each reference model 
 | 9 | Probability-weighted returns | A | `risk_ref.py` (re-runs `model.py` per draw) | section 20 | Inherits 1 |
 | 10 | Portfolio IRR | A | independent XIRR in Python | `portfolio_irr` | None found |
 | 11 | Portfolio analysis and comparison (sums, states) | C | none | `portfolio_analysis`, `portfolio_compare` | Totals tie to the per-deal engine only |
-| 12 | Investor waterfall (hurdle tiers, promote, catch-up) | B | none (a full model is missing) | `wfcheck` (hurdles replayed from the LP's distributions with a separate IRR routine; tampered waterfalls must be caught), `waterfall_hurdle_report`, `waterfall_summary` | **No independent waterfall model**: tier ordering, catch-up, multiple partners and mid-hold distributions are checked by replay, not by a second implementation |
+| 12 | Investor waterfall (hurdle tiers, promote, catch-up) | A | `waterfall_ref.py` (115 seeded partnerships, 80,800 checks, no differences) | `wfcheck`, `waterfall_hurdle_report`, `waterfall_summary` | Reference covers IRR, multiple and combined hurdles, LP and legacy deal basis, catch-up, LP-only pref, capital calls, refinance and separate sale promotes, every tier and both XIRRs. Not covered: more than two partners, preferred equity (row 17). Observation: the multiple, combined and separate-promote bases always test on LP cash flows, whatever the hurdle convention |
 | 13 | Valuation functions (PV, NPV, FV, break-even rate, maximum supportable price) | B | none | `valuation_engine` (hand-computed values, NPV = 0 at the IRR, brute-force price scan), `present_value`, `prebid`, `investment_target` | Adequate for the pure functions; the deal-level inputs are the engine's own |
 | 14 | Commercial lease engine (rollover, recoveries, free rent, TI and commissions, CPI, stops, caps) | C *(confirm)* | none | `lease`, `lease_fix`, `lease_terms`, `lease_audit` (tenant blocks tie to the engine's monthly series; leasing costs tie to the Cash Flow Report) | **No independent lease model**. The tests tie the engine to itself and to hand cases |
-| 15 | Debt structure: floating rate, SOFR-based, interest-only periods, covenants, prepayment lockout (flag-only) | C | none | `debt_structure` (41 checks, "all calculated by the one debt engine"), `debt_refinements`, `debt_lockout`, `covenant_blank` | **`model.py` covers fixed-rate amortizing debt only.** Floating, SOFR-reset and interest-only schedules have no second implementation |
+| 15 | Debt structure: floating rate, SOFR-based, interest-only periods, covenants, prepayment lockout (flag-only) | A for schedule and sizing; C for the rest | `debt_ref.py` (93 structures, 46,000 checks, no differences) | `debt_structure`, `debt_refinements`, `debt_lockout`, `covenant_blank` | Reference covers rate structures, resets, floors and caps, repayment styles, day count, extensions, fees and loan sizing. Not covered: refinance at maturity, prepayment premium types, covenants |
 | 16 | Hold and disposition (sell today vs hold) | C | none | `hold_analysis` | Every figure is the hold engine's own |
 | 17 | Mezzanine and preferred equity through cash flow and waterfall | C | none | `pref_equity_reconcile` (reads only), `capital_measures` | No independent model of accrual, current pay or proceeds-limited payoff |
 | 18 | Sources and uses, funding ledger, contributed equity | B | none | `tie`, `sources_uses`, `funding_scenarios` (180 configurations of identities) | Identities, not a model; a wrong but self-consistent number would pass |
 | 19 | Deal optimizer and financing comparison | C | none | `optimizer`, `fincompare` | Each figure is a scratch run of the engine |
 | 20 | Scenario comparisons (what changed) | C | none | `scenarios` | By design: reconciles to the engine, adds no number |
-| 21 | Rent-roll revenue, growth curves, miscellaneous income, dated capital items | C *(confirm)* | none | `editor_engine`, `import_rr`, `inflation`, `units` | `model.py` is the average-rent case; unit-by-unit rent-roll revenue has no independent model |
+| 21 | Rent-roll revenue, growth curves, miscellaneous income, dated capital items | A | `rentroll_ref.py` (80 seeded deals, 133,000 checks, no differences) | `editor_engine`, `import_rr`, `inflation`, `units` | Reference covers the year-1 statement and every monthly line, growth curves, other-income lines, concessions, rollover with TI and LC, renovation program, capital items, sale and unlevered return. Not covered: lease model (row 14), development deals |
 | 22 | Investor summary and PDF figures, sensitivity grid | C | none | `summary`, `sensitivity_grid`, `zero_values`, `print_*` | Figures are checked against the engine, not recomputed |
 
 Reconciliation across the whole chain (source, assumptions, property cash flow, debt, taxes, waterfall, returns, reports) is covered by `reconcile` at level C: every hand-off ties to the cent, which proves consistency, not correctness.
@@ -64,10 +64,10 @@ Unconventional but legitimate structures must stay modelable: the Guide explains
 
 Each is one change with its own pull request. In each, the reference model is written first, from the documented rules, then compared to the engine. A difference is a **finding reported to the owner**, not a test to loosen and not a number to change without approval.
 
-1. **Debt structure** (15): floating and SOFR-reset schedules, interest-only periods, covenant tests. Highest dollar exposure, and the only large area where `model.py` has no say. Extend or add `debt_ref.py`.
-2. **Investor waterfall** (12): a full independent model (`waterfall_ref.py`): tiers, promote, catch-up, multiple partners, preferred equity (17) in the same pass.
+1. **Debt structure** (15) *(done: `debt_ref.py`; refinance, prepayment premiums and covenants remain)*: floating and SOFR-reset schedules, interest-only periods, covenant tests. Highest dollar exposure, and the only large area where `model.py` has no say. Extend or add `debt_ref.py`.
+2. **Investor waterfall** (12) *(done: `waterfall_ref.py`; preferred equity remains)*: a full independent model (`waterfall_ref.py`): tiers, promote, catch-up, multiple partners, preferred equity (17) in the same pass.
 3. **Commercial lease engine** (14): `lease_ref.py` for rollover branches, recoveries, CPI, stops and caps, free rent, TI and commissions.
-4. **Rent-roll revenue** (21): extend `model.py` beyond the average-rent case.
+4. **Rent-roll revenue** (21) *(done: `rentroll_ref.py`)*: extend `model.py` beyond the average-rent case.
 5. **Hold and disposition** (16) and the optimizer (19): re-derive from the validated pieces.
 6. **Sources and uses** (18): replace identities with an expected-value model for each funding configuration.
 
