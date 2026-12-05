@@ -230,3 +230,22 @@ html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
   :is(#viewport, #pl-modal) :is(.bk-btn.primary, .bk-btn.pri, .ae-btn.pri, .ae-btn.primary, .pl-hbtn.primary):hover{ filter:none; background-image:linear-gradient(var(--ds-btn-hover-hi),var(--ds-btn-hover-lo)); }
   :is(#viewport, #pl-modal) :is(.bk-btn, .pl-hbtn).danger:not(.primary){ color:var(--bk-ctl-danger) !important; }
 }
+
+/* OM review (src/157): a summary strip, grouped rows, an accent on rows that need a look, tinted confidence pills, aligned actions. Colours come from the status tokens. */
+#viewport .bk-omks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:4px 0 14px}
+#viewport .bk-omk{border:1px solid var(--line,#dbe4ec);border-left:3px solid var(--ds-st-start);border-radius:4px;padding:8px 12px;background:color-mix(in srgb,var(--ds-st-start) 6%,var(--surface,#fff))}
+#viewport .bk-omk span{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+#viewport .bk-omk b{display:block;font-size:16px;margin-top:2px;font-variant-numeric:tabular-nums}
+#viewport .bk-omk.warn{border-left-color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 10%,var(--surface,#fff))}
+#viewport .bk-omk.ok{border-left-color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 8%,var(--surface,#fff))}
+#viewport table.bk-omt tbody tr:not(.bk-oms-sec){border-top:1px solid color-mix(in srgb,currentColor 9%,transparent)}
+#viewport table.bk-omt tbody tr:not(.bk-oms-sec):hover{background:color-mix(in srgb,var(--ds-st-start) 5%,transparent)}
+#viewport table.bk-omt tr.bk-oms-sec td{padding:14px 8px 6px !important;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ds-st-start);border-bottom:2px solid color-mix(in srgb,var(--ds-st-start) 35%,transparent)}
+#viewport table.bk-omt tr.bk-oms-sec:first-child td{padding-top:4px !important}
+#viewport table.bk-omt tr.bk-omr-l-check td:first-child,#viewport table.bk-omt tr.bk-omr-l-low td:first-child{box-shadow:inset 3px 0 0 var(--ds-st-review)}
+#viewport table.bk-omt tr.bk-omr-l-check,#viewport table.bk-omt tr.bk-omr-l-low{background:color-mix(in srgb,var(--ds-st-review) 6%,transparent)}
+#viewport table.bk-omt tr.bk-omr-l-assumed td:nth-child(2){font-weight:400 !important;opacity:.8}
+#viewport .bk-omc{display:inline-block;min-width:84px;vertical-align:middle}
+#viewport .bk-omc > span[title]{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent)}
+#viewport .bk-omc-none{opacity:.45;padding-left:8px}
+@media (max-width:760px){#viewport table.bk-omt tr.bk-oms-sec{display:block}#viewport table.bk-omt tr.bk-oms-sec td{display:block}}
