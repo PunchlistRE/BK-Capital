@@ -42,7 +42,10 @@ var TABS = [
   { id:'Valuation',  ic:'V', subs:[['exit', 'Exit'], ['sum', 'Value and Returns']] }
 ];
 var SUBKEY = 'bkcapital.ed.sub.v1', subs = (function(){ try { return JSON.parse(localStorage.getItem(SUBKEY) || '{}') || {}; } catch(e){ return {}; } })();
-function subOf(tab){ var t = TABS.filter(function(x){ return x.id === tab; })[0]; var want = subs[tab]; return t.subs.some(function(a){ return a[0] === want; }) ? want : t.subs[0][0]; }
+function subOf(tab){ var t = TABS.filter(function(x){ return x.id === tab; })[0]; var want = subs[tab];
+  /* a commercial deal (the lease model on, or leases entered and no unit rent roll) opens Tenants on its leases, not on the empty residential rent roll; a page the user chose before still wins */
+  if(tab === 'Tenants' && !want){ try { var d = bkLoad(); if((d.commLeaseModel || (Array.isArray(d.leases) && d.leases.length)) && !(Array.isArray(d.rentRoll) && d.rentRoll.length)) want = 'lease'; } catch(e){} }
+  return t.subs.some(function(a){ return a[0] === want; }) ? want : t.subs[0][0]; }
 window.bkEdSub = function(tab, id){ subs[tab] = id; try { localStorage.setItem(SUBKEY, JSON.stringify(subs)); } catch(e){} showSheet(tab); };
 window.bkEdGo = function(sheet, tab, id){ if(tab){ subs[tab] = id; try { localStorage.setItem(SUBKEY, JSON.stringify(subs)); } catch(e){} } showSheet(sheet); };
 /* ---------- building blocks ---------- */
