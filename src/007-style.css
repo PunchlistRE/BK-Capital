@@ -33,6 +33,7 @@
     color-scheme: light;
     /* ---- DESIGN SYSTEM (docs/design-system.html): the only values new styling may use ---- */
     --ds-accent:#12609f; --ds-accent-soft:#e3eefb; --ds-band:#e9eff6;
+    --ds-rb-bar:#172f50; --ds-rb-hi:#1c3557; --ds-rb-lo:#13263f; --ds-rb-edge:#0c1a2c; --ds-rb-tab:#244266; --ds-rb-hover:#2f5183; --ds-rb-on:#2865b3; --ds-rb-on-hi:#3b82d6; --ds-rb-on-line:#6aa6ec; --ds-rb-on-ring:#1a4c8a; --ds-rb-ink:#dbe6f3;
     --ds-pos:#1d7a4b; --ds-pos-soft:#e2f3ea; --ds-neg:#b23a2c; --ds-neg-soft:#fbe9e6; --ds-warn:#a86a00; --ds-warn-soft:#fbf0d9; --ds-scrim:#0b1220; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#1b3f66;
     --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */

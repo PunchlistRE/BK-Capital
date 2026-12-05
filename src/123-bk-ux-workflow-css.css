@@ -157,7 +157,7 @@ html:where(.bk-printing) body #viewport .status-chip.na{ background:transparent;
 .imp-drop input[type=file]{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 .imp-drop-in{ display:flex; align-items:center; gap:10px; font-size:18px; }
 .imp-drop-in span{ opacity:.6; font-size:14px; }
-.imp-browse{ color:#1b5fa8; font-weight:600; }
+.imp-browse{ color:var(--ds-accent); font-weight:600; }
 .imp-fmt{ font-size:12px; opacity:.7; }
 .imp-drop.busy{ opacity:.6; }
 .imp-more{ margin:12px 0; }
