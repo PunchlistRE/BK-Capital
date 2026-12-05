@@ -38569,7 +38569,8 @@ html body .bk-ribbon .rb-cmds .rb-c{ padding:0 9px; height:30px; }
   html body .brand-bar .brand-mark > div, html body .brand-bar .brand-mark .word{ white-space:normal !important; text-overflow:clip !important; }
   html body .brand-bar .brand-mark .word{ line-height:1.15; }
 }
-@media (max-width:370px){ html body .brand-bar .brand-mark .word, html body .brand-bar .brand-mark .word *{ font-size:10px !important; letter-spacing:.03em !important; } }
+@media (max-width:370px){ html body .brand-bar .brand-mark .word, html body .brand-bar .brand-mark .word *{ font-size:10px !important; letter-spacing:0 !important; }   /* 10px is the type scale's floor, so the room comes from the spacing and the Guide switch, not a smaller name */
+  html body .pl-searchwrap #pl-guide-toggle{ padding-left:7px; padding-right:7px; } }
 </style>
 <style id="bk-review-polish-css">/* Visual review, November 2026 (audit/qa/SHEET_REVIEW.md). Display only: no number, formula or behaviour changes. Loads after the palette, so it settles these rules. */
 
