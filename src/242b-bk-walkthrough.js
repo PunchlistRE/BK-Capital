@@ -45,7 +45,8 @@ function stepWalk(tok){ if(tok !== WT.run) return; var r = WT.list[WT.i]; if(!r)
 function finish(tok){ if(tok !== WT.run) return; WT.on = false; bar(null); stop(); }
 
 /* ---- start: a Guided Autopilot project only */
-window.bkWalkStart = function(){ if(!active()) return false; closeStop(); if(typeof window.bkAssistOff === 'function' && safe(function(){ return window.bkAssistActive(); }, false)) window.bkAssistOff();
+function halt(){ WT.run++; WT.on = false; bar(null); closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); }
+window.bkWalkStart = function(){ if(!active()) return false; closeStop(); safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); document.documentElement.classList.remove('bk-guide'); }); if(typeof window.bkAssistOff === 'function' && safe(function(){ return window.bkAssistActive(); }, false)) window.bkAssistOff();
   var tok = ++WT.run; WT.on = true; WT.i = 0; WT.list = walkList(); paintToggle();
   if(!WT.list.length){ finish(tok); return true; }
   stepWalk(tok); return true; };
@@ -121,12 +122,12 @@ if(typeof gai === 'function') window.bkGuideAfterImport = function(label){
   var r = gai.apply(this, arguments); setTimeout(window.bkWalkStart, 450); return r; };
 /* a project resumed from the hub in Guided Autopilot */
 var ho = window.bkHubOpen;
-if(typeof ho === 'function') window.bkHubOpen = function(key, m){ var swap = window.bkGuideOn, hit = false; window.bkGuideOn = function(){ hit = true; if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
+if(typeof ho === 'function') window.bkHubOpen = function(key, m){ halt(); var swap = window.bkGuideOn, hit = false; window.bkGuideOn = function(){ hit = true; if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
   try { ho.apply(this, arguments); } finally { window.bkGuideOn = swap; }
   if(hit){ safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 450); } };
 /* Start analysis on a new Guided Autopilot project: nothing is entered yet, so it goes straight to the first input */
 var hc = window.bkHubCreate;
-if(typeof hc === 'function') window.bkHubCreate = function(how){ var r = hc.apply(this, arguments); if(how === 'MANUAL' && mode() === 'guide'){ window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 500); } return r; };
+if(typeof hc === 'function') window.bkHubCreate = function(how){ halt(); var r = hc.apply(this, arguments); if(how === 'MANUAL' && mode() === 'guide'){ window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 500); } return r; };
 
 var css = [
   /* the Guide's own accent: distinct from the blue of navigation and the green / amber / red of status */

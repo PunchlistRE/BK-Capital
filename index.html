@@ -36906,7 +36906,8 @@ function stepWalk(tok){ if(tok !== WT.run) return; var r = WT.list[WT.i]; if(!r)
 function finish(tok){ if(tok !== WT.run) return; WT.on = false; bar(null); stop(); }
 
 /* ---- start: a Guided Autopilot project only */
-window.bkWalkStart = function(){ if(!active()) return false; closeStop(); if(typeof window.bkAssistOff === 'function' && safe(function(){ return window.bkAssistActive(); }, false)) window.bkAssistOff();
+function halt(){ WT.run++; WT.on = false; bar(null); closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); }
+window.bkWalkStart = function(){ if(!active()) return false; closeStop(); safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); document.documentElement.classList.remove('bk-guide'); }); if(typeof window.bkAssistOff === 'function' && safe(function(){ return window.bkAssistActive(); }, false)) window.bkAssistOff();
   var tok = ++WT.run; WT.on = true; WT.i = 0; WT.list = walkList(); paintToggle();
   if(!WT.list.length){ finish(tok); return true; }
   stepWalk(tok); return true; };
@@ -36982,12 +36983,12 @@ if(typeof gai === 'function') window.bkGuideAfterImport = function(label){
   var r = gai.apply(this, arguments); setTimeout(window.bkWalkStart, 450); return r; };
 /* a project resumed from the hub in Guided Autopilot */
 var ho = window.bkHubOpen;
-if(typeof ho === 'function') window.bkHubOpen = function(key, m){ var swap = window.bkGuideOn, hit = false; window.bkGuideOn = function(){ hit = true; if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
+if(typeof ho === 'function') window.bkHubOpen = function(key, m){ halt(); var swap = window.bkGuideOn, hit = false; window.bkGuideOn = function(){ hit = true; if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
   try { ho.apply(this, arguments); } finally { window.bkGuideOn = swap; }
   if(hit){ safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 450); } };
 /* Start analysis on a new Guided Autopilot project: nothing is entered yet, so it goes straight to the first input */
 var hc = window.bkHubCreate;
-if(typeof hc === 'function') window.bkHubCreate = function(how){ var r = hc.apply(this, arguments); if(how === 'MANUAL' && mode() === 'guide'){ window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 500); } return r; };
+if(typeof hc === 'function') window.bkHubCreate = function(how){ halt(); var r = hc.apply(this, arguments); if(how === 'MANUAL' && mode() === 'guide'){ window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 500); } return r; };
 
 var css = [
   /* the Guide's own accent: distinct from the blue of navigation and the green / amber / red of status */
@@ -37055,8 +37056,8 @@ var css = [
   '.pg-st.na{background:transparent;border:1.5px dashed var(--ds-st-idle)}',
   /* the section status as the app's own status pill (src/007 .status-chip: dot, small bold capitals, tinted fill, fully rounded), in the sidebar's vivid colours; absolute, so a row never grows */
   /* in the row, not over it: the heading is a flex row of title, status, count, so the status can never sit on the title or the count at any sidebar width (a long title shortens with an ellipsis instead) */
-  '.rail .rail-group-label[data-pg] > span:first-child{order:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rail .rail-group-label[data-pg] > .grp-tag{order:2;flex:0 0 auto;margin-left:8px}',
-  '.pg-tx{order:1;position:static;margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.05em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 7px 3px 6px;border-radius:999px;pointer-events:none}',
+  '.rail .rail-group-label[data-pg] > span:first-child{order:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rail .rail-group-label[data-pg] > .grp-tag{order:2;flex:0 0 auto;margin-left:8px;min-width:28px;box-sizing:border-box;text-align:center}',
+  '.pg-tx{order:1;position:static;margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.05em;line-height:1;text-transform:uppercase;white-space:nowrap;width:92px;justify-content:center;box-sizing:border-box;padding:3px 0;border-radius:999px;pointer-events:none}',
   '.pg-tx::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 5px}',
   '.pg-tx.completed{color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 16%,transparent)}.pg-tx.started{color:var(--ds-st-start);background:color-mix(in srgb,var(--ds-st-start) 16%,transparent)}.pg-tx.review{color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 16%,transparent)}',
   '.pg-tx.notstarted,.pg-tx.na{color:var(--ds-st-idle);background:color-mix(in srgb,var(--ds-st-idle) 14%,transparent)}',
