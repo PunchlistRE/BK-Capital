@@ -1345,6 +1345,11 @@
 "close": "</style>"
 },
 {
+"file": "249-bk-textalign.js",
+"open": "\n<script id=\"bk-textalign\">",
+"close": "</script>"
+},
+{
 "file": "163-markup.html",
 "open": "",
 "close": ""

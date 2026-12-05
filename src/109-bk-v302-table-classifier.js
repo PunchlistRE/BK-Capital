@@ -12,6 +12,7 @@
   function run(){
     var vp=document.getElementById('viewport'); if(!vp) return;
     vp.querySelectorAll('table.fin').forEach(function(t){
+      if(t.hasAttribute('data-bk-keep')) return;   /* a short table that reads as a table on a phone too (three narrow columns) keeps its columns */
       /* a page may ask for cards whatever the width (bk-m-cards: rows of sentences, such as recommendations); a label and one value stay on one line (bk-m-pair) */
       var nc = cols(t), want = t.classList.contains('bk-m-cards') ? 'bk-m-stack' : nc >= 5 ? 'bk-m-scroll' : 'bk-m-stack', other = want==='bk-m-scroll' ? 'bk-m-stack' : 'bk-m-scroll';
       if(nc === 2 && want === 'bk-m-stack'){ if(!t.classList.contains('bk-m-pair')) t.classList.add('bk-m-pair'); } else if(t.classList.contains('bk-m-pair')) t.classList.remove('bk-m-pair');
