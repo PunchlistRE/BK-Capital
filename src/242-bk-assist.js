@@ -122,7 +122,7 @@ function optionsOf(k){ var el = realEl(k); return el && el.tagName === 'SELECT' 
 function curTxt(k){ var el = realEl(k); if(!el) return ''; if('value' in el) return String(el.value || ''); if(el.isContentEditable) return String(el.textContent || '').replace(/[$,%\s]/g, ''); return ''; }
 /* the card's starting value: the guide's suggestion for an empty box, else what is there now (a model default, or a figure read from a document) */
 function initOf(n){ var cur = curTxt(n.k), blank = cur === '' || cur === '-' || /^0(\.0+)?$/.test(cur) && n.kind === 'missing'; if(n.suggest && (blank || !cur)) return { txt:showVal(n.k, n.suggest.value), from:'suggest' }; return { txt:cur, from:cur ? 'current' : 'none' }; }
-function rangeOf(n){ var m = /\((\d+(?:\.\d+)?)% to (\d+(?:\.\d+)?)%\)/.exec(String(n.why || '')); return m ? { lo:Number(m[1]), hi:Number(m[2]) } : null; }
+function rangeOf(n){ var m = /\((\d+(?:\.\d+)?)% to (\d+(?:\.\d+)?)%[);]/.exec(String(n.why || '')); return m ? { lo:Number(m[1]), hi:Number(m[2]) } : null; }
 /* ---- the review: on a scratch copy of the project, so nothing is saved. A conflict that involves this input, or that this value newly causes, blocks confirming. */
 function snap(){ var inv = safe(function(){ return window.bkCompletion().invalid; }, []) || [], d = safe(function(){ return bkDebt(); }, {}) || {}, m = safe(function(){ return bkMonthlyReturns(); }, {}) || {};
   return { inv:inv, loan:Number(d.loan), equity:Number(d.equity), dscr:Number(d.dscr), irr:Number(m.irr), pmt:Number(d.pmt), binding:String(d.binding || ''), rate:Number((bkLoad() || {}).acqRate), amort:Number((bkLoad() || {}).acqAmort) }; }
