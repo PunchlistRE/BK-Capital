@@ -1,0 +1,81 @@
+# Engine validation inventory
+
+Milestone 7 of the owner's order of work (ROADMAP.md): comprehensive engine validation, and transaction-type coverage with unsupported structures flagged explicitly.
+
+This document is the first step. It records, for every material output, **how it is verified today** and **where the gaps are**. It changes no calculation, no test and no baseline. Closing a gap is its own change, with its own pull request.
+
+Status: draft of 5 December 2026. Levels come from reading each reference model and each test's header and checks. A row marked *(confirm)* has been classified from its header only and has not been read through.
+
+## Evidence levels
+
+| Level | Meaning |
+|---|---|
+| **A** | An independent reference model, written outside the app from the documented rules (not from the app's code), compared figure by figure. |
+| **B** | An independent re-computation inside the test: a replay from first principles, an identity (NPV = 0 at the IRR, sources = uses), a brute-force scan or a hand-computed value. Not a separate model of the engine. |
+| **C** | Reconciliation or regression only: one output is tied to another that the same engine produced, or to a stored value. Catches inconsistency and drift, not a wrong formula. |
+| **D** | No check of the numbers found (flag-only or presentation). |
+
+## Inventory
+
+| # | Engine / output | Level | Independent reference | Tests | Gap |
+|---|---|---|---|---|---|
+| 1 | Acquisition monthly engine (flat average rent, fixed-rate amortizing debt) | A | `model.py` | `conventions` (every convention setting), deal book and T-12 tie-outs, golden results (`suite_test.py`) | `model.py`'s stated scope is that deal shape only; every other structure below is outside it |
+| 2 | Development path (budget, draws, lease-up, takeout, returns) | A | `dev_audit.py` (identities from first principles) | `dev_audit`, `dev_cashflow`, `budget`, `residual_curve` | Hold and disposition on a development deal (see 16) |
+| 3 | Depreciation, cost segregation, bonus, after-tax chain | A | `macrs_ref.py`, IRS Pub. 946 tables | `macrs_tables`, tax tests in the deal book | Sale tax treatments the model does not support are flagged only (1031) |
+| 4 | Loan sizing (LTV, DSCR, debt yield) | A | `sizing_ref.py` | `loan_sizing`, `noi_basis` | None found |
+| 5 | Refinance and recapitalisation | A | `refi_ref.py`, `refi2_ref.py` | `refinance` | Refinance-and-hold is stated as unsupported in the ROADMAP |
+| 6 | Credit layer: debt capacity, cushions, IC gate | A | `credit_ref.py` (drives `model.py`) | deal book | Inherits 1 |
+| 7 | Property valuation (in-place, normalized, stabilized, comparables) | A | `val_ref.py` | `valuation` | None found |
+| 8 | Business valuation and underwriting | A | `biz_ref.py` (tied to the source workbook) | `business_analysis` | None found |
+| 9 | Probability-weighted returns | A | `risk_ref.py` (re-runs `model.py` per draw) | section 20 | Inherits 1 |
+| 10 | Portfolio IRR | A | independent XIRR in Python | `portfolio_irr` | None found |
+| 11 | Portfolio analysis and comparison (sums, states) | C | none | `portfolio_analysis`, `portfolio_compare` | Totals tie to the per-deal engine only |
+| 12 | Investor waterfall (hurdle tiers, promote, catch-up) | B | none (a full model is missing) | `wfcheck` (hurdles replayed from the LP's distributions with a separate IRR routine; tampered waterfalls must be caught), `waterfall_hurdle_report`, `waterfall_summary` | **No independent waterfall model**: tier ordering, catch-up, multiple partners and mid-hold distributions are checked by replay, not by a second implementation |
+| 13 | Valuation functions (PV, NPV, FV, break-even rate, maximum supportable price) | B | none | `valuation_engine` (hand-computed values, NPV = 0 at the IRR, brute-force price scan), `present_value`, `prebid`, `investment_target` | Adequate for the pure functions; the deal-level inputs are the engine's own |
+| 14 | Commercial lease engine (rollover, recoveries, free rent, TI and commissions, CPI, stops, caps) | C *(confirm)* | none | `lease`, `lease_fix`, `lease_terms`, `lease_audit` (tenant blocks tie to the engine's monthly series; leasing costs tie to the Cash Flow Report) | **No independent lease model**. The tests tie the engine to itself and to hand cases |
+| 15 | Debt structure: floating rate, SOFR-based, interest-only periods, covenants, prepayment lockout (flag-only) | C | none | `debt_structure` (41 checks, "all calculated by the one debt engine"), `debt_refinements`, `debt_lockout`, `covenant_blank` | **`model.py` covers fixed-rate amortizing debt only.** Floating, SOFR-reset and interest-only schedules have no second implementation |
+| 16 | Hold and disposition (sell today vs hold) | C | none | `hold_analysis` | Every figure is the hold engine's own |
+| 17 | Mezzanine and preferred equity through cash flow and waterfall | C | none | `pref_equity_reconcile` (reads only), `capital_measures` | No independent model of accrual, current pay or proceeds-limited payoff |
+| 18 | Sources and uses, funding ledger, contributed equity | B | none | `tie`, `sources_uses`, `funding_scenarios` (180 configurations of identities) | Identities, not a model; a wrong but self-consistent number would pass |
+| 19 | Deal optimizer and financing comparison | C | none | `optimizer`, `fincompare` | Each figure is a scratch run of the engine |
+| 20 | Scenario comparisons (what changed) | C | none | `scenarios` | By design: reconciles to the engine, adds no number |
+| 21 | Rent-roll revenue, growth curves, miscellaneous income, dated capital items | C *(confirm)* | none | `editor_engine`, `import_rr`, `inflation`, `units` | `model.py` is the average-rent case; unit-by-unit rent-roll revenue has no independent model |
+| 22 | Investor summary and PDF figures, sensitivity grid | C | none | `summary`, `sensitivity_grid`, `zero_values`, `print_*` | Figures are checked against the engine, not recomputed |
+
+Reconciliation across the whole chain (source, assumptions, property cash flow, debt, taxes, waterfall, returns, reports) is covered by `reconcile` at level C: every hand-off ties to the cent, which proves consistency, not correctness.
+
+## Transaction-type coverage
+
+| Type | Status |
+|---|---|
+| Acquisition (stabilized and value-add) | Supported; level A for the fixed-rate average-rent case, see 1 and 21 for the rest |
+| Ground-up development | Supported; level A |
+| Refinance and recapitalisation | Supported; level A |
+| Property valuation, business valuation | Supported; level A |
+| Hold and disposition, deal optimizer, portfolio | Supported; level C |
+| 1031 exchange | Not supported. Informational Model Check flags possible applicability, never approximates (#347) |
+| Ground lease, leasehold | Not supported. Informational Model Check (#347) |
+| Master lease, sale-leaseback, income support | Not supported. Informational Model Check (#348) |
+| Fixed loan sizing, reserve and contingency tracking, a 50% catch-up rate, LP-only preferred return | Stated as unsupported in the ROADMAP until built *(confirm each is still true)* |
+
+Unconventional but legitimate structures must stay modelable: the Guide explains the methodology and requires confirmation. That rule applies to every gap below.
+
+## Proposed order for closing gaps
+
+Each is one change with its own pull request. In each, the reference model is written first, from the documented rules, then compared to the engine. A difference is a **finding reported to the owner**, not a test to loosen and not a number to change without approval.
+
+1. **Debt structure** (15): floating and SOFR-reset schedules, interest-only periods, covenant tests. Highest dollar exposure, and the only large area where `model.py` has no say. Extend or add `debt_ref.py`.
+2. **Investor waterfall** (12): a full independent model (`waterfall_ref.py`): tiers, promote, catch-up, multiple partners, preferred equity (17) in the same pass.
+3. **Commercial lease engine** (14): `lease_ref.py` for rollover branches, recoveries, CPI, stops and caps, free rent, TI and commissions.
+4. **Rent-roll revenue** (21): extend `model.py` beyond the average-rent case.
+5. **Hold and disposition** (16) and the optimizer (19): re-derive from the validated pieces.
+6. **Sources and uses** (18): replace identities with an expected-value model for each funding configuration.
+
+After each, the matrix above is updated and the regression test for any defect found is added with it.
+
+## Method rules
+
+- Never weaken or delete a test. Update a stale expectation with the reason written in.
+- No calculation changes to fit a labelling; preserve the existing methodology.
+- No baseline (golden) change without the owner's approval.
+- The reference is written from the documented rule or the source workbook, never from the app's code, and it lives in `audit/` beside the others.
