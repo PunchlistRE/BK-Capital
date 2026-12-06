@@ -136,6 +136,7 @@ html.bk-rail-collapsed body .rail .rail-group-label{ cursor:pointer !important; 
 
 /* OVERVIEW: a quiet, professional palette. Status is carried by a small marker and a muted tone, not by saturated color fields. */
 html body #viewport .pl-home .pl-kpi .v{ font-weight:600; font-size:22px; color:var(--ae-ink,#1f2933); }
+html body #viewport .pl-home .pl-kpi.pass .v{ color:#3F6B52; } html body #viewport .pl-home .pl-kpi.warn .v{ color:#7E6428; } html body #viewport .pl-home .pl-kpi.fail .v{ color:#8C3B34; }
 html body #viewport .pl-home .pl-kpi{ border-radius:0; box-shadow:none; border-color:var(--ae-line,#cfd6dd); }
 html body #viewport .pl-home .pl-kpi:hover{ box-shadow:none; border-color:#7d8b99; }
 html body #viewport .pl-home .pl-next{ background:#243040; border-radius:0; border-left:3px solid #7d93aa; }
@@ -345,6 +346,9 @@ html:not([data-theme="light"]) #viewport td.bk-a-num, html:not([data-theme="ligh
 html:not([data-theme="light"]) #viewport [style*="color:#555"], html:not([data-theme="light"]) #viewport [style*="color: #555"], html:not([data-theme="light"]) #viewport [style*="color:#444"], html:not([data-theme="light"]) #viewport [style*="color:#333"], html:not([data-theme="light"]) #viewport [style*="color:#666"]{ color:#c4ccd4 !important; }
 html:not([data-theme="light"]) #viewport [style*="#0e2a4a"]:not([style*="color:#fff"]):not([style*="color: #fff"]):not([style*="color:white"]):not([style*="color:#eaf0f6"]), html:not([data-theme="light"]) #viewport [style*="#10233a"]:not([style*="color:#fff"]), html:not([data-theme="light"]) #viewport [style*="#163a62"]:not([style*="color:#fff"]), html:not([data-theme="light"]) #viewport [style*="#2f4258"], html:not([data-theme="light"]) #viewport [style*="navy-900"]:not([style*="color:#fff"]){ color:#e3e8ed !important; }
 html:not([data-theme="light"]) #viewport a:not([class]):not([style*="color"]){ color:#8fc3f2; }
+html:not([data-theme="light"]) body #viewport .pl-home .pl-kpi.fail .v{ color:#ff9a8a; }
+html:not([data-theme="light"]) body #viewport .pl-home .pl-kpi.warn .v{ color:#f0c060; }
+html:not([data-theme="light"]) body #viewport .pl-home .pl-kpi.pass .v, html:not([data-theme="light"]) body #viewport .pl-home .pl-kpi.ok .v{ color:#7fd4a0; }
 html:not([data-theme="light"]) #viewport button:not([class]):not(:is(.bk-seg, .bk-sx-seg) > button), html:not([data-theme="light"]) #viewport button[class=""]:not(:is(.bk-seg, .bk-sx-seg) > button){ background:#232a32 !important; color:#e3e8ed !important; border:1px solid #3a4550 !important; }
 }
 

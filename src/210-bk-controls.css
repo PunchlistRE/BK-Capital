@@ -218,16 +218,16 @@ html body #viewport table.fin.bk-kv tbody tr > td:is(.v,:last-child){text-align:
 html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
 @media (max-width:720px){#viewport table.bk-kv td.rowlabel{white-space:normal}}
 
-/* BUTTON FINISH (owner decision, December 2026): one flat finish for every button. Secondary is a white face with a hairline edge, primary a solid navy,
-   links a dotted underline; no gradient, no inset highlight, no shadow. Colour comes from the --ds-btn tokens (007), set again for night. Size is unchanged. */
+/* BUTTON FINISH (owner decision, December 2026: "baseline trash"): one finish for every button. Secondary is a light gradient with a hairline edge,
+   primary a navy gradient with a top highlight, links a dotted underline. Colour comes from the --ds-btn tokens (007), set again for night. Size is unchanged. */
 @media screen{
   :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .pf-print, button.status-chip, .status-chip[onclick], .status-chip[role=button]):not(.quiet):not(.primary):not(.pri){
-    background:var(--ds-btn2-hi); background-image:none; border-color:var(--ds-btn2-edge) !important; color:var(--ds-btn2-ink) !important; border-radius:4px !important;
-    box-shadow:none !important; transition:border-color .15s,background-color .15s; }
-  :is(#viewport, #pl-modal) :is(.bk-btn, .ae-btn, .pl-hbtn, .pf-print, button.status-chip):not(.quiet):not(.primary):not(.pri):hover{ border-color:var(--ds-btn-link) !important; }
+    background-image:linear-gradient(var(--ds-btn2-hi),var(--ds-btn2-lo)); border-color:var(--ds-btn2-edge) !important; color:var(--ds-btn2-ink) !important; border-radius:4px !important;
+    box-shadow:inset 0 1px 0 var(--ds-btn2-hi),0 1px 1px rgba(15,35,65,.08) !important; transition:border-color .15s,box-shadow .15s; }
   :is(#viewport, #pl-modal) :is(.bk-btn.primary, .bk-btn.pri, .ae-btn.pri, .ae-btn.primary, .pl-hbtn.primary){
-    background:var(--ds-btn-lo); background-image:none; border-color:var(--ds-btn-lo) !important; color:var(--bk-ctl-on-accent) !important; box-shadow:none !important; }
-  :is(#viewport, #pl-modal) :is(.bk-btn.primary, .bk-btn.pri, .ae-btn.pri, .ae-btn.primary, .pl-hbtn.primary):hover{ filter:none; background:var(--ds-btn-hover-lo); background-image:none; }
+    background-image:linear-gradient(var(--ds-btn-hi),var(--ds-btn-lo)); border-color:var(--ds-btn-edge) !important; color:var(--bk-ctl-on-accent) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(15,35,65,.25) !important; }
+  :is(#viewport, #pl-modal) :is(.bk-btn.primary, .bk-btn.pri, .ae-btn.pri, .ae-btn.primary, .pl-hbtn.primary):hover{ filter:none; background-image:linear-gradient(var(--ds-btn-hover-hi),var(--ds-btn-hover-lo)); }
   :is(#viewport, #pl-modal) :is(.bk-btn, .pl-hbtn).danger:not(.primary){ color:var(--bk-ctl-danger) !important; }
 }
 
