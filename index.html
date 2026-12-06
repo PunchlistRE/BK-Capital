@@ -31160,6 +31160,95 @@ function ask(question){
   var q = fuzzy(toks(question)); if(!q.length) return [];
   return T.concat(generated()).map(function(t){ return { t:t, s:scoreTopic(t, q) - (t.gen ? 1 : 0) + (t.boost || 0) }; }).filter(function(z){ return z.s >= 8; }).sort(function(a, b){ return b.s - a.s; }).slice(0, 3).map(function(z){ return z.t; });
 }
+
+/* ------------------------------------------------------------ three kinds of question
+   A question is read for what it asks, not only for the topic it names:
+     how-to      "how do I add a loan?"   numbered steps: where to go and what to enter (never the figure that is there now)
+     diagnosis   "why is my IRR low?"     the deal's own figures against its target, the assumptions that drive the result (engine re-runs, src/223), the inputs to check, and any proposal through the confirm step
+     definition  "what is DSCR?"          the concept, with the deal's own figure where there is one (the topic's answer, as before)
+   Every number comes from the engine calls the pages use; nothing here changes the deal. */
+function intentOf(question){
+  var q = String(question || '').toLowerCase().replace(/[?!.]+$/g, '').replace(/\s+/g, ' ').trim();
+  if(/\bwhy\b|what('s| is| are) (driving|causing|dragging|hurting|behind|wrong with)|\b(too|so) (low|high|small|weak)\b|\bexplain (my|the|why)\b/.test(q)) return 'diagnose';
+  if(/\bhow (do|can|could|should|would|to|does one)\b|\bsteps? (to|for)\b|^(add|create|set up|model|enter) /.test(q) && !/\bhow (much|many|is|are|does .* (work|calculate))\b/.test(q)) return 'howto';
+  if(/^(what('s| is| are| does| do)?|define|meaning of|explain)\b|\bmean(s|ing)?\b/.test(q)) return 'define';
+  return null;
+}
+/* hand-written steps for the questions people ask most; a topic without one gets steps built from where it lives */
+var HOW = [
+  { re:/\b(add|create|set up|model|enter|put)\b.*\b(loan|debt|financing|mortgage)\b|\b(loan|debt|financing|mortgage)\b.*\b(add|create|set up|model|enter)\b/, title:'Add a loan', go:function(s){ return isDev(s) ? E('Investment', 'fin') : E('Investment', 'fin', 'ae-acqLTV'); },
+    steps:function(s){ return isDev(s)
+      ? ['Open Property > Investment > Financing.', 'In Construction Loan, enter the maximum loan to cost and to stabilized value, the interest rate and the fees. Leave the fixed-facility fields blank to let the model size the loan.', 'In Permanent Loan and Refinance, choose whether to refinance at stabilization and enter that loan\'s terms.', 'Read the Construction Loan Result on the same page; Sources & Uses shows the equity it leaves.']
+      : ['Open Property > Investment > Financing.', 'Set Debt to On (Off models the deal with no loan).', 'Enter the lender\'s limits: maximum loan to value, loan to cost, minimum DSCR and minimum debt yield. The loan is the smallest amount that meets every test you enter.', 'Enter the interest rate, amortization, interest-only period and origination fee.', 'Read the Loan Result on the same page: the loan, what sizes it, and the equity required. Layers such as mezzanine or preferred equity are on Debt > Capital Stack.']; } },
+  { re:/\b(change|set|enter|update)\b.*\b(interest rate|rate|coupon)\b/, title:'Change the loan rate', go:function(s){ return E('Investment', 'fin', 'ae-acqRate'); }, steps:function(){ return ['Open Property > Investment > Financing.', 'Enter the new interest rate in Interest Rate (a fixed rate; a floating loan\'s index and spread are on Debt).', 'The loan size, coverage and returns update as soon as you leave the field.']; } },
+  { re:/\b(import|add|load|upload)\b.*\brent roll\b/, title:'Add a rent roll', go:function(){ return P('Import Rent Roll', null, ['Inputs', 'Import Rent Roll']); }, steps:function(){ return ['Open Inputs > Import Rent Roll.', 'Drop a spreadsheet or PDF rent roll on the page, or paste it.', 'Check how its columns were mapped, then confirm. Nothing is used until you confirm what was read.', 'The unit-by-unit roll is then on Property > Tenants > Rent Roll, and revenue is built from it.']; } },
+  { re:/\b(change|set|enter|update|adjust)\b.*\bexit cap\b/, title:'Change the exit cap rate', go:function(){ return E('Valuation', 'exit', 'ae-exitCap'); }, steps:function(){ return ['Open Property > Valuation > Exit.', 'Enter the exit cap rate. Sale price is the forward NOI divided by it.', 'Check Returns & Equity > Returns, or Sensitivity to see how the result moves with it.']; } }
+];
+function stepsHtml(steps){ return '<ol class="bk-ask-steps">' + steps.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; }
+function howTopic(question, hits){
+  var s = deal(), q = String(question || '').toLowerCase();
+  for(var i = 0; i < HOW.length; i++){ if(HOW[i].re.test(q)) return { title:'How to: ' + HOW[i].title, k:[], a:stepsHtml(HOW[i].steps(s)), go:HOW[i].go(s), how:true }; }
+  var t = hits[0]; if(!t) return null;
+  var go = t.go, where = (go.path || []).join(' > '), steps = ['Open ' + where + '.'];
+  steps.push(go.field ? 'Find ' + t.title.toLowerCase() + ' on the page (Take me there opens it and highlights the field).' : 'Find the section for ' + t.title.toLowerCase() + ' on the page.');
+  steps.push('Enter or choose the value. The model recalculates when you leave the field.');
+  steps.push('Check the result where the figure is used, for example Returns & Equity > Returns.');
+  return { title:'How to: ' + t.title, k:[], a:stepsHtml(steps), go:go, how:true };
+}
+/* diagnosis: figures, drivers and where to look. Returns null when the model is withholding results (the answer then says so). */
+function metricOf(question){ var q = String(question || '').toLowerCase();
+  if(/\bdscr\b|coverage|debt yield|covenant/.test(q)) return 'dscr';
+  if(/\bnoi\b|net operating|cash flow|income|margin/.test(q)) return 'noi';
+  return 'irr'; }
+function ptsStr(v){ return (Math.abs(v) * 100).toFixed(1); }
+function diagnose(question){
+  var s = deal(), kind = metricOf(question); HELD = false;
+  if(!open_()){ var rd = safe(function(){ return window.bkDealReadiness(); }, null);
+    return { title:'Why is it this way?', k:[], a:'The model is withholding results until ' + ((rd && rd.missing || []).map(function(m){ return esc(m.label); }).join(', ') || 'the required inputs') + ' are entered, so there is nothing to diagnose yet. Enter those first.', go:P('Deal Underwrite', null, ['Inputs', 'Deal Underwrite']), diag:true }; }
+  var r = vr() || {}, c = calc() || {}, d = debt(), pol = safe(function(){ return window.bkPolicy(); }, {}) || {}, price = Number(s.purchasePrice) || 0;
+  var lines = [], title, go = P('Returns', null, ['Returns & Equity', 'Returns']);
+  if(kind === 'irr'){
+    var tgt = Number(pol.targetIRR) || 0.12, lev = r.levIRR, unl = r.unlevIRR, goingIn = price && c.noi ? c.noi / price : null, exitCap = Number(s.exitCap) || null, rate = Number(s.acqRate) || null;
+    if(!isFinite(lev)){ return { title:'Why is the IRR not shown?', k:[], a:'The levered IRR is not available for this deal as entered. Check Model Checks for the reason.', go:go, diag:true }; }
+    var gap = lev - tgt;
+    title = gap < 0 ? 'Why the levered IRR is below target' : 'What sits behind the levered IRR';
+    lines.push('<b>Where it stands.</b> Levered IRR is <b>' + pc(lev, 2) + '</b> against a ' + pc(tgt, 2) + ' target' + (gap < 0 ? ': <b>' + ptsStr(gap) + ' points short</b>.' : ': ' + ptsStr(gap) + ' points above.') + (isFinite(r.levMOIC) ? ' Equity multiple ' + r.levMOIC.toFixed(2) + 'x.' : ''));
+    if(isFinite(unl)){
+      if(lev < unl) lines.push('<b>Debt is working against the return.</b> The levered IRR (' + pc(lev, 2) + ') is below the unleveraged IRR (' + pc(unl, 2) + ')' + (rate && goingIn ? ': the loan costs ' + pc(rate, 2) + ' while the property yields ' + pc(goingIn, 2) + ' going in (negative leverage).' : '.'));
+      else lines.push('<b>Leverage helps.</b> The levered IRR (' + pc(lev, 2) + ') is above the unleveraged IRR (' + pc(unl, 2) + '), so the weak part is the property\'s own return, not the loan.');
+      if(unl < tgt) lines.push('<b>The property itself returns ' + pc(unl, 2) + '</b>, below the ' + pc(tgt, 2) + ' target before any debt: the price, income, growth and exit are what to examine.'); }
+    if(goingIn && exitCap){ lines.push('<b>Entry versus exit.</b> Going-in yield ' + pc(goingIn, 2) + ' (year-1 NOI over price); exit cap ' + pc(exitCap, 2) + '.' + (exitCap > goingIn ? ' Selling at a higher cap than you buy at lowers the sale price unless NOI grows enough to offset it.' : ' Exit at or below the entry yield supports the sale price.')); }
+    var rg = Number(s.rentGrowth), eg = Number(s.opexGrowth); if(isFinite(rg) && isFinite(eg) && rg <= eg) lines.push('<b>Growth.</b> Rent grows ' + pc(rg, 1) + ' a year against expenses at ' + pc(eg, 1) + ', so NOI does not widen over the hold.');
+  } else if(kind === 'dscr'){
+    title = 'What sets the debt coverage';
+    if(!d || !d.loan){ return { title:'Why is coverage not shown?', k:[], a:'There is no loan in this deal as entered, so there is no coverage to diagnose. Add one on Property > Investment > Financing.', go:E('Investment', 'fin'), diag:true }; }
+    var mind = safe(function(){ return bkLenderDscrMin(); }, null), dn = safe(function(){ return bkDscrBasis('lender', s); }, '');
+    lines.push('<b>Where it stands.</b> Lender DSCR is <b>' + (isFinite(d.dscr) ? d.dscr.toFixed(2) + 'x' : 'n/a') + '</b>' + (mind ? ' against a ' + mind.toFixed(2) + 'x minimum' : '') + (dn ? ' (' + esc(dn) + ')' : '') + '. The loan is ' + m0(d.loan) + (d.binding ? ', sized by ' + esc(safe(function(){ return bkBindingName(d.binding); }, '')) : '') + '.');
+    if(d.byLTV && d.byLTC && d.byDSCR && isFinite(d.byDSCR)) lines.push('<b>What sized the loan.</b> By loan to value ' + m0(d.byLTV) + ', by loan to cost ' + m0(d.byLTC) + ', by DSCR ' + m0(d.byDSCR) + ': the loan is the smallest of the tests that apply' + (Math.abs(d.byDSCR - d.loan) < 2000 ? ', so it was sized down to land exactly on the minimum coverage. Coverage cannot be higher without a smaller loan, a lower rate or a longer amortization.' : '.'));
+    if(c.noi && d.loan) lines.push('<b>The two inputs.</b> Coverage is NOI (' + m0(c.noi) + ') over annual debt service. Debt service depends on the loan, the rate (' + pc(Number(s.acqRate), 2) + '), the amortization and any interest-only period.');
+  } else {
+    title = 'What drives NOI';
+    lines.push('<b>Where it stands.</b> Year-1 NOI is <b>' + m0(c.noi) + '</b>' + (price && c.noi ? ', a ' + pc(c.noi / price, 2) + ' yield on the price' : '') + '.');
+    if(c.gpr && c.egi){ var ox = c.egi - c.noi; lines.push('<b>How it is built.</b> Gross potential rent is ' + m0(c.gpr) + '; vacancy takes ' + m0(Math.abs(c.vacancy || 0)) + ' (' + pc(Math.abs(c.vacancy || 0) / c.gpr, 1) + '). With other income and any credit loss, effective gross income is ' + m0(c.egi) + '. Operating expenses and reserves of ' + m0(ox) + ' (' + pc(ox / c.egi, 1) + ' of that income) leave NOI.'); }
+    lines.push('<b>The levers.</b> ' + [['avgRent', 'average rent'], ['vacancy', 'vacancy'], ['taxes', 'real estate taxes'], ['insurance', 'insurance'], ['rm', 'repairs and maintenance'], ['mgmtPct', 'the management fee']].map(function(x){ return '<a href="#" class="bk-ask-fld" data-k="' + x[0] + '">' + x[1] + '</a>'; }).join(', ') + '.');
+    go = P('Operating Underwrite', null, ['Property Operations', 'Operating Underwrite']);
+  }
+  /* the assumptions that move the result the most: engine re-runs on a copy, never the deal */
+  var meas = kind === 'irr' ? safe(function(){ return window.bkMeasureAssumptions(s); }, null) : null, rows = meas && meas.rows ? meas.rows.slice(0, 4) : [];
+  if(rows.length) lines.push('<b>Assumptions the result is most sensitive to</b> (the deal re-run with each moved by a fixed step; the worse side shown):<ul class="bk-ask-drv">' + rows.map(function(m){ return '<li><b>' + esc(m.label) + '</b>: ' + esc(m.step) + ' ' + esc(m.worstDir) + ' moves the ' + (m.worst.kind === 'noi' ? 'NOI by ' + ptsStr(m.worst.v) + '%' : 'levered IRR by ' + ptsStr(m.worst.v) + ' points') + ' <a href="#" class="bk-ask-fld" data-k="' + esc(m.k) + '">Open</a></li>'; }).join('') + '</ul>');
+  /* inputs not entered or still at the model's default, and the guide's proposals: both come from the deal review (src/223) */
+  var q = safe(function(){ return window.bkDealFindings(s, { measure:false }); }, null), miss = q && kind === 'irr' ? q.findings.filter(function(f){ return f.kind === 'missing' && f.tier <= 3; }).slice(0, 3) : [], adv = q ? q.findings.filter(function(f){ return f.fix; }).slice(0, 2) : [];
+  if(miss.length) lines.push('<b>Inputs to check.</b> ' + miss.map(function(f){ return esc(f.title); }).join('; ') + '. A blank input is counted as zero or left to the model\'s default, so the result may be overstated.');
+  if(adv.length) lines.push('<b>Proposals</b> (each opens the guide\'s confirm step, which shows the current and proposed value; nothing changes until you confirm):' + adv.map(function(f){ return '<div>' + esc(f.title) + ' <button type="button" class="bk-btn" onclick="bkGuideProp(\'' + esc(f.fix.k) + '\',' + Number(f.fix.v) + ')">' + esc(f.fix.label) + '</button></div>'; }).join(''));
+  return { title:title, k:[], a:lines.map(function(l){ return '<p>' + l + '</p>'; }).join(''), go:go, diag:true };
+}
+function askI(question){
+  var intent = intentOf(question), hits = ask(question);
+  if(intent === 'diagnose'){ var dg = diagnose(question); return { intent:intent, hits:[dg].concat(hits.filter(function(h){ return h.title !== dg.title; }).slice(0, 1)) }; }
+  if(intent === 'howto'){ var hw = howTopic(question, hits); return { intent:intent, hits:hw ? [hw].concat(hits.filter(function(h){ return h.go && hw.go && h.go.path.join() !== hw.go.path.join(); }).slice(0, 1)) : hits }; }
+  return { intent:intent, hits:hits };
+}
+
 function answerOf(t){ var s = deal(); HELD = false; var a = typeof t.a === 'function' ? safe(function(){ return t.a(s); }, '') : t.a; var note = '';
   if(HELD){ var rd = safe(function(){ return window.bkDealReadiness(); }, null); a += ' <i>The figures are withheld until ' + ((rd && rd.missing || []).map(function(m){ return m.label; }).join(', ') || 'the required inputs') + ' ' + ((rd && rd.missing || []).length === 1 ? 'is' : 'are') + ' entered.</i>'; HELD = false; } if(t.dev && !isDev(s)) note = ' <i>(This is a development-deal page; the open deal is an acquisition.)</i>'; return a + note; }
 
@@ -31199,7 +31288,7 @@ function take(i){
 var EXAMPLES = ['Where do I change the exit cap?', 'What is my lender DSCR?', 'How do I model NNN recoveries?', 'Where is the waterfall?'];
 function suggest(question){ var q = fuzzy(toks(question)); if(!q.length) return []; return T.concat(generated()).map(function(t){ return { t:t, s:scoreTopic(t, q) }; }).filter(function(z){ return z.s >= 3; }).sort(function(a, b){ return b.s - a.s; }).slice(0, 3).map(function(z){ return z.t; }); }
 function resultsHtml(q){
-  var hits = ask(q); window.__bkAskLast = hits;
+  var ai = askI(q), hits = ai.hits; window.__bkAskLast = hits;
   if(!String(q || '').trim()) return '';
   if(!hits.length){ var sg = suggest(q); if(sg.length){ window.__bkAskLast = sg; return '<div class="bk-ask-card"><b>Closest matches</b> (I was not sure, so check these)</div>' + sg.map(function(t, i){ return '<div class="bk-ask-card"><div class="bk-ask-t">' + esc(t.title) + '</div><div class="bk-ask-a">' + answerOf(t) + '</div><div class="bk-ask-p">' + t.go.path.map(esc).join(' › ') + '</div><button type="button" class="bk-ask-go" data-i="' + i + '">Take me there</button></div>'; }).join(''); } }
   if(!hits.length) return '<div class="bk-ask-card"><b>I couldn’t match that</b> to an input, a figure or a page. Try the name of what you are after: <i>exit cap</i>, <i>vacancy</i>, <i>purchase price</i>, <i>levered IRR</i>, <i>waterfall</i> or <i>rent roll</i>.</div>';
@@ -31207,7 +31296,7 @@ function resultsHtml(q){
 }
 function boxHtml(id){ return '<div class="bk-ask" id="' + id + '"><div class="bk-ask-h"><span class="bk-ask-ic" aria-hidden="true">?</span><div><label class="bk-ask-l" for="' + id + '-q">Ask the guide</label><span class="bk-ask-sub">Find any input, page or number in plain words</span></div></div><div class="bk-ask-r"><input type="text" id="' + id + '-q" class="bk-ask-q" placeholder="Ask where something is, or what a number is…" autocomplete="off" spellcheck="false"><button type="button" class="bk-ask-b" data-box="' + id + '">Ask</button></div><div class="bk-ask-ex"><span class="bk-ask-try">Try</span>' + EXAMPLES.map(function(e){ return '<a href="#" data-q="' + esc(e) + '" data-box="' + id + '">' + esc(e) + '</a>'; }).join('') + '</div><div class="bk-ask-res" id="' + id + '-res" aria-live="polite"></div></div>'; }
 function run(id, q){ var inp = document.getElementById(id + '-q'), res = document.getElementById(id + '-res'); if(!inp || !res) return; if(q != null) inp.value = q; res.innerHTML = resultsHtml(inp.value); }
-window.bkAsk = function(q){ return ask(q).map(function(t){ return { title:t.title, answer:answerOf(t).replace(/<[^>]+>/g, ''), path:t.go.path.slice(), go:t.go }; }); };
+window.bkAsk = function(q){ var ai = askI(q); return ai.hits.map(function(t){ return { title:t.title, intent:ai.intent, kind:t.how ? 'howto' : t.diag ? 'diagnosis' : 'topic', answer:answerOf(t).replace(/<\/(li|p|div)>/g, '$& ').replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), path:t.go.path.slice(), go:t.go }; }); };
 window.bkAskTopics = function(){ return T.concat(generated()).map(function(t){ return { title:t.title, go:t.go, optional:!!t.optional, generated:!!t.gen }; }); };
 window.bkAskGo = function(go){ window.__bkAskLast = [{ go:go }]; take(0); };
 
@@ -31217,10 +31306,12 @@ var css = '.bk-ask{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line
  + '#bk-ask-fab{position:fixed;left:18px;bottom:62px;z-index:80;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;font-size:11px;background:#3e6fb0;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}'
  + '#bk-ask-pop{position:fixed;inset:0;z-index:2100;background:rgba(10,16,22,.55);display:none;align-items:flex-start;justify-content:center;padding-top:10vh}#bk-ask-pop.open{display:flex}#bk-ask-pop .box{width:min(620px,92vw);max-height:80vh;overflow-y:auto;background:var(--surface,#fff);color:var(--ink,#1c2833);border-radius:12px;padding:6px}#bk-ask-pop .bk-ask{margin:8px;border-left-width:1px}'
  + '@media print{#bk-ask-fab,#bk-ask-pop{display:none !important}.bk-ask-flash{outline:0 !important;animation:none}}@media (max-width:760px){.bk-ask-r{flex-direction:column}#bk-ask-fab{left:auto;right:12px;bottom:64px;padding:7px 12px;font-size:11px;opacity:.92}}';
+css += '.bk-ask-steps{margin:6px 0 2px 18px;padding:0}.bk-ask-steps li{margin:3px 0}.bk-ask-a p{margin:6px 0}.bk-ask-drv{margin:4px 0 4px 18px;padding:0}.bk-ask-drv li{margin:2px 0}';
 var st = document.createElement('style'); st.id = 'bk-ask-css'; st.textContent = css; document.head.appendChild(st);
 
 document.addEventListener('click', function(e){
   var t = e.target; if(!t || !t.closest) return;
+  var fl = t.closest('.bk-ask-fld'); if(fl){ e.preventDefault(); var pp = document.getElementById('bk-ask-pop'); if(pp) pp.classList.remove('open'); if(typeof window.bkInputsGo === 'function') window.bkInputsGo(fl.getAttribute('data-k')); return; }
   var go = t.closest('.bk-ask-go'); if(go){ take(Number(go.getAttribute('data-i'))); return; }
   var b = t.closest('.bk-ask-b'); if(b){ run(b.getAttribute('data-box')); return; }
   var ex = t.closest('.bk-ask-ex a'); if(ex){ e.preventDefault(); run(ex.getAttribute('data-box'), ex.getAttribute('data-q')); return; }
