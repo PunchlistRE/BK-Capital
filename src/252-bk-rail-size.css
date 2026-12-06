@@ -1,0 +1,12 @@
+/* SIDEBAR SIZE. The sidebar keeps the type sizes it had before the 5 December type-scale pass (that pass shrank it to 11/10/9 px and it lost its detail): page names 12.5 px, group captions 10.5 px, the project name 15 px, status legend and tags back to their earlier sizes. Colors, structure and behavior are untouched; only the sizes (and the status tag's side padding) are set here. Desktop and the phone drawer alike. */
+html body .rail .rail-head, html body .rail .bk-rail-toggle{ font-size:13px; }
+html body .rail .rail-head h1{ font-size:15px; }
+html body .rail .rail-head p{ font-size:11.5px; line-height:17.25px; }
+html body .rail .rail-head .eyebrow{ font-size:9.5px; letter-spacing:1.33px; }
+html body .rail .pg-legend{ font-size:11px; line-height:13.2px; padding:12px; margin:12px; gap:8px 12px; }
+html body .rail .pg-legend span{ font-size:11px; line-height:13.2px; }
+html body .rail .rail-item, html body .rail .rail-item .name{ font-size:12.5px; line-height:16.25px; }
+html body .rail .rail-sub{ font-size:10.5px; letter-spacing:.63px; }
+html body .rail .grp-tag{ font-size:9px; }
+html body .rail .pg-tx{ font-size:10px; line-height:10px; letter-spacing:.4px; padding:3px 8px; gap:5px; }
+html body .rail .rail-foot{ font-size:10.5px; line-height:16.8px; }
