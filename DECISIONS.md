@@ -1,0 +1,48 @@
+# Decisions: established, with rationale. Do not change casually.
+
+Format: decision; why; source; what would justify revisiting. "Owner" = stated by the owner in a session. Dates are 2026.
+
+## Process
+| # | Decision | Why | Source |
+|---|---|---|---|
+| P1 | No merging or deploying without the owner's approval; no PRs unless asked | Merging to `main` deploys production automatically | owner, repeatedly |
+| P2 | No unrelated changes; separate visual fixes from calculation/validation changes | Keeps risk and review small; protects financial logic | owner, 12-05/12-06 |
+| P3 | Report actual test results; never call work complete on assumption; keep open items open ("Safari alignment: keep open until tested") | The owner was misled by "done" claims before | owner |
+| P4 | Never weaken or delete tests; update stale expectations with the reason written; identify the exact failing assertion first | Tests are the product's trust mechanism | `ROADMAP.md` standing rules |
+| P5 | Do not update `audit/pdf_baseline/` without approval | Baselines encode approved PDF output | owner |
+| P6 | Show a preview (desktop and phone) before building a design change; one page at a time | Several redesigns were rejected after being built | owner, 12-06 |
+| P7 | Do not run the full regression locally for every small change; scope tests to the change; CI is the safety net | The owner was waiting on 30-minute runs | owner, 12-06; `ARCHITECTURE.md` section 3 |
+
+## Product
+| # | Decision | Why | Source |
+|---|---|---|---|
+| D1 | A deal must never look better than the quality of its information | Core promise | `ROADMAP.md` |
+| D2 | No silent defaults; unsupported structures are flagged, never approximated | Trust | `ROADMAP.md` |
+| D3 | An input lives on the page of the model that uses it | The owner should not hunt for an input on an unrelated page | owner, 12-06 (stated as principle; apply to new inputs) |
+| D4 | The engine computes; pages only display; fixers are display-only | Single source of truth for numbers | architecture |
+| D5 | No real AI provider and no deal figures leave the browser without separate approval | Confidentiality | `ROADMAP.md` |
+| D6 | Calculations are not changed to accommodate labeling | Preserve methodology | `ROADMAP.md` |
+
+## Design (details in `DESIGN_SYSTEM.md`)
+| # | Decision | Why | Source |
+|---|---|---|---|
+| G1 | Home is not redesigned; the open project card sits above the list | Every restyle attempt was rejected; the owner liked the card on top | owner, 12-06 |
+| G2 | Numbers right; text, dates, choices left; do not change this convention | An attempt to change it angered the owner | owner, 12-06 |
+| G3 | Sidebar keeps pre-5-December sizing; status squares dark green / navy / amber / darker grey, 9.3 px; keep sidebar tags and amber step chips | Owner preference after comparing screenshots | owner, 12-06 |
+| G4 | Navy "In Progress" stays navy despite low contrast; its light ring is what the 3:1 test measures | Owner: fits the institutional look | owner, 12-06; PR #371 |
+| G5 | Restrained, consistent styling platform-wide (revisit as a separate pass) | Mixed colored/neutral controls rejected | owner, 12-05 |
+| G6 | The product must work in every browser; Chrome is the main one | Most users use Chrome | owner, 12-06 |
+
+## Technical
+| # | Decision | Why |
+|---|---|---|
+| T1 | One built `index.html` from `src/` parts; commit the build | Simple deploy; CI checks the build is current |
+| T2 | Overrides use higher specificity, not edits to old rules, unless the rule is wrong | Many older `!important` rules; load order is semantics |
+| T3 | Desktop-only layout rules are scoped with `@media (min-width:761px)` | An unscoped `flex:0 0 266px` once leaked onto phones and broke the audit |
+| T4 | A table with drop-downs is excluded from the 148 px value-column rule | The rule leaked onto the Depreciation tables |
+| T5 | Edits in `src/252-bk-rail-size.css` only set sizes/colors; sidebar structure comes from the registry | Keeps sidebar faithful to the engine's groups |
+
+## Open, undecided
+- The mobile table-standardization pass for 10 crushed columns (`audit/OUTSTANDING.md`).
+- Inputs and Overview sub-tabs: direction approved, the simplified Inputs preview not yet approved (`PROJECT_STATE.md`).
+- Whether to raise the CI per-section timeout for section 131.

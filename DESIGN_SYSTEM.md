@@ -1,0 +1,41 @@
+# Design system: governing visual and interaction rules
+
+Sources: owner instructions in session, `docs/design-audit.md` (the product's recorded design decisions and the mistakes to avoid), `docs/design-system.html`, `src/007-style.css` (tokens), the code. **Check the code for current values**; where this document and the code disagree, investigate (see `CLAUDE.md`).
+
+## Principles
+1. **Restrained and consistent.** One look across the platform; not a mix of colored and neutral controls. The owner rejected colorful or gimmicky restyles of Home several times. Do not restyle without a preview and approval.
+2. **Keep what exists.** Existing conventions are decisions (`docs/design-audit.md` section 2). Fix inconsistencies inside them; do not invent a new philosophy or token set.
+3. **Institutional, dense, readable.** Financial-model look: clear hierarchy, quiet color, status shown with small marks rather than loud banners.
+4. **Preview before building** anything the owner has not specified exactly; separate previews for desktop and phone; one page at a time.
+
+## Alignment and numbers
+- Numbers right-aligned; text, dates and choices left-aligned; consistent financial formatting. In forms this is enforced by `data-bk-al` (`src/188`, `189`): a number with or without a unit ("years") is right; words, dates (`1/1/2027`, `Dec 2031`) and drop-downs are left.
+- Tables: columns sized by the cell authority (`--bk-cw`, `src/110`/`111`); table standard in `src/209`; value columns on input pages are one width (148 px on `bk-grid4` pages without drop-downs).
+
+## Controls
+- Form boxes on desktop: 266 px wide, 30 px high (`--bk-w-form`, `--bk-fh`), every box in a column the same width. Table input boxes 131 x 24 px on the four input-table pages. Benchmarks (85 px) and Sensitivity (89 px) input widths are intentionally unchanged.
+- Touch targets 40 px on phones.
+- Buttons: one solid primary style, secondary neutral; no extra colors for emphasis.
+
+## Sidebar
+- Dark slate in both themes. Group labels 10 px bold caps; page names 12.5 px; sub-captions 10.5 px (`src/252-bk-rail-size.css`). Pre-5-December sizing is the approved look; do not shrink it again.
+- Status squares 9.3 px: completed `#1a9650`, in progress navy `#1f4f9f` (owner's choice; carries a light 1 px ring because navy on dark slate is under 3:1), needs review `#f5a81c`, not started `#848c95`, N/A dashed outline. Tokens `--ds-st-*` in `src/007`. The status tag beside a group name has no bullet, centered text.
+- Keep the sidebar status tags and the amber step chips.
+
+## Home
+Leave it as it was. The open project's card (toolbar, photo, name) sits above the project list; project rows use fixed grid columns so status chips and bars line up.
+
+## Responsive rules
+- Breakpoints used in CSS: 760/761 px (phone/desktop), 720, 900 (drawer), 1399 for header tab width. Test at 1440, 1024 and 390 px.
+- Phone: no sideways page scroll; a table that must scroll carries the "Scroll sideways" cue; ordinary input tables stack into cards (`bk-m-stack`): label first, value / status / action on one line below. The Inputs Index first column is 286 px wide on a 390 px phone.
+- Drop-downs must show their longest label (phone form selects use 8 px side padding).
+- Print is always the light theme on US Letter with no ink in the 0.2 in margin ring (`print_light_test`).
+
+## Color rules
+- New color literals fail `design_tokens_test` (ratchet in `audit/design_tokens_baseline.json`). Reuse tokens and existing colors; change a token's value rather than adding a color.
+- Contrast: symbols 3:1, strip text 4.5:1 (`verify_stage1_test`).
+
+## Known gaps (not decided)
+- Neutral styling for other desktop pages is to be revisited as one separate pass.
+- A "BlackRock-model" polish pass was requested; it needs a specific proposed list approved first.
+- Safari/WebKit rendering is unverified.

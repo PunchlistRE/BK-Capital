@@ -1,5 +1,7 @@
 # AI handoff: BK Capital (Punchlist Capital underwriting platform)
 
+> **This file is a dated snapshot with full evidence.** The living documents are `CLAUDE.md` (startup briefing), `PROJECT_STATE.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `DESIGN_SYSTEM.md` and `PROJECT_BIBLE.md`; a new session reads those, not this file, unless it needs the evidence.
+
 Written 2026-12-06 for the next AI (or engineer) taking over development. Read this first, then `ROADMAP.md`, `src/README.md` and `audit/README.md`.
 
 **How to read this document.** Items marked **[VERIFIED]** were observed directly in this session (a command run, a CI log read, a screenshot taken) and the evidence is named. Items marked **[ASSUMPTION]** or **[NOT VERIFIED]** were not checked and must be confirmed before relying on them. Nothing here is guessed silently.
