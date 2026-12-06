@@ -56,6 +56,18 @@ function fitSelects(vp){
     var o = el.options[el.selectedIndex], text = o ? o.text : ''; if(!text) return; var r = el.getBoundingClientRect(); if(r.width < 2) return;
     var need = needOf(el, text); if(need > r.width + 1.5){ var w = Math.ceil(need) + 2; el.style.setProperty('width', w + 'px', 'important'); el.style.setProperty('min-width', w + 'px', 'important'); el.style.setProperty('max-width', '100%', 'important'); el.setAttribute('data-bk-fit', '1'); } });
 }
+/* ALIGNMENT in a form (display only): a number reads from the right edge (percent, dollars, counts, with or without a unit such as "years"); words, dates and choices read from the left. One rule for every box, input, choice or calculated value. */
+var NUMTXT = /^[\s\d,.\-+\/−()x%$]*(\s*(years?|yrs?|months?|mos?|units?|sf|gsf|x))?\s*$/i;
+function alignOf(el){
+  var tag = el.tagName; if(tag === 'SELECT') return 'l';
+  var t = String(el.getAttribute('type') || 'text').toLowerCase(); if(t === 'date' || t === 'month') return 'l';
+  var s = String(tag === 'INPUT' ? (el.value || el.getAttribute('placeholder') || '') : txt(el)).trim();
+  if(DATEPAT.test(s) || /^m\/d\/y/i.test(s)) return 'l';
+  var h = HANDLER.exec(String(el.getAttribute('onchange') || '') + String(el.getAttribute('oninput') || '')); if(h) return h[1] === 'text' ? 'l' : 'r';
+  if(s === '' || s === '-' || s === '–') return tag === 'INPUT' && el.classList.contains('num') ? 'r' : 'l';
+  return NUMTXT.test(s) ? 'r' : 'l';
+}
+function alignForms(vp){ vp.querySelectorAll('.ae-form :is(' + SEL + ')').forEach(function(el){ if(el.getAttribute('data-bk-w') === 'free') return; var a; try { a = alignOf(el); } catch(e){ a = null; } if(a) put(el, 'data-bk-al', a); }); }
 function run(){
   var vp = document.getElementById('viewport'); if(!vp) return;
   vp.querySelectorAll(SEL).forEach(function(el){
@@ -66,6 +78,7 @@ function run(){
     var k; try { k = kindOf(el); } catch(e){ k = null; } if(k) mark(el, k);
   });
   try { fitSelects(vp); } catch(e){}
+  try { alignForms(vp); } catch(e){}
 }
 var q = false; function schedule(){ if(q) return; q = true; requestAnimationFrame(function(){ q = false; try { run(); } catch(e){} }); }
 window.bkDisplayPass(schedule); window.bkFieldWidths = run;

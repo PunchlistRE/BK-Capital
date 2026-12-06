@@ -37,3 +37,10 @@ html body #viewport .ae-form > div > [data-bk-w]{ margin-right:0; }
 @media (min-width:761px){ html body #viewport table.fin.bk-grid4:not(:has(td.v select)) thead th.bk-value-head{ --bk-cw:148px !important; } }
 /* phone: a full-width form drop-down gives its words 4 px more room so the longest label ("Forward 12 months NOI after reserves") is not cut off */
 @media (max-width:760px){ html body #viewport .ae-form select{ padding-left:8px !important; padding-right:8px !important; } }
+/* alignment in a form (src/188 sets data-bk-al): numbers read from the right, words, dates and choices from the left, the same in an input, a choice and a calculated box. Desktop only: a phone form is already one left-aligned column. */
+@media (min-width:761px){
+  html body #viewport:not(#bk-al) .ae-form :is(input,select)[data-bk-al="l"]{ text-align:left !important; text-align-last:left !important; }
+  html body #viewport:not(#bk-al) .ae-form :is(input,select)[data-bk-al="r"]{ text-align:right !important; }
+  html body #viewport:not(#bk-al) .ae-form span.ae-ro[data-bk-al="l"]{ justify-content:flex-start !important; text-align:left !important; }
+  html body #viewport:not(#bk-al) .ae-form span.ae-ro[data-bk-al="r"]{ justify-content:flex-end !important; text-align:right !important; }
+}
