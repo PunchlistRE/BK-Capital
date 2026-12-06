@@ -1,6 +1,26 @@
 # Covenant validation: discrepancy report
 
-Status: **for owner review. No production calculation changed.** Produced by `audit/covenant_run.js` and `audit/covenant_ref.py` (covenant reference, branch `claude/covenant-validation`). Nothing here is merged.
+Status: **corrections implemented on this branch (owner-approved F1 to F7); for review, not merged.** The original findings below are kept as written, then the resolution. Produced by `audit/covenant_run.js` and `audit/covenant_ref.py` (covenant reference, branch `claude/covenant-validation`). Nothing here is merged.
+
+## Resolution (owner decisions applied)
+
+Verified by the independent reference on the same 64 deals (54,440 checks, no unexplained differences) and by `audit/covenant_fix_test.js` (161 output assertions; against the pre-fix build 115 fail, across every finding F1 to F7, so the tests detect the defects).
+
+| ID | Decision | What changed | Before | After |
+|---|---|---|---|---|
+| F6 | Fix the development NOI data path (calculation defect) | Development monthly rows now carry `noiBeforeReserves` (NOI plus the month's reserves, which grow at the opex rate; none for a user-entered stabilized NOI). `bkLenderNoi` therefore reads either basis. `src/019` | Fixture on the after basis: NOI $0, DSCR 0.00x, monthly WATCH 23. | After basis: annual DSCR 1.247x / 1.281x / 1.320x, monthly WATCH 0. |
+| F2 | Correct to the permanent loan | QA coverage on a development deal is the lowest tested annual coverage of the permanent loan, absent before takeout. `src/082` | 7.98x (land loan) | 1.25x |
+| F3 | Respect the lender NOI basis | Debt Yield at Close = lender-basis NOI / loan. `src/080` | 10.00% | 9.73% (after-reserves deal) |
+| F4 | Show both, labelled | Financing Compare shows DSCR and stressed DSCR on the amortizing payment (sizing basis) and on the actual payment, plus both annual debt services. Sizing unchanged. `src/164` | 1.13x / 1.02x only | 1.13x / 1.02x (amortizing) and 1.30x / 1.17x (actual, interest-only) |
+| F5 | Strict everywhere | The 0.0001 tolerance is removed from the annual tests. `src/026`, `src/190` | Minimum 0.00005 above actual: annual PASS, summary and monthly WATCH | FAIL / WATCH on all surfaces |
+| F1 | Preserve both bases; label | The development Covenant Monitor states that the loan is sized on the forward 12 months and tested on each month, on the deal's lender NOI basis. `src/190` | unlabelled | labelled |
+| F7 | Preserve both; label | Debt and QA coverage are labelled "year-1 underwriting NOI" (and the payment basis on the Debt page); the Covenant Monitor continues to say it tests the monthly cash flow. `src/080`, `src/082` | unlabelled | labelled |
+
+**One effect to note (F6 and F1 together).** The development covenant previously tested NOI after reserves while its label and the loan sizing said "before reserves". It now tests the basis the deal selects, so on the default basis the development fixture's monthly WATCH months fall from 9 to 0 and its annual DSCR rises from 1.22x to 1.25x (as sized). This is the setting being honoured, not a change to the loan sizing, the cash flows or the returns, none of which moved.
+
+Not changed: loan sizing, cash flows, waterfall, returns, forward NOI methodology.
+
+---
 
 ## How to read this report
 

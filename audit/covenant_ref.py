@@ -271,7 +271,6 @@ def acquisition(deal):
         pay0 = 12 * dm[0]['payment'] if dm else 0.0   # F4 corrected: the actual payment (interest-only while the loan is) beside the amortizing sizing basis
         r2 = S.get('Financing Compare') and rowof(S['Financing Compare'], 'Lender DSCR on the actual payment, base')
         if r2 and pay0: show(nm + ' Financing Compare base DSCR (actual payment)', r2[1], stmt / pay0)
-                    'Lender DSCR, base = NOI / amortizing payment (the lender\'s sizing basis), beside interest and fee totals taken from the actual interest-only schedule', 'DSCR on the loan\'s actual payment (Debt page, Covenant Monitor), or both shown with their bases', (stmt / (12 * pmt_am), stmt / ds1), nm, 'Show the going-in DSCR on the actual payment beside the amortizing sizing DSCR, and label each with its basis; no calculation changes')
     r = S.get('Financing Compare') and rowof(S['Financing Compare'], 'Lender DSCR on the amortizing payment, stressed')
     if r and a1 and pmt_am: show(nm + ' Financing Compare stressed DSCR (amortizing payment)', r[1], stmt * 0.9 / (12 * pmt_am))
     r2 = S.get('Financing Compare') and rowof(S['Financing Compare'], 'Lender DSCR on the actual payment, stressed')
