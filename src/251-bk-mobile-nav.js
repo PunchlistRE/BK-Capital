@@ -21,8 +21,8 @@
     core.sort(function(a, b){ return CORE.indexOf(a.getAttribute('data-nav-tab')) - CORE.indexOf(b.getAttribute('data-nav-tab')); });
     bar._tabs = core; bar._rest = rest;
     var html = core.map(function(t, i){ var id = t.getAttribute('data-nav-tab'), on = t.classList.contains('on');
-      return '<button type="button" data-i="' + i + '"' + (on ? ' class="on" aria-current="page"' : '') + '><b aria-hidden="true">' + (ICON[id] || '\u2022') + '</b><span>' + esc(label(t)) + '</span></button>'; }).join('')
-      + (rest.length ? '<button type="button" data-bk-more-open="1" aria-haspopup="dialog"' + (rest.some(function(t){ return t.classList.contains('on'); }) ? ' class="on"' : '') + '><b aria-hidden="true">' + ICON.more + '</b><span>More</span></button>' : '');
+      return '<button type="button" data-i="' + i + '"' + (on ? ' class="on" aria-current="page"' : '') + '><span>' + esc(label(t)) + '</span></button>'; }).join('')
+      + (rest.length ? '<button type="button" data-bk-more-open="1" aria-haspopup="dialog"' + (rest.some(function(t){ return t.classList.contains('on'); }) ? ' class="on"' : '') + '><span>More</span></button>' : '');
     if(bar._html !== html){ bar.innerHTML = html; bar._html = html; }
     /* the "More" button sits in the flow row beside undo / redo */
     var right = f.querySelector('.bk-flow .bk-flow-right');

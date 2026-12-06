@@ -60,16 +60,15 @@
 #bk-bottomnav, #bk-more-sheet{ display:none; }
 @media (max-width:760px){
   #bk-bottomnav:not([hidden]){ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:60; height:calc(60px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); background:var(--surface); border-top:1px solid var(--line); }
-  #bk-bottomnav button{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border:0; background:transparent; color:var(--muted); font:inherit; font-size:11px; font-weight:600; line-height:1.15; text-align:center; padding:4px 2px; cursor:pointer; position:relative; }
-  #bk-bottomnav button b{ font-size:17px; line-height:1; font-weight:700; }
-  #bk-bottomnav button span{ display:block; max-width:100%; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  #bk-bottomnav button{ flex:1 1 0; letter-spacing:0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border:0; background:transparent; color:var(--muted); font:inherit; font-size:11px; font-weight:600; line-height:1.15; text-align:center; padding:4px 2px; cursor:pointer; position:relative; }
+    #bk-bottomnav button span{ display:block; max-width:100%; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   #bk-bottomnav button.on{ color:var(--ds-accent); }
-  #bk-bottomnav button.on::before{ content:""; position:absolute; top:0; left:22%; right:22%; height:3px; border-radius:0 0 3px 3px; background:var(--ds-accent); }
+  #bk-bottomnav button.on::before{ content:""; position:absolute; top:0; left:12%; right:12%; height:2px; border-radius:0; background:var(--ds-accent); }
   #bk-more-sheet{ display:block; position:fixed; inset:0; z-index:80; }
   #bk-more-sheet .bk-more-scrim{ position:absolute; inset:0; background:rgba(10,20,35,.45); }
-  #bk-more-sheet .bk-more-panel{ position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-radius:var(--ds-r3) var(--ds-r3) 0 0; padding:8px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:6px; max-height:80vh; overflow:auto; }
+  #bk-more-sheet .bk-more-panel{ position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-radius:var(--ds-r2) var(--ds-r2) 0 0; padding:8px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:0; max-height:80vh; overflow:auto; }
   #bk-more-sheet .bk-more-grip{ width:40px; height:4px; border-radius:2px; background:var(--line); align-self:center; margin-bottom:4px; }
-  #bk-more-sheet button{ min-height:48px; border:1px solid var(--line); border-radius:var(--ds-r3); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; text-align:left; padding:0 14px; cursor:pointer; }
+  #bk-more-sheet button{ min-height:48px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; text-align:left; padding:0 14px; cursor:pointer; }
   #bk-more-sheet .bk-more-h{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:6px 4px 0; }
   #bk-more-sheet button.bk-more-cancel{ text-align:center; color:var(--muted); }
 }
