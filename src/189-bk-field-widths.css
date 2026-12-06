@@ -24,7 +24,8 @@ html body #viewport table.ae-grid td[data-bk-wc="l"]{ width:var(--bk-w-l); }
 html body #viewport table.ae-grid td[data-bk-wc="c"]{ width:var(--bk-w-c); }
 @media (max-width:760px){ html body #viewport [data-bk-w]{ max-width:100% !important; } }
 /* in a label-and-value form every box of a column is the same width, whatever it holds (a percent, a dollar amount, text or a choice): the left and right edges line up down the page */
-html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ width:var(--bk-w-form,266px) !important; min-width:var(--bk-w-form,266px) !important; max-width:var(--bk-w-form,266px) !important; flex:0 0 var(--bk-w-form,266px) !important; }
+html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ width:var(--bk-w-form,266px) !important; min-width:var(--bk-w-form,266px) !important; max-width:var(--bk-w-form,266px) !important; }
+@media (min-width:761px){ html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ flex:0 0 var(--bk-w-form,266px) !important; } }
 html body #viewport .ae-form > div > [data-bk-w]{ margin-right:0; }
 @media (max-width:760px){ html body #viewport .ae-form [data-bk-w]{ width:100% !important; min-width:0 !important; max-width:100% !important; } }
 /* a drop-down in a form is one standard width, 266 px, the same for every one: wide enough for the longest label on the Valuation form ("Forward 12 months NOI after reserves"). Uniformity comes first; a phone keeps the full-width rule above. */
@@ -33,4 +34,6 @@ html body #viewport .ae-form > div > [data-bk-w]{ margin-right:0; }
 @media (min-width:761px){ html body #viewport .ae-form :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,span.ae-ro):not([data-bk-w="free"]){ box-sizing:border-box; width:var(--bk-w-form,266px); min-width:var(--bk-w-form,266px); max-width:var(--bk-w-form,266px); flex:0 0 var(--bk-w-form,266px); height:var(--bk-fh); }
   html body #viewport .ae-form span.ae-ro:not([data-bk-w="free"]){ display:inline-flex; align-items:center; justify-content:flex-end; padding:0 8px; white-space:nowrap; overflow:hidden; } }
 /* key-value input pages (Inputs, Operating, Debt, Returns and the rest of the bk-grid4 pages): the cell authority (src/110, 111) sizes each column to its content through --bk-cw, so the value column differed from page to page; it is set to one width here, which makes every value box the same size */
-@media (min-width:761px){ html body #viewport table.fin.bk-grid4 thead th.bk-value-head{ --bk-cw:148px !important; } }
+@media (min-width:761px){ html body #viewport table.fin.bk-grid4:not(:has(td.v select)) thead th.bk-value-head{ --bk-cw:148px !important; } }
+/* phone: a full-width form drop-down gives its words 4 px more room so the longest label ("Forward 12 months NOI after reserves") is not cut off */
+@media (max-width:760px){ html body #viewport .ae-form select{ padding-left:8px !important; padding-right:8px !important; } }
