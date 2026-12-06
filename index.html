@@ -2625,6 +2625,8 @@ function bkDevMonthlyReturnsV12(){
    const opYear=Math.max(1,Math.ceil((mo-x.stab+1)/12));
    const annualNOI=isOperating?noiAtYear(opYear):0;
    const noi=isOperating?annualNOI/12+leaseDelta(mo):((ramp&&!LCR.deficitFunded)?ramp.after:0);
+   /* the month's replacement reserves (a cost that grows at the opex rate, as noiAtYear above), so the row carries NOI before reserves as well as after: the lender-NOI reader (bkLenderNoi) takes either basis from it. 0 before the operating curve and for a user-entered stabilizedNOI, which cannot be split. */
+   const reservesMo=isOperating?reserves0*Math.pow(1+opexGrowthDev,opYear-1)/12:0;
    const egiMo=isOperating?y1EGI/12:(ramp?ramp.egi:0);
    const assetFee=egiMo*Number(s.assetMgmtPct||0);
    const pd=permByMo[mo]||{payment:0,end:permBal}; let ds=Number(pd.payment||0); permBal=Number(pd.end===undefined?permBal:pd.end);
@@ -2645,7 +2647,7 @@ function bkDevMonthlyReturnsV12(){
    /* opShort is the month's operating cash shortfall (negative NOI while the building leases up, an asset fee or leasing capital with no income to pay it) that the partners fund when it falls.
       It is a component of wfContrib, named so the contributions can be reconciled to the funding ledger (equity) plus the takeout equity plus this. */
    const otherCF=cf+equityDraw+refiEq, opShort=Math.max(0,-otherCF), wfContrib=equityDraw+refiEq+opShort, wfDist=Math.max(0,otherCF);
-   rows.push({m:mo,y:Math.ceil(mo/12),dt,resRelease:resRel,resOp,egi:egiMo,noi,leaseCap:leaseCapMo,reserve:0,ds,assetFee,sale,dispoFee,payoff,refi,refiEq,equityDraw,eqDraw:(mo===1?equityDraw:0),cf,grossSale,wfContrib,wfDist,opShort});
+   rows.push({m:mo,y:Math.ceil(mo/12),dt,resRelease:resRel,resOp,egi:egiMo,noi,noiBeforeReserves:noi+reservesMo,leaseCap:leaseCapMo,reserve:0,ds,assetFee,sale,dispoFee,payoff,refi,refiEq,equityDraw,eqDraw:(mo===1?equityDraw:0),cf,grossSale,wfContrib,wfDist,opShort});
    values.push(cf);dates.push(dt);
  }
  const irr=bkXirrClose(values,dates,start,-(rows[0]?Number(rows[0].eqDraw)||0:0)),dist=rows.reduce((z,r)=>z+r.wfDist,0),contrib=rows.reduce((z,r)=>z+r.wfContrib,0),moic=contrib?dist/contrib:0;
@@ -3754,7 +3756,7 @@ RENDERERS['Covenant Monitor'] = function(){
     const ln = bkLenderNoi(a, s);   /* the NOI the lender tests use (the deal's basis), as the loan sizing */
     const dscr = ds.payment ? ln/ds.payment : Infinity;
     const dy = ds.ending ? ln/ds.ending : Infinity;
-    const dscrPass = dscr>=minDSCR-0.0001, dyPass = !cov.has || dy>=minDY-0.0001;   /* no covenant entered: nothing to test */
+    const dscrPass = dscr>=minDSCR, dyPass = !cov.has || dy>=minDY;   /* no covenant entered: nothing to test */
     return {y:a.y, noi:ln, ds:ds.payment, ending:ds.ending, dscr, dy, dscrPass, dyPass};
   });
   const heads = rows.map(r=>`<th>Year ${r.y}</th>`).join('');
@@ -10734,9 +10736,9 @@ function panel(){
     + '<tr><td class="rowlabel" data-bk-align="text">Closing equity</td><td class="v">'+money((Number(d.equity)||0)+(Number((d.s||{}).rateCapCost)||0))+'</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Loan to Value</td><td class="v">'+pct(d.ltv)+'</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Loan to Cost</td><td class="v">'+pct(d.ltc)+'</td></tr>'
-    + '<tr><td class="rowlabel" data-bk-align="text">Debt Service Coverage</td><td class="v">'+(Number(d.dscr)||0).toFixed(2)+'x</td></tr>'
+    + '<tr><td class="rowlabel" data-bk-align="text">Debt Service Coverage (year-1 underwriting NOI, '+(d.pmtBasis==='INTEREST-ONLY'?'interest-only payment':'amortizing payment')+')</td><td class="v">'+(Number(d.dscr)||0).toFixed(2)+'x</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Debt Yield at Close</td><td class="v">'
-    +   (d.loan>0 ? pct(d.op.noi/d.loan) : 'n/a') + '</td></tr>'
+    +   (d.loan>0 ? pct((Number(d.dscrNoi)||0)/d.loan) : 'n/a') + '</td></tr>'
     + '</tbody></table></div>';
 
   return controls + constraints;
@@ -11770,7 +11772,9 @@ extend('QA','w1QA', function(o){
       + (units ? band('NOI per Unit', c.noi/units, 2000, 80000, function(v){return money(v);}) : '')
       + (gsf   ? band('Cost per SF', price/gsf, 50, 1500, function(v){return money(v);}) : '')
       + (units ? band('Cost per Unit', price/units, 50000, 2000000, function(v){return money(v);}) : '')
-      + (d && d.loan ? band('Debt Service Coverage', d.dscr, 1.05, 3.00, function(v){return mult(v);}) : '')
+      + (function(){ var dv = typeof bkDevDebtView === 'function' ? bkDevDebtView() : null;   /* a development deal is financed by its permanent loan, not the acquisition loan bkDebt sizes off the land price: read the permanent loan's lowest tested annual coverage, and show nothing before a takeout */
+        if(dv){ var t = dv.years.filter(function(a){ return a.tested && a.ds > 0; }).map(function(a){ return a.noi / a.ds; }); return t.length ? band('Debt Service Coverage (permanent loan, lowest tested year)', Math.min.apply(null, t), 1.05, 3.00, function(v){return mult(v);}) : ''; }
+        return d && d.loan ? band('Debt Service Coverage (year-1 underwriting NOI)', d.dscr, 1.05, 3.00, function(v){return mult(v);}) : ''; })()
       + band('Levered XIRR', Number(x && x.irr), 0.00, 0.40, function(v){return pct(v);});
     blocks += wrapTable('Economic Reasonableness Bands',
       '<tr><th class="rowlabel-h">Metric</th><th>Value</th><th style="text-align:left">Expected Band</th><th>Status</th></tr>', bands)
@@ -29173,10 +29177,13 @@ function evalAlt(alt, cfg){
     var add = function(k){ var base = ov[k] !== undefined ? ov[k] : sv[k]; if(base != null && base !== '' && isFinite(Number(base))) ov[k] = Number(base) + shock; };
     add('debtIndexRate'); for(var y = 1; y <= 10; y++) add('debtIndexY' + y); if(ov.debtCap == null && sv.debtCap > 0) ov.debtCap = Number(sv.debtCap) + shock; else if(ov.debtCap > 0) ov.debtCap += shock;
     /* the loan stays the size it was: only the payment is read from the shocked run */
-    st = safe(function(){ return runWith(Object.assign({}, ov, { acqLTV:lev.ltv > 0 ? lev.ltv : (alt.ov || {}).acqLTV }), function(){ var m = bkMonthlyReturns(); return { pmtAm:num(m.d.pmtAmortizing), loan:num(m.d.loan) }; }); }, null);
+    st = safe(function(){ return runWith(Object.assign({}, ov, { acqLTV:lev.ltv > 0 ? lev.ltv : (alt.ov || {}).acqLTV }), function(){ var m = bkMonthlyReturns(); return { pmtAm:num(m.d.pmtAmortizing), pmt:num(m.d.pmt), loan:num(m.d.loan) }; }); }, null);
   }
   var ds = st && st.loan > 0 ? st.pmtAm * 12 * (lev.loan / st.loan) : res.annualDS;
-  res.stressDscr = ds > 0 ? lev.dscrNoi * (1 - cfg.noiStress) / ds : NaN; res.stressNote = lev.rateType === 'Floating' ? 'index +' + cfg.rateStressBps + ' bps and NOI -' + (cfg.noiStress * 100).toFixed(0) + '%' : 'NOI -' + (cfg.noiStress * 100).toFixed(0) + '% (a fixed rate does not move during the term)';
+  res.stressDscr = ds > 0 ? lev.dscrNoi * (1 - cfg.noiStress) / ds : NaN;
+  /* the same stress on the payment the loan actually makes (interest-only while its interest-only period runs): the amortizing figure above is the sizing basis */
+  res.annualDSActual = lev.pmt * 12; var dsA = st && st.loan > 0 ? st.pmt * 12 * (lev.loan / st.loan) : res.annualDSActual;
+  res.stressDscrActual = dsA > 0 ? lev.dscrNoi * (1 - cfg.noiStress) / dsA : NaN; res.stressNote = lev.rateType === 'Floating' ? 'index +' + cfg.rateStressBps + ' bps and NOI -' + (cfg.noiStress * 100).toFixed(0) + '%' : 'NOI -' + (cfg.noiStress * 100).toFixed(0) + '% (a fixed rate does not move during the term)';
   res.maturityInHold = lev.term > 0 && lev.hold > 0 && lev.term < lev.hold;
   return res;
 }
@@ -29216,7 +29223,7 @@ function render(){
   var row = function(lbl, f, note){ return '<tr><td style="' + cell + '">' + lbl + (note ? '<div style="font-size:11px;opacity:.7">' + note + '</div>' : '') + '</td>' + D.results.map(function(x){ return c(x, f); }).join('') + '</tr>'; };
   var rows = sec('Proceeds and equity') + row('Initial loan proceeds', function(x){ return M(x.lev.loan); }) + row('Required equity at closing', function(x){ return M(x.equityAtClose); }, 'after the loan, fees, rate cap and other upfront costs') + row('Loan-to-value / loan-to-cost', function(x){ return P(x.lev.ltv, 1) + ' / ' + P(x.lev.ltc, 1); }) + row('Binding sizing constraint', function(x){ return esc(bkBindingName(x.lev.binding) || '—'); })
     + sec('Upfront costs') + row('Origination fee', function(x){ return M(x.lev.fee); }) + row('Rate cap cost', function(x){ return M(x.lev.rateCapCost); }) + row('Other upfront costs', function(x){ return M(num(x.alt.other) || 0); }) + row('Total upfront', function(x){ return '<b>' + M(x.upfront) + '</b>'; })
-    + sec('Debt service and coverage') + row('Year-1 debt service (amortizing)', function(x){ return M(x.annualDS); }) + row('Lender DSCR, base (' + bkDscrBasis('lender') + ')', function(x){ return X(x.lev.dscrAm); }) + row('Lender DSCR, stressed', function(x){ return '<b>' + X(x.stressDscr) + '</b>'; }, esc(ok[0].stressNote)) + row('Debt yield', function(x){ return P(x.debtYield, 2); }) + row('Highest coupon in the hold', function(x){ return P(x.lev.maxCoupon, 2); }, 'matters for a floating loan')
+    + sec('Debt service and coverage') + row('Year-1 debt service, amortizing (the sizing basis)', function(x){ return M(x.annualDS); }) + row('Year-1 debt service, actual (' + 'as the loan pays it' + ')', function(x){ return M(x.annualDSActual); }, 'interest-only while the loan\'s interest-only period runs') + row('Lender DSCR on the amortizing payment, base (' + bkDscrBasis('lender') + ')', function(x){ return X(x.lev.dscrAm); }, 'the loan is sized on this basis') + row('Lender DSCR on the actual payment, base (' + bkDscrBasis('lender') + ')', function(x){ return X(x.lev.dscr); }, 'what the lender collects in year 1') + row('Lender DSCR on the amortizing payment, stressed', function(x){ return '<b>' + X(x.stressDscr) + '</b>'; }, esc(ok[0].stressNote)) + row('Lender DSCR on the actual payment, stressed', function(x){ return '<b>' + X(x.stressDscrActual) + '</b>'; }) + row('Debt yield', function(x){ return P(x.debtYield, 2); }) + row('Highest coupon in the hold', function(x){ return P(x.lev.maxCoupon, 2); }, 'matters for a floating loan')
     + sec('Financing economics over the hold (discounted at ' + P(cfg.disc, 2) + ')') + row('Interest, total', function(x){ return M(x.interest); }) + row('Fees, rate cap, other upfront', function(x){ return M(x.fees); }) + row('Prepayment penalty', function(x){ return M(x.penalty); }) + row('Total financing cost, undiscounted', function(x){ return M(x.totalCost); })
     + row('PV of interest', function(x){ return M(x.pvInterest); }) + row('PV of fees and penalties', function(x){ return M(x.pvFees + x.pvPenalty); }) + row('PV financing cost', function(x){ return '<b>' + M(x.pvCost) + '</b>'; }, 'interest + fees + penalties; principal is returned, not a cost') + row('Net PV of all financing cash flows', function(x){ return M(x.netPV); }, 'proceeds less every payment, fee and payoff; higher is better') + row('All-in cost of the loan (IRR of its cash flows)', function(x){ return P(x.allIn, 2); }, 'includes fees, balloon and prepayment; compare with the stated rate')
     + sec('Obligations at the comparison date') + row('Loan balance repaid at sale', function(x){ return M(x.lev.debtAtSale); }) + row('Loan matures', function(x){ return x.lev.term ? 'year ' + x.lev.term + (x.maturityInHold ? ' (inside the ' + x.lev.hold + '-year hold)' : '') : '—'; }) + row('Refinancing / payoff events', function(x){ return x.events.length ? x.events.map(function(e){ return 'month ' + e.m + ': ' + M(e.amount) + ' ' + esc(e.kind); }).join('<br>') : 'none before sale'; })
@@ -33524,13 +33531,13 @@ window.bkDevCovenantSheet = function(s, dv){
   var meta = { Property:s.name, Loan:dv.takeout ? money(dv.permLoan) : 'None', Rate:dv.takeout ? bkPct(dv.permRate) : '-', Amort:dv.takeout ? dv.permAmort + ' yrs' : '-', Currency:'USD' };
   var sidebarOf = function(card){ return sidebarShell(card + modelInfoCard('<div class="metric-row"><span class="k">Tab Group</span><span class="v">Debt</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>') + colorKeyCard()); };
   var inputs = '<div class="tbl-wrap" style="margin-top:16px;"><table class="fin"><caption>Covenant Inputs</caption><thead><tr><th class="rowlabel-h">Field</th><th>Value</th><th style="text-align:left">Units</th><th>Status</th></tr></thead><tbody>' + bkInput('Minimum Debt Yield Covenant', 'minDebtYield', '%', 'pct') + '</tbody></table></div>';
-  var desc = 'Annual lender DSCR and Debt Yield covenant tests against the permanent loan after takeout.';
+  var desc = 'Annual lender DSCR and Debt Yield covenant tests against the permanent loan after takeout. The loan is sized on the forward 12 months of NOI and tested here on each month\'s NOI, both on the deal\'s lender NOI basis (' + (typeof bkLenderNoiBasis === 'function' ? bkLenderNoiBasis(s) : 'before') + ' reserves).';
   if(!dv.takeout) return { title:'Covenant Monitor', crumbs:'Debt', desc:desc, meta:meta,
     main:'<div class="note-flag"><span>&#9432;</span><div><b>Not applicable -</b> ' + dv.reason + '</div></div>' + inputs,
     sidebar:sidebarOf('<div class="card"><div class="card-head">Covenant Status</div><div class="metric-list"><div class="metric-row"><span class="k">Overall</span><span class="v">' + na + '</span></div></div></div>') };
   var rows = dv.years.map(function(a){
     var dscr = a.tested ? a.noi / a.ds : NaN, dy = a.tested && a.ending > 0 ? (a.noi * 12 / a.months) / a.ending : NaN;
-    return { y:a.y, n:a.months, noi:a.noi, ds:a.ds, ending:a.ending, tested:a.tested, dscr:dscr, dy:dy, dscrPass:!a.tested || dscr >= minDSCR - 0.0001, dyPass:!a.tested || !cov.has || !isFinite(dy) || dy >= minDY - 0.0001 };
+    return { y:a.y, n:a.months, noi:a.noi, ds:a.ds, ending:a.ending, tested:a.tested, dscr:dscr, dy:dy, dscrPass:!a.tested || dscr >= minDSCR, dyPass:!a.tested || !cov.has || !isFinite(dy) || dy >= minDY };
   });
   var cell = function(r, ok){ return '<td class="' + (r.tested && !ok ? 'fail-cell' : '') + '">' + (!r.tested ? na : ok ? '<span class="status-chip pass">PASS</span>' : '<span class="status-chip fail">FAIL</span>') + '</td>'; };
   var v = function(r, x){ return '<td>' + (r.tested ? x : '-') + '</td>'; };
