@@ -29722,12 +29722,12 @@ window.BK_PRINT_RULES = CSS.slice(CSS.indexOf('@media print{') + 13, CSS.length 
 var pageStyle = null;
 function marginBoxes(){ try { var b = (navigator.userAgentData && navigator.userAgentData.brands || []).filter(function(x){ return /Chromium|Google Chrome|Microsoft Edge/.test(x.brand); }), v = b.length ? Math.max.apply(null, b.map(function(x){ return +x.version; })) : (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1]; return +v >= 131; } catch(e){ return false; } }
 function cssStr(t){ return '"' + String(t == null ? '' : t).replace(/[\\"]/g, '').replace(/[\r\n]+/g, ' ') + '"'; }
-function footerBoxes(name){ var svg = (window.__bkPrintLogo || '').replace(/<svg /, '<svg width="40" height="38" ').replace(/\s+/g, ' ');
+function footerBoxes(name){ var svg = (window.__bkPrintLogo || '').replace(/<svg /, '<svg width="30" height="28" ').replace(/\s+/g, ' ');
   var url = svg ? 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg).replace(/'/g, '%27') + '") ' : '';
   var f = 'font:500 7.5pt Inter,system-ui,sans-serif;color:#6b7a89;vertical-align:middle;';
-  return '@bottom-left{content:' + url + cssStr(' Punchlist Capital') + ';' + f.replace('500 7.5pt', '700 8pt').replace('#6b7a89', '#14202b') + 'padding-top:3mm;border-top:.5pt solid #c5ced7}'
-    + '@bottom-center{content:' + cssStr('Beta · ' + (name || '') + ' · figures from the underwriting model; check against your own') + ';' + f + 'padding-top:3mm;border-top:.5pt solid #c5ced7}'
-    + '@bottom-right{content:"Page " counter(page) " of " counter(pages);' + f + 'padding-top:3mm;border-top:.5pt solid #c5ced7}'; }
+  return '@bottom-left{content:' + url + cssStr(' Punchlist Capital') + ';' + f.replace('500 7.5pt', '700 8pt').replace('#6b7a89', '#14202b') + 'padding-top:3mm;padding-bottom:4mm;border-top:.5pt solid #c5ced7}'
+    + '@bottom-center{content:' + cssStr('Beta · ' + (name || '') + ' · figures from the underwriting model; check against your own') + ';' + f + 'padding-top:3mm;padding-bottom:4mm;border-top:.5pt solid #c5ced7}'
+    + '@bottom-right{content:"Page " counter(page) " of " counter(pages);' + f + 'padding-top:3mm;padding-bottom:4mm;border-top:.5pt solid #c5ced7}'; }
 /* Chrome 128 and later standardised CSS zoom: a percentage width inside a zoomed box already resolves against the page width divided by the zoom, so the old "calc(100% / zoom)" widened a scaled table twice and pushed its last columns off the page. Detected, not assumed. */
 function zoomStd(){ try { var o = document.createElement('div'), i = document.createElement('div'); o.style.cssText = 'position:absolute;visibility:hidden;width:100px;left:-9999px'; i.style.cssText = 'zoom:0.5;width:100%;height:1px'; o.appendChild(i); document.body.appendChild(o); var w = i.offsetWidth; o.remove(); return w > 150; } catch(e){ return false; } }
 function prepare(){
@@ -36448,7 +36448,12 @@ var home = function(){
   var o = prev.apply(this, arguments); if(!o || typeof o !== 'object') return o; var s = active() ? safe(function(){ return bkLoad(); }, null) : null, open = s && (s.name || s.dealId);
   /* no project open: the setup page's own analysis cards and document links stay exactly as they were, under the project list */
   if(!open) return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(false) + dropSaved(String(o.main || ''), true) });
-  return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:hubHtml(false) + '<div class="hub-cur">' + dropSaved(String(o.main || ''), false) + '</div>' }); };
+  return Object.assign({}, o, { title:'', crumbs:'', desc:'', meta:{}, sidebar:'', main:splitCur(dropSaved(String(o.main || ''), false)) }); };
+/* the open project's own card (toolbar, photo and name) sits above the project list; the rest of its page (next step, checklist, shortcuts) follows the list */
+function splitCur(html){ var t = document.createElement('template'); t.innerHTML = html; var h = t.content.querySelector('.pl-home'), hero = h && h.querySelector(':scope > .pl-hero');
+  if(!h || !hero) return '<div class="hub-cur">' + html + '</div>' + hubHtml(false);
+  var top = h.cloneNode(false), tb = h.querySelector(':scope > .pl-toolbar'); if(tb) top.appendChild(tb); top.appendChild(hero);
+  return '<div class="hub-cur hub-cur-top">' + top.outerHTML + '</div>' + hubHtml(false) + '<div class="hub-cur hub-cur-rest">' + t.innerHTML + '</div>'; }
 /* the hub lists the saved projects (and carries the heading), so the overview's own "Saved deals" list and the setup hero are not repeated under it */
 function dropSaved(html, hero){ var t = document.createElement('template'); t.innerHTML = html; var hs = t.content.querySelectorAll('.pl-h'); Array.prototype.forEach.call(hs, function(h){ if(/^saved deals$/i.test((h.textContent || '').trim())){ var n = h.nextElementSibling; if(n && n.classList.contains('pl-deals')) n.remove(); h.remove(); } }); if(hero){ var hh = t.content.querySelector('.pl-hero'); if(hh) hh.remove(); } return t.innerHTML; }
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Home', home); else RENDERERS['Home'] = home;
@@ -36461,14 +36466,14 @@ var css = [
   '#viewport .hub-new{font:inherit;font-size:var(--ds-t-m);font-weight:600;height:36px;padding:0 20px;border:1px solid var(--ds-btn-edge);border-radius:4px;background-color:var(--ds-btn-lo);background-image:linear-gradient(var(--ds-btn-hi),var(--ds-btn-lo));color:var(--bk-ctl-on-accent,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(15,35,65,.25);cursor:pointer}#viewport .hub-new:hover{background-image:linear-gradient(var(--ds-btn-hover-hi),var(--ds-btn-hover-lo))}',
   '.hub-intro{padding:var(--ds-s3) var(--ds-s4);border-radius:var(--ds-r3);background:var(--ds-band);margin-bottom:var(--ds-s4);line-height:1.5}',
   '.hub-list{border:1px solid color-mix(in srgb,currentColor 13%,transparent);border-radius:var(--ds-r3);overflow:hidden}',
-  '.hub-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto;align-items:center;gap:var(--ds-s4);padding:var(--ds-s3) var(--ds-s4);border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}.hub-row:first-child{border-top:0}.hub-row.open{background:color-mix(in srgb,var(--ds-accent) 7%,transparent)}',
+  '.hub-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 150px 210px;align-items:center;gap:var(--ds-s4);padding:var(--ds-s3) var(--ds-s4);border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}.hub-row:first-child{border-top:0}.hub-row.open{background:color-mix(in srgb,var(--ds-accent) 7%,transparent)}',
   '.hub-main b{display:block;font-size:var(--ds-t-m)}.hub-main small{display:block;font-size:var(--ds-t-s);opacity:.8;margin-top:2px}',
   '.hub-st{display:flex;flex-direction:column;gap:6px}.hub-chip{align-self:flex-start;font-size:var(--ds-t-xs);font-weight:700;padding:2px 10px;border-radius:var(--ds-r3);background:color-mix(in srgb,currentColor 9%,transparent)}.hub-chip.ready{color:var(--ds-pos);background:var(--ds-pos-soft)}.hub-chip.review{color:var(--ds-warn);background:color-mix(in srgb,var(--ds-warn) 14%,transparent)}.hub-chip.incomplete{color:var(--ds-neg);background:var(--ds-neg-soft)}',
   '.hub-bar{height:4px;border-radius:var(--ds-r1);background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}.hub-bar i{display:block;height:100%;background:var(--ds-accent)}',
   '.hub-md{font-size:var(--ds-t-s);white-space:nowrap;display:flex;flex-direction:column;gap:2px;align-items:flex-start}#viewport .hub-sw{font:inherit;font-size:var(--ds-t-xs);border:0;background:none;color:var(--ds-btn-link);cursor:pointer;padding:0;font-weight:600;text-decoration:none;border-bottom:1px dotted currentColor}#viewport .hub-sw:hover{border-bottom-style:solid}.hub-act{display:flex;gap:var(--ds-s2);justify-content:flex-end}',
   '#viewport .hub-b{font:inherit;font-size:var(--ds-t-s);font-weight:600;height:32px;padding:0 16px;border:1px solid var(--ds-btn2-edge);border-radius:4px;background-color:var(--ds-btn2-lo);background-image:linear-gradient(var(--ds-btn2-hi),var(--ds-btn2-lo));color:var(--ds-btn2-ink);box-shadow:inset 0 1px 0 var(--ds-btn2-hi),0 1px 1px rgba(15,35,65,.08);cursor:pointer;white-space:nowrap}#viewport .hub-b:hover{border-color:var(--ds-btn-link)}#viewport .hub-b.pri{background-color:var(--ds-btn-lo);background-image:linear-gradient(var(--ds-btn-hi),var(--ds-btn-lo));border-color:var(--ds-btn-edge);color:var(--bk-ctl-on-accent,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(15,35,65,.25)}#viewport .hub-b.pri:hover{background-image:linear-gradient(var(--ds-btn-hover-hi),var(--ds-btn-hover-lo))}',
   '.hub-docs-l{margin:var(--ds-s4) 2px 0;font-size:var(--ds-t-s)}#viewport .hub-lnk{font:inherit;border:0;background:none;color:var(--ds-accent);cursor:pointer;padding:0;text-decoration:underline}',
-  '.hub-cur{margin-top:var(--ds-s4)}',
+  '.hub-cur-top{margin-bottom:var(--ds-s4)}.hub-cur-rest{margin-top:var(--ds-s4)}',
   '.hub-cur-h{max-width:980px;margin:var(--ds-s5) auto var(--ds-s2);padding:0 var(--ds-s4);font-size:var(--ds-t-xs);letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.75}',
   '.hub-ans,.hub-modes,.hub-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--ds-s3);margin:var(--ds-s3) 0}.hub-modes,.hub-docs{grid-template-columns:repeat(2,minmax(0,1fr))}',
   '#viewport .hub-an,#viewport .hub-mode,#pl-modal .hub-an,#pl-modal .hub-mode,#pl-modal .hub-doc{font:inherit;text-align:left;padding:var(--ds-s3) var(--ds-s4);border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:var(--ds-r3);background:transparent;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}',
@@ -37416,7 +37421,7 @@ function menuSync(){ var r = document.getElementById('rail'); if(!r) return; var
   var was = false;
   new MutationObserver(function(){ var open = r.classList.contains('open') && drawerMode(); menuSync();
     if(open && !was) setTimeout(function(){ var c = [].slice.call(r.querySelectorAll('.rail-item')).filter(function(x){ return x.offsetParent !== null; }), t = c.filter(function(x){ return x.classList.contains('active'); })[0] || c[0]; if(t) t.focus({ preventScroll:true }); }, 0);
-    if(!open && was && window.__bkRailKey){ var b = menuBtns()[0]; if(b) b.focus(); }
+    if(!open && was && window.__bkRailKey){ var vis = menuBtns().filter(function(x){ return x.offsetWidth > 0; })[0], b = vis || document.querySelector('[data-bk-more-open]') || menuBtns()[0]; if(b) b.focus(); }   /* on a phone the Sheets button is in the More sheet's place: focus goes back to the visible opener */
     if(!open) window.__bkRailKey = 0; was = open; }).observe(r, { attributes:true, attributeFilter:['class'] });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && r.classList.contains('open') && drawerMode()){ window.__bkRailKey = 1; r.classList.remove('open'); } });
   window.addEventListener('resize', menuSync); })();
@@ -37851,6 +37856,18 @@ function fitSelects(vp){
     var o = el.options[el.selectedIndex], text = o ? o.text : ''; if(!text) return; var r = el.getBoundingClientRect(); if(r.width < 2) return;
     var need = needOf(el, text); if(need > r.width + 1.5){ var w = Math.ceil(need) + 2; el.style.setProperty('width', w + 'px', 'important'); el.style.setProperty('min-width', w + 'px', 'important'); el.style.setProperty('max-width', '100%', 'important'); el.setAttribute('data-bk-fit', '1'); } });
 }
+/* ALIGNMENT in a form (display only): a number reads from the right edge (percent, dollars, counts, with or without a unit such as "years"); words, dates and choices read from the left. One rule for every box, input, choice or calculated value. */
+var NUMTXT = /^[\s\d,.\-+\/−()x%$]*(\s*(years?|yrs?|months?|mos?|units?|sf|gsf|x))?\s*$/i;
+function alignOf(el){
+  var tag = el.tagName; if(tag === 'SELECT') return 'l';
+  var t = String(el.getAttribute('type') || 'text').toLowerCase(); if(t === 'date' || t === 'month') return 'l';
+  var s = String(tag === 'INPUT' ? (el.value || el.getAttribute('placeholder') || '') : txt(el)).trim();
+  if(DATEPAT.test(s) || /^m\/d\/y/i.test(s)) return 'l';
+  var h = HANDLER.exec(String(el.getAttribute('onchange') || '') + String(el.getAttribute('oninput') || '')); if(h) return h[1] === 'text' ? 'l' : 'r';
+  if(s === '' || s === '-' || s === '–') return tag === 'INPUT' && el.classList.contains('num') ? 'r' : 'l';
+  return NUMTXT.test(s) ? 'r' : 'l';
+}
+function alignForms(vp){ vp.querySelectorAll('.ae-form :is(' + SEL + ')').forEach(function(el){ if(el.getAttribute('data-bk-w') === 'free') return; var a; try { a = alignOf(el); } catch(e){ a = null; } if(a) put(el, 'data-bk-al', a); }); }
 function run(){
   var vp = document.getElementById('viewport'); if(!vp) return;
   vp.querySelectorAll(SEL).forEach(function(el){
@@ -37861,6 +37878,7 @@ function run(){
     var k; try { k = kindOf(el); } catch(e){ k = null; } if(k) mark(el, k);
   });
   try { fitSelects(vp); } catch(e){}
+  try { alignForms(vp); } catch(e){}
 }
 var q = false; function schedule(){ if(q) return; q = true; requestAnimationFrame(function(){ q = false; try { run(); } catch(e){} }); }
 window.bkDisplayPass(schedule); window.bkFieldWidths = run;
@@ -39242,7 +39260,8 @@ html body #viewport table.ae-grid td[data-bk-wc="l"]{ width:var(--bk-w-l); }
 html body #viewport table.ae-grid td[data-bk-wc="c"]{ width:var(--bk-w-c); }
 @media (max-width:760px){ html body #viewport [data-bk-w]{ max-width:100% !important; } }
 /* in a label-and-value form every box of a column is the same width, whatever it holds (a percent, a dollar amount, text or a choice): the left and right edges line up down the page */
-html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ width:var(--bk-w-form,266px) !important; min-width:var(--bk-w-form,266px) !important; max-width:var(--bk-w-form,266px) !important; flex:0 0 var(--bk-w-form,266px) !important; }
+html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ width:var(--bk-w-form,266px) !important; min-width:var(--bk-w-form,266px) !important; max-width:var(--bk-w-form,266px) !important; }
+@media (min-width:761px){ html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ flex:0 0 var(--bk-w-form,266px) !important; } }
 html body #viewport .ae-form > div > [data-bk-w]{ margin-right:0; }
 @media (max-width:760px){ html body #viewport .ae-form [data-bk-w]{ width:100% !important; min-width:0 !important; max-width:100% !important; } }
 /* a drop-down in a form is one standard width, 266 px, the same for every one: wide enough for the longest label on the Valuation form ("Forward 12 months NOI after reserves"). Uniformity comes first; a phone keeps the full-width rule above. */
@@ -39251,7 +39270,16 @@ html body #viewport .ae-form > div > [data-bk-w]{ margin-right:0; }
 @media (min-width:761px){ html body #viewport .ae-form :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,span.ae-ro):not([data-bk-w="free"]){ box-sizing:border-box; width:var(--bk-w-form,266px); min-width:var(--bk-w-form,266px); max-width:var(--bk-w-form,266px); flex:0 0 var(--bk-w-form,266px); height:var(--bk-fh); }
   html body #viewport .ae-form span.ae-ro:not([data-bk-w="free"]){ display:inline-flex; align-items:center; justify-content:flex-end; padding:0 8px; white-space:nowrap; overflow:hidden; } }
 /* key-value input pages (Inputs, Operating, Debt, Returns and the rest of the bk-grid4 pages): the cell authority (src/110, 111) sizes each column to its content through --bk-cw, so the value column differed from page to page; it is set to one width here, which makes every value box the same size */
-@media (min-width:761px){ html body #viewport table.fin.bk-grid4 thead th.bk-value-head{ --bk-cw:148px !important; } }
+@media (min-width:761px){ html body #viewport table.fin.bk-grid4:not(:has(td.v select)) thead th.bk-value-head{ --bk-cw:148px !important; } }
+/* phone: a full-width form drop-down gives its words 4 px more room so the longest label ("Forward 12 months NOI after reserves") is not cut off */
+@media (max-width:760px){ html body #viewport .ae-form select{ padding-left:8px !important; padding-right:8px !important; } }
+/* alignment in a form (src/188 sets data-bk-al): numbers read from the right, words, dates and choices from the left, the same in an input, a choice and a calculated box. Desktop only: a phone form is already one left-aligned column. */
+@media (min-width:761px){
+  html body #viewport:not(#bk-al) .ae-form :is(input,select)[data-bk-al="l"]{ text-align:left !important; text-align-last:left !important; }
+  html body #viewport:not(#bk-al) .ae-form :is(input,select)[data-bk-al="r"]{ text-align:right !important; }
+  html body #viewport:not(#bk-al) .ae-form span.ae-ro[data-bk-al="l"]{ justify-content:flex-start !important; text-align:left !important; }
+  html body #viewport:not(#bk-al) .ae-form span.ae-ro[data-bk-al="r"]{ justify-content:flex-end !important; text-align:right !important; }
+}
 </style>
 <style id="bk-emphasis-tiers-css">/* EMPHASIS TIERS (owner, November 2026). NO FILL: the owner chose rules over fills after seeing both. A table's totals are told apart by their rules and weight, not by a background, and each is ruled
    across the WHOLE row, label included:
@@ -39883,6 +39911,10 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   #bk-more-sheet button{ min-height:48px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; text-align:left; padding:0 14px; cursor:pointer; }
   #bk-more-sheet .bk-more-h{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:6px 4px 0; }
   #bk-more-sheet button.bk-more-cancel{ text-align:center; color:var(--muted); }
+}
+@media (max-width:760px){
+  /* a four-column input table (Field, Value, Basis / Timing, Status): the Basis / Timing note sits on its own line under the value, so it no longer squeezes the field label into a column narrower than one word ("Reimbursement", "Depreciable") */
+  html body #viewport .sheet-frame table.fin.bk-grid4.bk-m-stack.bk-m-stack tr:has(td.v) > td[data-bk-align="text"]:nth-child(3){ order:4; flex:1 0 100%; width:100% !important; max-width:100%; padding:6px 0 0 !important; font-size:12px; line-height:1.3; color:var(--muted,#566a80); }
 }
 </style>
 <script id="bk-mobile-nav">/* PHONE NAVIGATION (<= 760px): the section tabs move to a fixed bottom bar, and the action row (New analysis, Import, Print / PDF, Summary, Full report) plus the Sheets
