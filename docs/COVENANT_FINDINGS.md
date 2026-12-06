@@ -10,7 +10,7 @@ A page showing a different **legitimate metric** is not a defect. A page whose c
 - **Methodology:** two legitimate metrics, or an inconsistent rule, needing an owner decision.
 - **Definition / labelling:** the calculation is what the engine defines it to be, but the page does not say so.
 
-What was independently reconstructed: the annual DSCR and debt yield, the covenant period summary, the monthly trailing-twelve test and its states, and interest coverage (acquisition: NOI from `rentroll_ref.py`, loan schedule from `debt_ref.py`, the lender sizing inputs as the engine's). For development deals the covenant **logic** is rebuilt; the monthly NOI, debt service and permanent balance series are the engine's (limit stated in the reference). 62 deals (48 acquisition, 14 development), 52,700 checks, no unexplained difference. Pages reconciled: Covenant Monitor (annual, period summary, monthly summary, monthly rows, interest coverage), Property CF, Debt, QA, Financing Compare. Pages that show covenant inputs only (Deal Underwrite, Audit Report) and Budget vs Actual (which tests the covenant on entered actuals; none are entered here) were inventoried, not reconciled. Investor-facing summaries and the PDF carry no covenant figure.
+What was independently reconstructed: the annual DSCR and debt yield, the covenant period summary, the monthly trailing-twelve test and its states, and interest coverage (acquisition: NOI from `rentroll_ref.py`, loan schedule from `debt_ref.py`, the lender sizing inputs as the engine's). For development deals the covenant **logic** is rebuilt; the monthly NOI, debt service and permanent balance series are the engine's (limit stated in the reference). 64 deals (50 acquisition, 14 development), 53,500 checks, no unexplained difference. Pages reconciled: Covenant Monitor (annual, period summary, monthly summary, monthly rows, interest coverage), Property CF, Debt, QA, Financing Compare. Pages that show covenant inputs only (Deal Underwrite, Audit Report) and Budget vs Actual (which tests the covenant on entered actuals; none are entered here) were inventoried, not reconciled. Investor-facing summaries and the PDF carry no covenant figure.
 
 ## Summary
 
@@ -47,7 +47,7 @@ What was independently reconstructed: the annual DSCR and debt yield, the covena
 - **Source:** `src/080-bk-v29111-debt-sizing-controls.js:154-155` (`d.op.noi / d.loan`, NOI before reserves).
 - **Current:** acquisition deal on the after-reserves basis: **10.00%** (NOI $1,306,349 before reserves over a $13,057,000 loan).
 - **Independently expected:** lender-basis NOI, as the loan is sized on, over the loan: **9.73%** ($1,270,349 / $13,057,000), the figure Financing Compare shows for the same deal.
-- **Impact:** 27 basis points here; up to 60 basis points on the random deals (15.81% against 15.21%). Six of 48 acquisition deals (those on the after basis).
+- **Impact:** 27 basis points here; up to 60 basis points on the random deals (15.81% against 15.21%). Six of 50 acquisition deals (those on the after basis).
 - **Class:** implementation error (conflicts with the owner decision of one lender NOI basis).
 - **Recommended correction:** divide `d.dscrNoi` (the lender-basis NOI) by the loan. Display only.
 
@@ -92,7 +92,7 @@ What was independently reconstructed: the annual DSCR and debt yield, the covena
 
 ## Mutation tests
 
-Sixteen deliberate errors in the built page (tolerance widened, test direction flipped, debt yield on the original loan, lender basis ignored or inverted, blank treated as a covenant, zero treated as a covenant, T-12 window of 11, covenant period of 6 months, watch threshold, summary DSCR scaled, development debt yield not annualized, development DSCR scaled, pre-takeout boundary, interest coverage on the payment, balance before the payment): results in the pull request.
+Sixteen deliberate errors in copies of the built page, **all caught** (7 to 22,856 differences each): debt-yield tolerance widened (2), annual DSCR test direction (28), debt yield on the original loan (187), annual lender NOI basis ignored (78), a blank debt-yield test shown as a covenant result (21), trailing-twelve window of 11 months (22,856), covenant period of 6 months (934), monthly watch threshold (84), period-summary DSCR scaled (47), development debt yield not annualized (18), development DSCR scaled (46), development pre-takeout boundary (24), interest coverage on the payment (189), monthly balance before the payment (11,639), zero debt yield treated as a covenant (7), lender basis inverted (20,431). One planned mutation (a blank debt yield tested as a covenant) was an equivalent mutant: with no covenant the minimum is zero, so it changed nothing; it was replaced by a mutation of what the page shows. The five findings F2 to F6 are not hidden by the mutation run: they are registered by number and counted, and any difference that is not a registered finding fails the section.
 
 ## Decisions needed
 
