@@ -39816,6 +39816,37 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v{ min-height:40px; display:flex !important; align-items:center; padding:0 8px !important; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td select, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td input{ width:100% !important; text-align:left !important; font-size:14px; }
 }
+@media (max-width:760px){
+  /* stacked input rows: label (left) and its status chip (right) on the first line, the input full width beneath it. One pattern for every row, so nothing floats mid-row. */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr{ display:flex; flex-wrap:wrap; align-items:center; gap:0; padding:8px 12px 10px; min-height:0; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td:first-child{ order:1; flex:1 1 0; min-width:0; font-size:13px; line-height:1.3; padding:0 0 6px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-col-chip{ order:2; flex:0 0 auto; width:auto !important; text-align:right !important; padding:0 0 6px 8px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-uom{ display:none !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr.input td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-pair td:last-child:not(:first-child){ order:3; flex:1 0 100%; width:100% !important; max-width:100%; min-height:42px; box-sizing:border-box; padding:0 10px !important; text-align:left !important; font-size:14px; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td.v{ padding:0 !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:not(:has(td.v)) > td:not(:first-child){ order:3; flex:1 0 100%; text-align:left !important; }
+}
+@media (max-width:760px){
+  /* drop-down rows use the same pattern as text rows: label left, chip right, field full width; values read left like every other field */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td:first-child{ flex:1 1 0; padding:0 0 6px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td.v{ margin:0 !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v select{ box-sizing:border-box; width:100% !important; height:42px; padding:0 10px; text-align:left !important; text-align-last:left !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v{ margin:0 !important; }
+}
+@media (max-width:760px){
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num select, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num input{ text-align:left !important; text-align-last:left !important; width:100% !important; margin:0 !important; padding:0 20px 0 8px !important; }
+}
+@media (max-width:760px){
+  html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-role="choice"] select, html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-kind="input-num"] select, html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-role="choice"] input{ text-align:left !important; text-align-last:left !important; direction:ltr; }
+}
+@media (max-width:760px){
+  /* an older rule repeats .fin eight times to win; matched here, plus .sheet-frame */
+  html body #viewport .sheet-frame table.fin.fin.fin.fin.fin.fin.fin.fin.bk-m-stack tbody tr td[data-bk-kind^="input"], html body #viewport .sheet-frame table.fin.fin.fin.fin.fin.fin.fin.fin.bk-m-stack tbody tr td[data-bk-kind^="input"] input, html body #viewport .sheet-frame table.fin.fin.fin.fin.fin.fin.fin.fin.bk-m-stack tbody tr td[data-bk-kind^="input"] select{ text-align:left !important; text-align-last:left !important; }
+}
+@media (max-width:760px){
+  /* the older "#viewport#viewport select" rule right-aligns every select and text input (two IDs); the same weight, later in the cascade, reads the table fields left */
+  html body #viewport#viewport .sheet-frame table.fin.bk-m-stack td select, html body #viewport#viewport .sheet-frame table.fin.bk-m-stack td input{ text-align:left !important; text-align-last:left !important; }
+}
 /* the bottom bar and the More sheet exist only on phones */
 #bk-bottomnav, #bk-more-sheet{ display:none; }
 @media (max-width:760px){
