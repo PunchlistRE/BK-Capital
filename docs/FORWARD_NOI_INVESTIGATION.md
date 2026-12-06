@@ -1,6 +1,6 @@
 # Forward NOI timing at stabilization: investigation
 
-Status: **finding for owner decision. No engine change.** Part of Development Stage A (`docs/DEV_COVENANT_REFERENCE_PROPOSAL.md`, section 3.6).
+Status: **accepted by the owner as class M (6 December 2026). Both implementations preserved; no engine change.** The original Excel convention (`d_FwdNOI`) remains **unverified**: the workbook is not in the repository, and Stage A proceeds without it. Part of Development Stage A (`docs/DEV_COVENANT_REFERENCE_PROPOSAL.md`, section 3.6).
 
 ## What the code does
 
