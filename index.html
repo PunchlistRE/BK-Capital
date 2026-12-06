@@ -39757,10 +39757,12 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
    and no calculation is touched. Desktop is unchanged (everything is inside the media query). Colors come from the design-system tokens. */
 @media (max-width:760px){
   /* header: logo and name, then icon-sized controls, on one 44 px row */
-  html body #viewport .sheet-frame .brand-bar{ min-height:0; height:44px; padding:0 8px 0 10px; gap:6px; align-items:center; flex-wrap:nowrap; }
-  html body #viewport .sheet-frame .brand-bar .brand-mid, html body #viewport .sheet-frame .brand-bar .brand-mark .sub, html body #viewport .sheet-frame .brand-bar .bk-beta, html body #viewport .sheet-frame .brand-bar .pl-kbd, html body #viewport .sheet-frame .brand-bar .pl-search span{ display:none !important; }
+  html body #viewport .sheet-frame .brand-bar{ min-height:0; height:48px; padding:0 8px 0 10px; gap:6px; align-items:center; flex-wrap:nowrap; }
+  html body #viewport .sheet-frame .brand-bar .brand-mid, html body #viewport .sheet-frame .brand-bar .pl-kbd, html body #viewport .sheet-frame .brand-bar .pl-search span{ display:none !important; }
   html body #viewport .sheet-frame .brand-bar .brand-mark{ gap:8px; min-width:0; flex:1 1 auto; }
-  html body #viewport .sheet-frame .brand-bar .brand-mark .glyph{ width:26px; height:26px; flex:0 0 auto; }
+  html body #viewport .sheet-frame .brand-bar .brand-mark .glyph{ width:30px; height:30px; flex:0 0 auto; }
+  html body #viewport .sheet-frame .brand-bar .brand-mark .sub{ font-size:9px; letter-spacing:.14em; line-height:1.1; white-space:nowrap; }
+  html body #viewport .sheet-frame .brand-bar .bk-beta{ font-size:8px; padding:1px 4px; margin-left:4px; vertical-align:middle; }
   html body #viewport .sheet-frame .brand-bar .brand-mark .word{ font-size:12px; line-height:1.1; letter-spacing:.04em; white-space:nowrap; }
   html body #viewport .sheet-frame .brand-bar .pl-searchwrap{ display:flex; align-items:center; gap:2px; flex:0 0 auto; margin:0; }
   html body #viewport .sheet-frame .brand-bar .pl-searchwrap button, html body #viewport .sheet-frame .brand-bar .pl-user button{ height:40px; min-width:40px; padding:0 8px; margin:0; background:transparent !important; border:0 !important; border-radius:var(--ds-r1,4px) !important; box-shadow:none !important; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
@@ -39771,7 +39773,8 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   html body #viewport .sheet-frame .tabnav .tabnav-primary{ -webkit-mask-image:linear-gradient(to right,transparent,#000 10px,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(to right,transparent,#000 10px,#000 calc(100% - 28px),transparent); padding-left:10px; }   /* the strip scrolls: a fade at the edge says so */
   html body #viewport .sheet-frame .tabnav .tabnav-primary{ gap:0; padding:0 4px; overflow-x:auto; scrollbar-width:none; }
   html body #viewport .sheet-frame .tabnav .grp-btn{ height:36px; min-height:0; padding:0 12px; margin:0; background:transparent !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; font-size:13px; white-space:nowrap; flex:0 0 auto; }
-  html body #viewport .sheet-frame .tabnav .grp-btn .sw{ display:none !important; }
+  html body #viewport .sheet-frame .tabnav .grp-btn .sw{ width:18px; height:18px; margin-right:6px; flex:0 0 auto; font-size:10px; }
+  html body #viewport .sheet-frame .tabnav .grp-btn{ display:inline-flex; align-items:center; }
   html body #viewport .sheet-frame .tabnav .grp-btn.on{ border-bottom-color:currentColor !important; font-weight:700; }
   html body #viewport .sheet-frame .tabnav .nav-chev{ display:none !important; }
   /* page tabs and actions: one flat strip each */
@@ -39781,9 +39784,9 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   html body #viewport .sheet-frame .bk-ribbon .rb-t{ height:28px; min-height:0; padding:0 12px; margin:0; background:transparent !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; font-size:13px; white-space:nowrap; }
   html body #viewport .sheet-frame .bk-ribbon .rb-t.on{ border-bottom-color:currentColor !important; font-weight:700; }
   html body #viewport .sheet-frame .bk-ribbon .rb-cmds{ display:flex; flex-wrap:nowrap; justify-content:space-between; overflow-x:auto; scrollbar-width:none; gap:0; margin:0; padding:0; border:0; min-height:0; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-c{ flex:0 0 auto; flex-direction:row; height:38px; min-height:0; padding:0 9px; gap:5px; background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; font-size:12px; white-space:nowrap; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-c span{ display:inline !important; white-space:nowrap; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-c svg{ display:none !important; }   /* text only on a phone, so all five actions fit without scrolling */
+  html body #viewport .sheet-frame .bk-ribbon .rb-c{ flex:1 1 0; min-width:0; flex-direction:column; justify-content:center; height:44px; min-height:0; padding:0 2px; gap:2px; background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; font-size:12px; white-space:nowrap; }
+  html body #viewport .sheet-frame .bk-ribbon .rb-c span{ display:block !important; white-space:nowrap; font-size:11px; line-height:1.1; }
+  html body #viewport .sheet-frame .bk-ribbon .rb-c svg{ display:block; width:16px; height:16px; }
   /* workflow row: the menu button, then every step by NAME (a status mark replaces the number), scrolling sideways instead of clipping */
   html body #viewport .sheet-frame .bk-flow{ padding:2px 6px; gap:2px 4px; flex-wrap:wrap !important; align-items:center; min-height:0; }
   html body #viewport .sheet-frame .bk-flow .bk-menu-btn{ order:2; height:40px; min-height:0; padding:0 6px; background:transparent !important; border:0 !important; box-shadow:none !important; font-size:12px; flex:0 0 auto; }
