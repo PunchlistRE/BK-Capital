@@ -28,6 +28,8 @@ named('SOURCE, retail TI with no commercial area (falls back to GSF)', { sc_ti: 
 named('SOURCE, sale before cost ends (cost swept into the sale month)', { holdYears: 2, constructionMonths: 24 });
 named('SOURCE, sale before stabilization', { holdYears: 3, leaseupMonths: 24 });
 named('SOURCE, sale in the closing month', { holdYears: 1 / 12 });
+named('SOURCE, hold with a fractional month (rounds up)', { holdYears: 4.05 });
+named('SOURCE, hold with a fractional month (rounds down)', { holdYears: 4.02 });
 named('SOURCE, no refinance at stabilization', { refiAtStab: 0 });
 named('SOURCE, no refinance, short hold', { refiAtStab: 0, holdYears: 2 });
 // PSF and line-item budgets: each line has its own window and curve
