@@ -150,9 +150,9 @@ function panel(){
     + '<tr><td class="rowlabel" data-bk-align="text">Closing equity</td><td class="v">'+money((Number(d.equity)||0)+(Number((d.s||{}).rateCapCost)||0))+'</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Loan to Value</td><td class="v">'+pct(d.ltv)+'</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Loan to Cost</td><td class="v">'+pct(d.ltc)+'</td></tr>'
-    + '<tr><td class="rowlabel" data-bk-align="text">Debt Service Coverage</td><td class="v">'+(Number(d.dscr)||0).toFixed(2)+'x</td></tr>'
+    + '<tr><td class="rowlabel" data-bk-align="text">Debt Service Coverage (year-1 underwriting NOI, '+(d.pmtBasis==='INTEREST-ONLY'?'interest-only payment':'amortizing payment')+')</td><td class="v">'+(Number(d.dscr)||0).toFixed(2)+'x</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Debt Yield at Close</td><td class="v">'
-    +   (d.loan>0 ? pct(d.op.noi/d.loan) : 'n/a') + '</td></tr>'
+    +   (d.loan>0 ? pct((Number(d.dscrNoi)||0)/d.loan) : 'n/a') + '</td></tr>'
     + '</tbody></table></div>';
 
   return controls + constraints;

@@ -33,6 +33,8 @@ function bkDevMonthlyReturnsV12(){
    const opYear=Math.max(1,Math.ceil((mo-x.stab+1)/12));
    const annualNOI=isOperating?noiAtYear(opYear):0;
    const noi=isOperating?annualNOI/12+leaseDelta(mo):((ramp&&!LCR.deficitFunded)?ramp.after:0);
+   /* the month's replacement reserves (a cost that grows at the opex rate, as noiAtYear above), so the row carries NOI before reserves as well as after: the lender-NOI reader (bkLenderNoi) takes either basis from it. 0 before the operating curve and for a user-entered stabilizedNOI, which cannot be split. */
+   const reservesMo=isOperating?reserves0*Math.pow(1+opexGrowthDev,opYear-1)/12:0;
    const egiMo=isOperating?y1EGI/12:(ramp?ramp.egi:0);
    const assetFee=egiMo*Number(s.assetMgmtPct||0);
    const pd=permByMo[mo]||{payment:0,end:permBal}; let ds=Number(pd.payment||0); permBal=Number(pd.end===undefined?permBal:pd.end);
@@ -53,7 +55,7 @@ function bkDevMonthlyReturnsV12(){
    /* opShort is the month's operating cash shortfall (negative NOI while the building leases up, an asset fee or leasing capital with no income to pay it) that the partners fund when it falls.
       It is a component of wfContrib, named so the contributions can be reconciled to the funding ledger (equity) plus the takeout equity plus this. */
    const otherCF=cf+equityDraw+refiEq, opShort=Math.max(0,-otherCF), wfContrib=equityDraw+refiEq+opShort, wfDist=Math.max(0,otherCF);
-   rows.push({m:mo,y:Math.ceil(mo/12),dt,resRelease:resRel,resOp,egi:egiMo,noi,leaseCap:leaseCapMo,reserve:0,ds,assetFee,sale,dispoFee,payoff,refi,refiEq,equityDraw,eqDraw:(mo===1?equityDraw:0),cf,grossSale,wfContrib,wfDist,opShort});
+   rows.push({m:mo,y:Math.ceil(mo/12),dt,resRelease:resRel,resOp,egi:egiMo,noi,noiBeforeReserves:noi+reservesMo,leaseCap:leaseCapMo,reserve:0,ds,assetFee,sale,dispoFee,payoff,refi,refiEq,equityDraw,eqDraw:(mo===1?equityDraw:0),cf,grossSale,wfContrib,wfDist,opShort});
    values.push(cf);dates.push(dt);
  }
  const irr=bkXirrClose(values,dates,start,-(rows[0]?Number(rows[0].eqDraw)||0:0)),dist=rows.reduce((z,r)=>z+r.wfDist,0),contrib=rows.reduce((z,r)=>z+r.wfContrib,0),moic=contrib?dist/contrib:0;

@@ -39,7 +39,7 @@ RENDERERS['Covenant Monitor'] = function(){
     const ln = bkLenderNoi(a, s);   /* the NOI the lender tests use (the deal's basis), as the loan sizing */
     const dscr = ds.payment ? ln/ds.payment : Infinity;
     const dy = ds.ending ? ln/ds.ending : Infinity;
-    const dscrPass = dscr>=minDSCR-0.0001, dyPass = !cov.has || dy>=minDY-0.0001;   /* no covenant entered: nothing to test */
+    const dscrPass = dscr>=minDSCR, dyPass = !cov.has || dy>=minDY;   /* no covenant entered: nothing to test */
     return {y:a.y, noi:ln, ds:ds.payment, ending:ds.ending, dscr, dy, dscrPass, dyPass};
   });
   const heads = rows.map(r=>`<th>Year ${r.y}</th>`).join('');
