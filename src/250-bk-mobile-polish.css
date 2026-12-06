@@ -80,7 +80,7 @@
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v{ margin:0 !important; }
 }
 @media (max-width:760px){
-  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num select, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num input{ text-align:left !important; text-align-last:left !important; width:100% !important; margin:0 !important; padding:0 20px 0 8px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num select, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num input{ text-align:left !important; text-align-last:left !important; width:100% !important; margin:0 !important; padding:0 14px 0 6px !important; }
 }
 @media (max-width:760px){
   html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-role="choice"] select, html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-kind="input-num"] select, html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-role="choice"] input{ text-align:left !important; text-align-last:left !important; direction:ltr; }
