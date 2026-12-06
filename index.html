@@ -39887,6 +39887,10 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   #bk-more-sheet .bk-more-h{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:6px 4px 0; }
   #bk-more-sheet button.bk-more-cancel{ text-align:center; color:var(--muted); }
 }
+@media (max-width:760px){
+  /* a four-column input table (Field, Value, Basis / Timing, Status): the Basis / Timing note sits on its own line under the value, so it no longer squeezes the field label into a column narrower than one word ("Reimbursement", "Depreciable") */
+  html body #viewport .sheet-frame table.fin.bk-grid4.bk-m-stack.bk-m-stack tr:has(td.v) > td[data-bk-align="text"]:nth-child(3){ order:4; flex:1 0 100%; width:100% !important; max-width:100%; padding:6px 0 0 !important; font-size:12px; line-height:1.3; color:var(--muted,#566a80); }
+}
 </style>
 <script id="bk-mobile-nav">/* PHONE NAVIGATION (<= 760px): the section tabs move to a fixed bottom bar, and the action row (New analysis, Import, Print / PDF, Summary, Full report) plus the Sheets
    list move into one "More" sheet opened from a button in the header. Every control here is a PROXY: it calls .click() on the original element, so each handler, permission
