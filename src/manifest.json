@@ -1345,6 +1345,11 @@
 "close": "</style>"
 },
 {
+"file": "250-bk-mobile-polish.css",
+"open": "\n<style id=\"bk-mobile-polish-css\">",
+"close": "</style>"
+},
+{
 "file": "249-bk-textalign.js",
 "open": "\n<script id=\"bk-textalign\">",
 "close": "</script>"
