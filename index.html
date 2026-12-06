@@ -39242,11 +39242,16 @@ html body #viewport table.ae-grid td[data-bk-wc="l"]{ width:var(--bk-w-l); }
 html body #viewport table.ae-grid td[data-bk-wc="c"]{ width:var(--bk-w-c); }
 @media (max-width:760px){ html body #viewport [data-bk-w]{ max-width:100% !important; } }
 /* in a label-and-value form every box of a column is the same width, whatever it holds (a percent, a dollar amount, text or a choice): the left and right edges line up down the page */
-html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ width:var(--bk-w-form,266px) !important; min-width:var(--bk-w-form,266px) !important; max-width:var(--bk-w-form,266px) !important; }
+html body #viewport .ae-form [data-bk-w="s"], html body #viewport .ae-form [data-bk-w="m"], html body #viewport .ae-form [data-bk-w="l"], html body #viewport .ae-form [data-bk-w="c"]{ width:var(--bk-w-form,266px) !important; min-width:var(--bk-w-form,266px) !important; max-width:var(--bk-w-form,266px) !important; flex:0 0 var(--bk-w-form,266px) !important; }
 html body #viewport .ae-form > div > [data-bk-w]{ margin-right:0; }
 @media (max-width:760px){ html body #viewport .ae-form [data-bk-w]{ width:100% !important; min-width:0 !important; max-width:100% !important; } }
 /* a drop-down in a form is one standard width, 266 px, the same for every one: wide enough for the longest label on the Valuation form ("Forward 12 months NOI after reserves"). Uniformity comes first; a phone keeps the full-width rule above. */
 @media (min-width:761px){ html body #viewport .ae-form select[data-bk-w]{ width:266px !important; min-width:266px !important; max-width:266px !important; } }
+/* the same width, set on the boxes themselves rather than only through the data-bk-w attribute that src/188 adds after the page draws: a browser that draws a form before the attribute is set (Safari) still gets one width and one height */
+@media (min-width:761px){ html body #viewport .ae-form :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,span.ae-ro):not([data-bk-w="free"]){ box-sizing:border-box; width:var(--bk-w-form,266px); min-width:var(--bk-w-form,266px); max-width:var(--bk-w-form,266px); flex:0 0 var(--bk-w-form,266px); height:var(--bk-fh); }
+  html body #viewport .ae-form span.ae-ro:not([data-bk-w="free"]){ display:inline-flex; align-items:center; justify-content:flex-end; padding:0 8px; white-space:nowrap; overflow:hidden; } }
+/* key-value input pages (Inputs, Operating, Debt, Returns and the rest of the bk-grid4 pages): the cell authority (src/110, 111) sizes each column to its content through --bk-cw, so the value column differed from page to page; it is set to one width here, which makes every value box the same size */
+@media (min-width:761px){ html body #viewport table.fin.bk-grid4 thead th.bk-value-head{ --bk-cw:148px !important; } }
 </style>
 <style id="bk-emphasis-tiers-css">/* EMPHASIS TIERS (owner, November 2026). NO FILL: the owner chose rules over fills after seeing both. A table's totals are told apart by their rules and weight, not by a background, and each is ruled
    across the WHOLE row, label included:
@@ -39768,6 +39773,173 @@ html body .bk-ribbon .rb-c svg, html body .bk-ribbon .rb-c svg *{ stroke:var(--d
 html body .tabnav-primary .grp-btn{ flex:1 1 0 !important; min-width:112px; justify-content:center; padding-left:6px !important; padding-right:6px !important; white-space:nowrap; }
 html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
 </style>
+<style id="bk-mobile-polish-css">/* PHONE CHROME (<= 760px): a light touch on the existing look (raised controls, badges, icons all stay). It fixes only what made the phone header hard to use:
+   the workflow steps showed unexplained numbers instead of their names, the action row clipped "Full report" and wrapped "New analysis", and a blank deal spent about
+   200 px of the first screen on an empty identity strip, a "No deal" chip and a Color key row. CSS only; every control keeps its handler; no calculation is touched. Desktop is unchanged. */
+@media (max-width:760px){
+  /* top tab row: slightly shorter (50 px to about 42 px); the tabs keep their look */
+  html body #viewport .sheet-frame .tabnav .tabnav-primary{ padding-top:2px !important; padding-bottom:0 !important; }
+  html body #viewport .sheet-frame .tabnav .grp-btn{ height:40px !important; min-height:0 !important; padding-top:0 !important; padding-bottom:0 !important; }
+  html body #viewport .sheet-frame .tabnav, html body #viewport .sheet-frame .tabnav .tabnav-primary-wrap, html body #viewport .sheet-frame .tabnav .tabnav-primary{ min-height:0 !important; height:auto !important; }
+  html body #viewport .sheet-frame .tabnav .nav-chev{ height:42px !important; min-height:0 !important; }
+  /* workflow steps: every step shows its NAME (the older rule shrank all but the current step to a bare number), on one row that fits the width */
+  html body #viewport .sheet-frame .bk-flow .bk-steps{ flex:1 1 100% !important; justify-content:space-between; flex-wrap:nowrap; min-width:0; overflow-x:auto; scrollbar-width:none; }
+  html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step, html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step:not(.cur){ font-size:11px !important; gap:3px; padding:0 5px !important; flex:0 0 auto; white-space:nowrap; }
+  html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step .n{ font-size:11px; width:auto; height:auto; min-width:0; background:transparent !important; }   /* the status mark is a plain glyph: the chip around it cost 9 px per step */
+  html body #viewport .sheet-frame .bk-flow{ padding-top:2px; padding-bottom:2px; gap:2px 6px; }
+  html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step:not(.warn):not(.fail):not(.done) .n{ display:none; }   /* an unreached step has no status: just its name */
+  html body #viewport .sheet-frame .bk-flow .bk-step-sep{ display:none; }
+  html body #viewport .sheet-frame .bk-flow .bk-flow-right{ flex:1 1 0; min-width:0; }
+  html body #viewport .sheet-frame .bk-flow .bk-save[data-bk-txt="No deal"]{ display:none; }   /* nothing to say before a deal exists */
+  /* action row: five equal columns, labels on one line, nothing clipped */
+  html body #viewport .sheet-frame .bk-ribbon .rb-cmds{ display:flex; flex-wrap:nowrap; justify-content:space-between; gap:0; overflow:hidden; }
+  html body #viewport .sheet-frame .bk-ribbon .rb-cmds .rb-c{ flex:1 1 0; min-width:0; padding-left:2px; padding-right:2px; justify-content:center; }
+  html body #viewport .sheet-frame .bk-ribbon .rb-cmds .rb-c span{ white-space:nowrap; font-size:10.5px; letter-spacing:0; }
+  /* the Sheets row and the title block are tighter; the explainer is one line; the model-controls notice reads as a sentence instead of five squeezed columns */
+  html body #viewport .sheet-frame .title-block{ padding-top:10px; padding-bottom:6px; }
+  html body #viewport .sheet-frame .title-block p.desc{ display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; margin-top:2px; }
+  html body #viewport .sheet-frame .bk-controls-flag > summary{ display:block; }
+  /* title block: the identity strip appears once a field is set; the Color key sits beside the title, not on a row of its own */
+  html body #viewport .sheet-frame .title-block{ position:relative; }
+  html body #viewport .sheet-frame .title-block .bk-key-wrap{ position:absolute; top:8px; right:12px; margin:0; }
+  html body #viewport .sheet-frame .meta-strip{ display:none; }
+  html body #viewport .sheet-frame .meta-strip:has(.v[data-bk-v]:not([data-bk-v="unset"])){ display:grid; }
+  /* ===== LAYOUT A + aligned fields =====
+     The section tabs live in a fixed bottom bar (src/251); the action row and Sheets live in the More sheet. The top of the page is the brand bar, the page's own sub-tabs and one flow row. */
+  html body #viewport .sheet-frame .tabnav{ display:none !important; }
+  html body #viewport .sheet-frame .bk-ribbon .rb-cmds{ display:none !important; }
+  html body #viewport .sheet-frame .bk-flow .bk-menu-btn{ display:none !important; }
+  html body #viewport .sheet-frame .bk-flow .bk-more-open{ min-width:40px; height:40px; font-size:18px; line-height:1; padding:0 10px; }
+  html body:has(#bk-bottomnav:not([hidden])){ padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  /* ---- aligned fields: label on the left, value on the right in one column; every control the same height, size and text alignment; the input colour is unchanged ---- */
+  html body #viewport .sheet-frame .ae-form{ grid-template-columns:minmax(96px,38%) minmax(0,1fr); align-items:center; gap:0 10px; }
+  html body #viewport .sheet-frame .ae-form > label{ font-size:12px; font-weight:600; padding:8px 0; line-height:1.25; }
+  html body #viewport .sheet-frame .ae-form:has(select){ grid-template-columns:minmax(0,1fr); }   /* long drop-down values need the full width */
+  html body #viewport .sheet-frame .ae-form:has(select) > label{ padding:10px 0 0; }
+  html body #viewport .sheet-frame .ae-form > .note{ grid-column:1 / -1; font-size:12px; }
+  html body #viewport .sheet-frame .ae-form > div{ padding:4px 0; min-width:0; }
+  html body #viewport .sheet-frame .ae-form .ae-in, html body #viewport .sheet-frame .ae-form .ae-sel, html body #viewport .sheet-frame .ae-form .ae-ro{ box-sizing:border-box; width:100% !important; min-height:44px; height:44px; font-size:14px; text-align:left !important; padding:0 10px; display:flex; align-items:center; }
+  html body #viewport .sheet-frame .ae-form .ae-ro{ justify-content:flex-start !important; }
+  html body #viewport .sheet-frame .ae-form .ae-in, html body #viewport .sheet-frame .ae-form .ae-sel{ display:block; }
+  html body #viewport .sheet-frame .ae-tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  html body #viewport .sheet-frame .ae-tabs .ae-tab{ flex:0 0 auto; white-space:nowrap; }
+  html body #viewport .sheet-frame .title-block .bk-print-btn, html body #viewport .sheet-frame .title-block .bk-key-wrap .pf-print{ display:none !important; }   /* Print / PDF is in the More sheet */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr{ min-height:48px; align-items:center; flex-wrap:nowrap; gap:0 10px; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td:first-child{ flex:1 1 0; min-width:0; font-size:13px; line-height:1.3; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr.input td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-pair td:last-child:not(:first-child){ flex:0 0 50%; width:50% !important; max-width:50%; min-width:0; text-align:left !important; font-size:14px; box-sizing:border-box; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr{ flex-wrap:wrap; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-uom{ display:none; }   /* the Data Type column repeats what the field already shows */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-col-chip{ flex:1 0 100%; text-align:left !important; padding-bottom:6px !important; }
+  html body #viewport .sheet-frame .bk-flow .bk-flow-right{ justify-content:flex-end; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select){ flex-wrap:wrap; padding-bottom:8px; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td:first-child{ flex:1 0 100%; padding-top:4px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td.v{ flex:1 0 100%; width:100% !important; max-width:100%; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v{ min-height:40px; display:flex !important; align-items:center; padding:0 8px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td select, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td input{ width:100% !important; text-align:left !important; font-size:14px; }
+}
+@media (max-width:760px){
+  /* stacked input rows: label (left) and its status chip (right) on the first line, the input full width beneath it. One pattern for every row, so nothing floats mid-row. */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr{ display:flex; flex-wrap:wrap; align-items:center; gap:0; padding:8px 12px 10px; min-height:0; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td:first-child{ order:1; flex:1 1 0; min-width:0; font-size:13px; line-height:1.3; padding:0 0 6px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-col-chip{ order:2; flex:0 0 auto; width:auto !important; text-align:right !important; padding:0 0 6px 8px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-uom{ display:none !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr.input td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-pair td:last-child:not(:first-child){ order:3; flex:1 0 100%; width:100% !important; max-width:100%; min-height:42px; box-sizing:border-box; padding:0 10px !important; text-align:left !important; font-size:14px; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td.v{ padding:0 !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:not(:has(td.v)) > td:not(:first-child){ order:3; flex:1 0 100%; text-align:left !important; }
+}
+@media (max-width:760px){
+  /* drop-down rows use the same pattern as text rows: label left, chip right, field full width; values read left like every other field */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td:first-child{ flex:1 1 0; padding:0 0 6px !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td.v{ margin:0 !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v select{ box-sizing:border-box; width:100% !important; height:42px; padding:0 10px; text-align:left !important; text-align-last:left !important; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v{ margin:0 !important; }
+}
+@media (max-width:760px){
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num select, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v.bk-a-num input{ text-align:left !important; text-align-last:left !important; width:100% !important; margin:0 !important; padding:0 14px 0 6px !important; }
+}
+@media (max-width:760px){
+  html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-role="choice"] select, html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-kind="input-num"] select, html:where(:not(.bk-printing)) body #viewport .sheet-frame table.fin td[data-bk-role="choice"] input{ text-align:left !important; text-align-last:left !important; direction:ltr; }
+}
+@media (max-width:760px){
+  /* an older rule repeats .fin eight times to win; matched here, plus .sheet-frame */
+  html body #viewport .sheet-frame table.fin.fin.fin.fin.fin.fin.fin.fin.bk-m-stack tbody tr td[data-bk-kind^="input"], html body #viewport .sheet-frame table.fin.fin.fin.fin.fin.fin.fin.fin.bk-m-stack tbody tr td[data-bk-kind^="input"] input, html body #viewport .sheet-frame table.fin.fin.fin.fin.fin.fin.fin.fin.bk-m-stack tbody tr td[data-bk-kind^="input"] select{ text-align:left !important; text-align-last:left !important; }
+}
+@media (max-width:760px){
+  /* the older "#viewport#viewport select" rule right-aligns every select and text input (two IDs); the same weight, later in the cascade, reads the table fields left */
+  html body #viewport#viewport .sheet-frame table.fin.bk-m-stack td select, html body #viewport#viewport .sheet-frame table.fin.bk-m-stack td input{ text-align:left !important; text-align-last:left !important; }
+}
+/* the bottom bar and the More sheet exist only on phones */
+#bk-bottomnav, #bk-more-sheet{ display:none; }
+@media (max-width:760px){
+  #bk-bottomnav:not([hidden]){ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:60; height:calc(60px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); background:var(--surface); border-top:1px solid var(--line); }
+  #bk-bottomnav button{ flex:1 1 0; letter-spacing:0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border:0; background:transparent; color:var(--muted); font:inherit; font-size:11px; font-weight:600; line-height:1.15; text-align:center; padding:4px 2px; cursor:pointer; position:relative; }
+    #bk-bottomnav button span{ display:block; max-width:100%; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  #bk-bottomnav button.on{ color:var(--ds-accent); }
+  #bk-bottomnav button.on::before{ content:""; position:absolute; top:0; left:12%; right:12%; height:2px; border-radius:0; background:var(--ds-accent); }
+  #bk-more-sheet{ display:block; position:fixed; inset:0; z-index:80; }
+  #bk-more-sheet .bk-more-scrim{ position:absolute; inset:0; background:rgba(10,20,35,.45); }
+  #bk-more-sheet .bk-more-panel{ position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-radius:var(--ds-r2) var(--ds-r2) 0 0; padding:8px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:0; max-height:80vh; overflow:auto; }
+  #bk-more-sheet .bk-more-grip{ width:40px; height:4px; border-radius:2px; background:var(--line); align-self:center; margin-bottom:4px; }
+  #bk-more-sheet button{ min-height:48px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; text-align:left; padding:0 14px; cursor:pointer; }
+  #bk-more-sheet .bk-more-h{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:6px 4px 0; }
+  #bk-more-sheet button.bk-more-cancel{ text-align:center; color:var(--muted); }
+}
+</style>
+<script id="bk-mobile-nav">/* PHONE NAVIGATION (<= 760px): the section tabs move to a fixed bottom bar, and the action row (New analysis, Import, Print / PDF, Summary, Full report) plus the Sheets
+   list move into one "More" sheet opened from a button in the header. Every control here is a PROXY: it calls .click() on the original element, so each handler, permission
+   rule and calculation is exactly the one the desktop uses. Nothing is re-implemented; on wider screens the bar and sheet are not shown. */
+(function(){
+  if(window.__bkMobileNav) return; window.__bkMobileNav = true;
+  var CORE = ['inputs','editor','operations','debt','returns'];   /* the five working sheets; every other section opens from More */
+  var ICON = {inputs:'\u25A4', editor:'\u2302', operations:'\u224B', debt:'$', returns:'\u2197', more:'\u22EF'};
+  function frame(){ return document.querySelector('#viewport .sheet-frame.active') || document.querySelector('#viewport .sheet-frame'); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function label(el){ var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('.sw,.cur,.n'), function(x){ x.remove(); }); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }
+
+  function build(){
+    var f = frame(), bar = document.getElementById('bk-bottomnav');
+    if(!f){ if(bar) bar.hidden = true; return; }
+    var tabs = [].slice.call(f.querySelectorAll('.tabnav-primary .grp-btn[data-nav-tab]'));
+    if(!bar){ bar = document.createElement('nav'); bar.id = 'bk-bottomnav'; bar.setAttribute('aria-label', 'Sections'); document.body.appendChild(bar);
+      bar.addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if(!b) return; var t = bar._tabs[+b.getAttribute('data-i')]; if(t) t.click(); }); }
+    bar.hidden = !tabs.length;
+    var core = [], rest = [];
+    tabs.forEach(function(t){ (CORE.indexOf(t.getAttribute('data-nav-tab')) >= 0 ? core : rest).push(t); });
+    core.sort(function(a, b){ return CORE.indexOf(a.getAttribute('data-nav-tab')) - CORE.indexOf(b.getAttribute('data-nav-tab')); });
+    bar._tabs = core; bar._rest = rest;
+    var html = core.map(function(t, i){ var id = t.getAttribute('data-nav-tab'), on = t.classList.contains('on');
+      return '<button type="button" data-i="' + i + '"' + (on ? ' class="on" aria-current="page"' : '') + '><span>' + esc(label(t)) + '</span></button>'; }).join('')
+      + (rest.length ? '<button type="button" data-bk-more-open="1" aria-haspopup="dialog"' + (rest.some(function(t){ return t.classList.contains('on'); }) ? ' class="on"' : '') + '><span>More</span></button>' : '');
+    if(bar._html !== html){ bar.innerHTML = html; bar._html = html; }
+    /* the "More" button sits in the flow row beside undo / redo */
+    var right = f.querySelector('.bk-flow .bk-flow-right');
+    if(right && !right.querySelector('[data-bk-more-open]')){
+      var m = document.createElement('button'); m.type = 'button'; m.className = 'bk-btn bk-more-open'; m.setAttribute('data-bk-more-open', '1'); m.setAttribute('aria-label', 'More actions'); m.setAttribute('aria-haspopup', 'dialog'); m.textContent = '⋯';
+      right.appendChild(m);
+    }
+  }
+
+  function openMore(){
+    var f = frame(); if(!f) return; closeMore();
+    var items = [], bar = document.getElementById('bk-bottomnav');
+    ((bar && bar._rest) || []).forEach(function(t){ items.push({t:label(t), el:t, sec:1}); });
+    var menu = f.querySelector('.bk-flow .bk-menu-btn'); if(menu) items.push({t:'All sheets', el:menu});
+    [].forEach.call(f.querySelectorAll('.bk-ribbon .rb-cmds .rb-c'), function(c){ items.push({t:label(c), el:c}); });
+    var o = document.createElement('div'); o.id = 'bk-more-sheet'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'More actions');
+    o.innerHTML = '<div class="bk-more-scrim" data-bk-more-close="1"></div><div class="bk-more-panel"><div class="bk-more-grip"></div>' + items.map(function(it, i){ return (it.sec && !(items[i - 1] && items[i - 1].sec) ? '<div class="bk-more-h">Sections</div>' : '') + (!it.sec && (i === 0 || items[i - 1].sec) ? '<div class="bk-more-h">Actions</div>' : '') + '<button type="button" data-i="' + i + '">' + esc(it.t) + '</button>'; }).join('') + '<button type="button" class="bk-more-cancel" data-bk-more-close="1">Close</button></div>';
+    o._items = items; document.body.appendChild(o);
+    o.addEventListener('click', function(e){ if(e.target.closest('[data-bk-more-close]')){ closeMore(); return; } var b = e.target.closest('button[data-i]'); if(!b) return; var it = o._items[+b.getAttribute('data-i')]; closeMore(); if(it && it.el) it.el.click(); });
+    var first = o.querySelector('button[data-i]'); if(first) first.focus();
+  }
+  function closeMore(){ var o = document.getElementById('bk-more-sheet'); if(o) o.remove(); }
+  document.addEventListener('click', function(e){ if(e.target.closest('[data-bk-more-open]')) openMore(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeMore(); });
+
+  var q = 0; function sched(){ if(q) return; q = requestAnimationFrame(function(){ q = 0; try{ build(); }catch(e){} }); }
+  function start(){ var v = document.getElementById('viewport'); if(!v){ setTimeout(start, 200); return; } new MutationObserver(sched).observe(v, {childList:true, subtree:true, attributes:true, attributeFilter:['class']}); sched(); }
+  start();
+})();
+</script>
 <script id="bk-textalign">/* TEXT READS LEFT, FIGURES READ RIGHT. src/123 right-aligns every editable value so a column of figures lines up on its last digit; a name, a suite, an address or a tenant read that way look broken.
    This marks the inputs that hold words (data-bk-txt): a grid's name fields (class "w"), and any input bound to a registry field of kind text. One late carve-out at the same specificity sets them left.
    Presentation only: nothing is read from or written to the project. */
