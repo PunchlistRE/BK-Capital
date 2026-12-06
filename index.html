@@ -10736,7 +10736,7 @@ function panel(){
     + '<tr><td class="rowlabel" data-bk-align="text">Closing equity</td><td class="v">'+money((Number(d.equity)||0)+(Number((d.s||{}).rateCapCost)||0))+'</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Loan to Value</td><td class="v">'+pct(d.ltv)+'</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Loan to Cost</td><td class="v">'+pct(d.ltc)+'</td></tr>'
-    + '<tr><td class="rowlabel" data-bk-align="text">Debt Service Coverage</td><td class="v">'+(Number(d.dscr)||0).toFixed(2)+'x</td></tr>'
+    + '<tr><td class="rowlabel" data-bk-align="text">Debt Service Coverage (year-1 underwriting NOI, '+(d.pmtBasis==='INTEREST-ONLY'?'interest-only payment':'amortizing payment')+')</td><td class="v">'+(Number(d.dscr)||0).toFixed(2)+'x</td></tr>'
     + '<tr><td class="rowlabel" data-bk-align="text">Debt Yield at Close</td><td class="v">'
     +   (d.loan>0 ? pct((Number(d.dscrNoi)||0)/d.loan) : 'n/a') + '</td></tr>'
     + '</tbody></table></div>';
@@ -11774,7 +11774,7 @@ extend('QA','w1QA', function(o){
       + (units ? band('Cost per Unit', price/units, 50000, 2000000, function(v){return money(v);}) : '')
       + (function(){ var dv = typeof bkDevDebtView === 'function' ? bkDevDebtView() : null;   /* a development deal is financed by its permanent loan, not the acquisition loan bkDebt sizes off the land price: read the permanent loan's lowest tested annual coverage, and show nothing before a takeout */
         if(dv){ var t = dv.years.filter(function(a){ return a.tested && a.ds > 0; }).map(function(a){ return a.noi / a.ds; }); return t.length ? band('Debt Service Coverage (permanent loan, lowest tested year)', Math.min.apply(null, t), 1.05, 3.00, function(v){return mult(v);}) : ''; }
-        return d && d.loan ? band('Debt Service Coverage', d.dscr, 1.05, 3.00, function(v){return mult(v);}) : ''; })()
+        return d && d.loan ? band('Debt Service Coverage (year-1 underwriting NOI)', d.dscr, 1.05, 3.00, function(v){return mult(v);}) : ''; })()
       + band('Levered XIRR', Number(x && x.irr), 0.00, 0.40, function(v){return pct(v);});
     blocks += wrapTable('Economic Reasonableness Bands',
       '<tr><th class="rowlabel-h">Metric</th><th>Value</th><th style="text-align:left">Expected Band</th><th>Status</th></tr>', bands)
@@ -33531,7 +33531,7 @@ window.bkDevCovenantSheet = function(s, dv){
   var meta = { Property:s.name, Loan:dv.takeout ? money(dv.permLoan) : 'None', Rate:dv.takeout ? bkPct(dv.permRate) : '-', Amort:dv.takeout ? dv.permAmort + ' yrs' : '-', Currency:'USD' };
   var sidebarOf = function(card){ return sidebarShell(card + modelInfoCard('<div class="metric-row"><span class="k">Tab Group</span><span class="v">Debt</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>') + colorKeyCard()); };
   var inputs = '<div class="tbl-wrap" style="margin-top:16px;"><table class="fin"><caption>Covenant Inputs</caption><thead><tr><th class="rowlabel-h">Field</th><th>Value</th><th style="text-align:left">Units</th><th>Status</th></tr></thead><tbody>' + bkInput('Minimum Debt Yield Covenant', 'minDebtYield', '%', 'pct') + '</tbody></table></div>';
-  var desc = 'Annual lender DSCR and Debt Yield covenant tests against the permanent loan after takeout.';
+  var desc = 'Annual lender DSCR and Debt Yield covenant tests against the permanent loan after takeout. The loan is sized on the forward 12 months of NOI and tested here on each month\'s NOI, both on the deal\'s lender NOI basis (' + (typeof bkLenderNoiBasis === 'function' ? bkLenderNoiBasis(s) : 'before') + ' reserves).';
   if(!dv.takeout) return { title:'Covenant Monitor', crumbs:'Debt', desc:desc, meta:meta,
     main:'<div class="note-flag"><span>&#9432;</span><div><b>Not applicable -</b> ' + dv.reason + '</div></div>' + inputs,
     sidebar:sidebarOf('<div class="card"><div class="card-head">Covenant Status</div><div class="metric-list"><div class="metric-row"><span class="k">Overall</span><span class="v">' + na + '</span></div></div></div>') };
