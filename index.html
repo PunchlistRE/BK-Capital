@@ -35103,6 +35103,15 @@ html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:44px !im
 html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ display:block; white-space:normal; overflow-wrap:anywhere; }   /* wraps: it was cut off with "...", and the table standard counts a cut-off cell as spilling out of it */
 @media (max-width:720px){ html body #viewport details.bk-ix-g table.bk-ix-t{ table-layout:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t :is(th,td){ width:auto !important; } html body #viewport details.bk-ix-g table.bk-ix-t tbody tr > td{ height:auto; } html body #viewport details.bk-ix-g table.bk-ix-t td .bk-sub{ white-space:normal; } }
 #viewport .bk-ix-rv{ display:block; text-align:right; }
+/* phone: each input is a stacked card row. The label and its help text take the full width on top; the value, its status and its button sit on one line below. (The first column had collapsed to one letter wide.) */
+@media (max-width:760px){
+  html body #viewport .sheet-frame details.bk-ix-g table.bk-ix-t.bk-m-stack tbody tr{ display:flex !important; flex-wrap:wrap !important; align-items:center; gap:6px 12px; padding:10px 12px; }
+  html body #viewport .sheet-frame details.bk-ix-g table.bk-ix-t.bk-m-stack tbody tr > td{ display:block !important; width:auto !important; min-width:0 !important; max-width:100% !important; height:auto !important; padding:0 !important; text-align:left !important; }
+  html body #viewport .sheet-frame details.bk-ix-g table.bk-ix-t.bk-m-stack tbody tr > td:first-child{ flex:1 0 100% !important; order:0 !important; }
+  html body #viewport .sheet-frame details.bk-ix-g table.bk-ix-t.bk-m-stack tbody tr > td:nth-child(2){ flex:1 1 auto !important; order:1 !important; }
+  html body #viewport .sheet-frame details.bk-ix-g table.bk-ix-t.bk-m-stack tbody tr > td:nth-child(3){ flex:0 0 auto !important; order:2 !important; text-align:center !important; }
+  html body #viewport .sheet-frame details.bk-ix-g table.bk-ix-t.bk-m-stack tbody tr > td:nth-child(4){ flex:0 0 auto !important; order:3 !important; margin-left:auto; }
+}
 </style>
 <script id="bk-deal-findings">/* DEAL FINDINGS (Guide 2.0, phase 2a). A deterministic review of the deal as it is entered: what is known, what is missing, what is inconsistent, which assumptions matter, and what deserves attention first.
    It reads the model and adds nothing to it: the requirement classes (the registry and bkModelNeeds, src/081 and src/139a), the Model Checks (bkConflicts, src/129), the Inputs index rows (src/221)
