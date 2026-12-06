@@ -1220,6 +1220,11 @@
 "close": "</script>"
 },
 {
+"file": "242b-bk-walkthrough.js",
+"open": "\n<script id=\"bk-walkthrough\">",
+"close": "</script>"
+},
+{
 "file": "243-bk-pagestatus.js",
 "open": "\n<script id=\"bk-pagestatus\">",
 "close": "</script>"
@@ -1338,6 +1343,11 @@
 "file": "248-bk-declutter.css",
 "open": "\n<style id=\"bk-declutter-css\">",
 "close": "</style>"
+},
+{
+"file": "249-bk-textalign.js",
+"open": "\n<script id=\"bk-textalign\">",
+"close": "</script>"
 },
 {
 "file": "163-markup.html",
