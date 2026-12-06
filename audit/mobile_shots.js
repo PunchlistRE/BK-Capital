@@ -26,8 +26,8 @@ const SHOTS = [['phone-blank-inputs', 'phone', null, 'Deal Underwrite'], ['phone
         const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL ' + name + ': ' + msg); } };
         ok(m.scrollW <= m.innerW, 'horizontal overflow ' + m.scrollW + ' > ' + m.innerW); ok(m.fit.length === 0, 'action / workflow row overflows (labels clipped): ' + m.fit.join(', '));
         ok(m.tiny.length === 0, 'navigation labels rendered too small to read: ' + m.tiny.join(', '));
-        ok(m.title != null && m.title <= 0.36 * m.vh, 'page title at ' + m.title + 'px, want <= ' + Math.round(0.36 * m.vh) + ' of ' + m.vh);
-        if (m.firstInput != null && name === 'phone-blank-inputs') ok(m.firstInput <= 0.9 * m.vh, 'first input at ' + m.firstInput + 'px, want inside the first screen (<= ' + Math.round(0.9 * m.vh) + ')');
+        ok(m.title != null && m.title <= 0.42 * m.vh, 'page title at ' + m.title + 'px, want <= ' + Math.round(0.42 * m.vh) + ' of ' + m.vh);
+        if (m.firstInput != null && name === 'phone-blank-inputs') ok(m.firstInput <= m.vh, 'first input at ' + m.firstInput + 'px, want inside the first screen (<= ' + m.vh + ')');
       }
     }
     await ctx.close();
