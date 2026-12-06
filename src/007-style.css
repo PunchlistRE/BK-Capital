@@ -258,9 +258,9 @@
   .info-list .metric-row .v{font-weight:600; font-size:11px;}
   .status-chip{display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; letter-spacing:.04em; padding:2px 8px; border-radius:20px; text-transform:uppercase;}
   .status-chip::before{content:""; width:6px;height:6px;border-radius:50%; background:currentColor;}
-  .status-chip.pass{color:var(--status-pass); background:rgba(44,122,75,.12);}
-  .status-chip.warn{color:var(--status-warn); background:rgba(180,145,63,.14);}
-  .status-chip.fail{color:var(--status-fail); background:rgba(169,59,44,.12);}
+  .status-chip.pass{color:inherit; background:none;}
+  .status-chip.warn{color:inherit; background:none;}
+  .status-chip.fail{color:inherit; background:none;}
 
   .keyrow{display:flex; gap:9px; align-items:flex-start; padding:8px 14px; border-bottom:1px solid var(--line-soft);}
   .keyrow:last-child{border-bottom:none;}
