@@ -29,12 +29,4 @@
   html body #viewport :is(.hub-b.pri,.pl-hbtn.primary,.bkp-card .bk-btn.primary,.pl-home .pl-btn):hover{ background:var(--ds-btn2-hi) !important; border-color:var(--ds-btn-link) !important; }
   html body #viewport :is(.hub-b,.hub-new,.pl-home .pl-btn,.pl-hbtn,.bkp-card .bk-btn){ height:30px; font-size:12px; font-weight:500; padding:0 12px; }
   html body #viewport .hub-new{ height:32px; font-weight:600; }
-  /* cards: label, value and note share one left edge; the label row is one height so the values line up across the strip */
-  html body #viewport .pl-home .pl-kpi{ align-items:flex-start !important; justify-content:flex-start !important; }
-  html body #viewport .pl-home .pl-kpi > *{ text-align:left !important; width:auto; }
-  html body #viewport .pl-home .pl-kpi .k{ justify-content:flex-start !important; min-height:2.6em; align-items:flex-start !important; }
-  /* the project list and the page share one width, so every right-hand button ends on the same edge; all buttons one height */
-  html body #viewport .hub{ max-width:none; margin:0; padding-left:0; padding-right:0; }
-  html body #viewport :is(.hub-b,.hub-new,.pl-home .pl-btn,.pl-hbtn,.bkp-card .bk-btn){ height:32px; font-size:13px; font-weight:500; padding:0 14px; }
-  html body #viewport .hub-new{ font-weight:600; }
 }
