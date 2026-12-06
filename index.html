@@ -39793,6 +39793,8 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   /* ---- aligned fields: label on the left, value on the right in one column; every control the same height, size and text alignment; the input colour is unchanged ---- */
   html body #viewport .sheet-frame .ae-form{ grid-template-columns:minmax(96px,38%) minmax(0,1fr); align-items:center; gap:0 10px; }
   html body #viewport .sheet-frame .ae-form > label{ font-size:12px; font-weight:600; padding:8px 0; line-height:1.25; }
+  html body #viewport .sheet-frame .ae-form:has(select){ grid-template-columns:minmax(0,1fr); }   /* long drop-down values need the full width */
+  html body #viewport .sheet-frame .ae-form:has(select) > label{ padding:10px 0 0; }
   html body #viewport .sheet-frame .ae-form > .note{ grid-column:1 / -1; font-size:12px; }
   html body #viewport .sheet-frame .ae-form > div{ padding:4px 0; min-width:0; }
   html body #viewport .sheet-frame .ae-form .ae-in, html body #viewport .sheet-frame .ae-form .ae-sel, html body #viewport .sheet-frame .ae-form .ae-ro{ box-sizing:border-box; width:100% !important; min-height:44px; height:44px; font-size:14px; text-align:left !important; padding:0 10px; display:flex; align-items:center; }
@@ -39804,6 +39806,10 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr{ min-height:48px; align-items:center; flex-wrap:nowrap; gap:0 10px; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td:first-child{ flex:1 1 0; min-width:0; font-size:13px; line-height:1.3; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr.input td.v, html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-pair td:last-child:not(:first-child){ flex:0 0 50%; width:50% !important; max-width:50%; min-width:0; text-align:left !important; font-size:14px; box-sizing:border-box; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr{ flex-wrap:wrap; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-uom{ display:none; }   /* the Data Type column repeats what the field already shows */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack td.bk-col-chip{ flex:1 0 100%; text-align:left !important; padding-bottom:6px !important; }
+  html body #viewport .sheet-frame .bk-flow .bk-flow-right{ justify-content:flex-end; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select){ flex-wrap:wrap; padding-bottom:8px; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td:first-child{ flex:1 0 100%; padding-top:4px !important; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr:has(td.v select) > td.v{ flex:1 0 100%; width:100% !important; max-width:100%; }
