@@ -4236,9 +4236,12 @@ function bkLeaseCohortCFV20(){
 }
 RENDERERS['Lease Cohort CF'] = function(){
   const x = bkLeaseCohortCFV20(), s = x.s, money = n=>n<0?'('+bkFmt(-n)+')':bkFmt(n);
-  const unitRows = x.perUnit.map(({u,rollMonth,eff,overridden})=>`<tr><td class="rowlabel">${bkEsc(u.unitId||'-')}</td><td>${u.sf||0}</td><td>${u.leaseEnd||(u.leaseStart?'-':'Vacant at acq.')}</td><td>${rollMonth!==null?rollMonth:'-'}</td><td>${bkPct(Number(eff.renewalProbability)||0)}</td><td>${Number(eff.downtimeMonths)||0} mo</td><td>${overridden?'<span class="status-chip warn">Override</span>':'Global'}</td></tr>`).join('');
+  const unitRows = x.perUnit.map(({u,rollMonth,eff,overridden})=>`<tr><td class="rowlabel">${bkEsc(u.unitId||'-')}</td><td>${u.sf||0}</td><td>${u.leaseEnd||(u.status==='Occupied'?'No date: in place':'Vacant at acq.')}</td><td>${rollMonth!==null?rollMonth:'-'}</td><td>${bkPct(Number(eff.renewalProbability)||0)}</td><td>${Number(eff.downtimeMonths)||0} mo</td><td>${overridden?'<span class="status-chip warn">Override</span>':'Global'}</td></tr>`).join('');
   const shown = x.annual, heads = shown.map(r=>`<th>Year ${r.y}</th>`).join('');
-  const main = `<div class="tbl-wrap"><table class="fin"><caption>Per-Unit Rollover Summary</caption><thead><tr><th class="rowlabel-h">Unit</th><th>SF</th><th>Lease End</th><th>Rollover Mo.</th><th>Renewal Prob.</th><th>Downtime</th><th>Assumptions</th></tr></thead><tbody>${unitRows||'<tr><td class="rowlabel" colspan="7">No rent roll units.</td></tr>'}</tbody></table></div>
+  /* no lease end on file for any occupied unit: nothing rolls during the analysis, so say so before the per-unit rows (the zeros in Renewal Prob. and Downtime are not used) */
+  const noEnds = x.perUnit.length && !x.perUnit.some(({u,rollMonth})=>rollMonth!==null || (u.leaseEnd && u.status==='Occupied'));
+  const rollNote = noEnds ? `<div class="note-flag warn"><span>&#9888;</span><div><b>No lease end dates are on file, so no unit rolls over during the analysis.</b> Every occupied unit is held at its in-place rent; renewal probability and downtime are not applied. Enter lease end dates on the Rent Roll (or commercial lease dates on Tenants &gt; Commercial Leases) to model rollover.</div></div>` : '';
+  const main = rollNote + `<div class="tbl-wrap"><table class="fin"><caption>Per-Unit Rollover Summary</caption><thead><tr><th class="rowlabel-h">Unit</th><th>SF</th><th>Lease End</th><th>Rollover Mo.</th><th>Renewal Prob.</th><th>Downtime</th><th>Assumptions</th></tr></thead><tbody>${unitRows||'<tr><td class="rowlabel" colspan="7">No rent roll units.</td></tr>'}</tbody></table></div>
     <div class="tbl-wrap" style="margin-top:16px;"><table class="fin"><caption>Blended Annual Lease Cohort Cash Flow - Projection</caption><thead><tr><th class="rowlabel-h">Line Item</th>${heads}</tr></thead><tbody>
     <tr><td class="rowlabel">Blended Rent (renewal/re-lease probability-weighted)</td>${shown.map(r=>`<td>${money(r.rent)}</td>`).join('')}</tr>
     <tr><td class="rowlabel">Blended TI/LC (rollover months only)</td>${shown.map(r=>`<td>${money(-r.oneTime)}</td>`).join('')}</tr>
@@ -17006,6 +17009,7 @@ html.bk-auth-ok body { background: #F4EFE3; }
   function run(){
     var vp=document.getElementById('viewport'); if(!vp) return;
     vp.querySelectorAll('table.fin').forEach(function(t){
+      if(t.hasAttribute('data-bk-keep')) return;   /* a short table that reads as a table on a phone too (three narrow columns) keeps its columns */
       /* a page may ask for cards whatever the width (bk-m-cards: rows of sentences, such as recommendations); a label and one value stay on one line (bk-m-pair) */
       var nc = cols(t), want = t.classList.contains('bk-m-cards') ? 'bk-m-stack' : nc >= 5 ? 'bk-m-scroll' : 'bk-m-stack', other = want==='bk-m-scroll' ? 'bk-m-stack' : 'bk-m-scroll';
       if(nc === 2 && want === 'bk-m-stack'){ if(!t.classList.contains('bk-m-pair')) t.classList.add('bk-m-pair'); } else if(t.classList.contains('bk-m-pair')) t.classList.remove('bk-m-pair');
@@ -23516,6 +23520,12 @@ var EXPECTED_EFFECT = { taxes:'counted as $0, so NOI and returns are overstated'
   taxRate:'the model\'s default (37%) is used and has not been confirmed, so the after-tax figures are provisional', depRecaptureRate:'the model\'s default (25%) is used and has not been confirmed, so the tax at the sale is provisional', capGainsRate:'the model\'s default (20%) is used and has not been confirmed, so the tax at the sale is provisional',
   landValuePct:'the model\'s default (20% of the basis as land) is used and has not been confirmed: land is generally not depreciable, so the allocation sets the depreciable basis and the after-tax returns are provisional' };
 /* all:true includes the after-tax rates (provisional, not a distortion of NOI); the default list is the inputs whose blank overstates NOI and the pre-tax returns */
+/* what the blanks do, in one sentence: a blank expense line is counted as zero and overstates NOI; any other expected input runs on the model's fallback, which its own effect names */
+window.bkExpectedConsequence = function(xm, strong){ xm = xm || []; var esc = function(t){ return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }, over = xm.filter(function(m){ return /overstated/.test(m.effect || ''); }), rest = xm.filter(function(m){ return over.indexOf(m) < 0; }), out = [];
+  if(over.length) out.push('A blank expense line is counted as zero, so NOI and returns may be ' + (strong ? 'materially ' : '') + 'overstated.');
+  if(rest.length && rest.length <= 2) rest.forEach(function(m){ var e = String(m.effect || 'left blank: the results use the model\'s fallback, not a figure you chose'); e = e.replace(/^not confirmed:\s*/i, ''); out.push(esc(String(m.label).replace(/,.*$/, '')) + ': ' + esc(e) + (/[.!?]$/.test(e) ? '' : '.')); });
+  else if(rest.length) out.push((over.length ? 'The other inputs' : 'These inputs') + ' run on the model\'s defaults until entered.');
+  return out.join(' '); };
 R.expectedMissing = function(s, all){ s = s || (typeof bkLoad === 'function' ? bkLoad() : {}); if(!R.governed(s)) return [];
   var seen = {}, out = []; R.workflow(R.of(s).id).forEach(function(st){ if(typeof st.when === 'function' && !st.when(s)) return; (st.fields || []).forEach(function(e){ if(seen[e.k]) return; var f = R.field(e.k); if(!f || f.kind === 'derived') return;
     if(R.requirement(e, s) !== 'expected' || R.present(e.k, s)) return; seen[e.k] = 1; out.push({ key:e.k, label:e.label || f.label, effect:EXPECTED_EFFECT[e.k] || 'left blank: the results use the model\'s fallback, not a figure you chose', rank:EXPECTED_ORDER.indexOf(e.k) < 0 ? 99 : EXPECTED_ORDER.indexOf(e.k), sheet:st.sheet, scope:AFTER_TAX[e.k] ? 'aftertax' : 'noi' }); }); });
@@ -23654,7 +23664,7 @@ function build(s, oldMain){
   if(/READY/.test(rd) && xmc) rd = 'UNDERWRITING INCOMPLETE'; else if(/READY/.test(rd)){ var open0 = safe(function(){ return Number(window.bkAnalysisState().outstanding) || 0; }, 0); if(open0 > 0) rd = 'NEEDS REVIEW · ' + open0 + ' TO RESOLVE'; }   /* the chip agrees with the project card and the "to resolve" banner above it: ready only when nothing is outstanding */   /* the same wording as the status band at the bottom of the page: a deal with inputs still not entered is not 'investment ready' */
   return '<div class="pl-home"><div class="pl-hero"><h2>' + esc(s.name || 'Untitled deal') + '</h2><p class="pl-sub">' + esc([s.dealType, s.propertyType, s.location, s.units ? s.units + (dev ? ' units planned' : ' units') : '', s.closing ? (dev ? 'start ' : 'closing ') + s.closing : ''].filter(Boolean).join(' · ')) + '</p>'
     + '<div class="pl-chips">' + tag(esc(rd || 'DRAFT'), /READY/.test(rd) ? 'pass' : 'warn') + tag(esc(String(s.scenarioCase || 'Base')) + ' CASE', '') + (price ? tag('Price ' + M(price), '') : '') + '</div></div>'
-    + (function(){ var xm = safe(function(){ return window.bkDealReadiness().expectedMissing; }, []) || []; return kpis.length && xm.length ? '<div class="note-flag"><span>&#9888;</span><div><b>Underwriting is incomplete.</b> Not entered: ' + xm.slice(0, 5).map(function(m){ return esc(String(m.label).replace(/,.*$/, '')); }).join(', ') + '. A blank line counts as zero, so NOI and returns may be overstated. <a href="#" onclick="showSheet(\'Inputs Index\');return false">See what to enter</a></div></div>' : ''; })()
+    + (function(){ var xm = safe(function(){ return window.bkDealReadiness().expectedMissing; }, []) || []; return kpis.length && xm.length ? '<div class="note-flag"><span>&#9888;</span><div><b>Underwriting is incomplete.</b> Not entered: ' + xm.slice(0, 5).map(function(m){ return esc(String(m.label).replace(/,.*$/, '')); }).join(', ') + '. ' + window.bkExpectedConsequence(xm) + ' <a href="#" onclick="showSheet(\'Inputs Index\');return false">See what to enter</a></div></div>' : ''; })()
     + (kpis.length ? '<div class="pl-kpis">' + kpis.map(function(k){ return '<button type="button" class="pl-kpi ' + k[3] + '" ' + go(k[4]) + '><div class="k">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + esc(k[2]) + '</div></button>'; }).join('') + '</div>' : '')
     + '<div class="pl-next"><div><div class="t">Next step</div><div class="m">' + next[0] + '</div><div class="d">' + next[1] + '</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">' + ((gate && gate.capacity && gate.capacity.overage > 0) ? '<button type="button" class="pl-btn ghost" onclick="bkSizeLoanDialog()">Size loan to policy</button>' : '') + '<button type="button" class="pl-btn" ' + go(next[2]) + '>' + esc(next[3]) + ' &rarr;</button></div></div>'
     + '<div class="pl-h">Review checklist</div><div class="pl-check">' + rows.map(function(r, i){ return [r, i]; }).sort(function(a, b){ var o = { fail:0, warn:1, '':2, pass:3 }; return (o[a[0][0]] == null ? 2 : o[a[0][0]]) - (o[b[0][0]] == null ? 2 : o[b[0][0]]) || a[1] - b[1]; }).map(function(x){ var r = x[0]; return '<div class="pl-row ' + r[0] + '" role="button" tabindex="0" ' + go(r[3]) + '><span class="dot"></span><span class="l">' + r[1] + '</span><span class="r" title="' + esc(plain(r[2])) + '">' + r[2] + '</span><span class="go">Open &rarr;</span></div>'; }).join('') + '</div>'
@@ -24782,7 +24792,7 @@ window.bkReportPhotoRemove = function(){
 function taxProvisionalNote(s){ var p = safe(function(){ return window.bkTaxRatesProvisional ? window.bkTaxRatesProvisional(s) : []; }, []); if(!p.length) return '';
   return '<div class="note" style="margin:6px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Provisional tax assumptions.</b> These after-tax figures use the model\'s default ' + p.map(function(k){ return esc(window.BK_TAX_RATES[k].label.toLowerCase()) + ' (' + (window.BK_TAX_RATES[k].def * 100).toFixed(0) + '%)'; }).join(', ') + ', not figures confirmed for this investor. Tax rates and the land allocation depend on the investor\'s circumstances, the jurisdiction, the ownership structure and the transaction.</div>'; }
 function expectedNote(s){ var e = safe(function(){ return window.BKReg && window.BKReg.expectedMissing ? window.BKReg.expectedMissing(s) : []; }, []); if(!e.length) return '';
-  return '<div class="note" style="margin:8px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Incomplete underwriting.</b> Not entered: ' + e.map(function(x){ return esc(x.label); }).join(', ') + '. A blank line is counted as zero or left to the model\'s fallback, so NOI and returns may be materially overstated.</div>'; }
+  return '<div class="note" style="margin:8px 0;border-left:3px solid #b3392c;padding-left:8px"><b>Incomplete underwriting.</b> Not entered: ' + e.map(function(x){ return esc(x.label); }).join(', ') + '. ' + (window.bkExpectedConsequence ? window.bkExpectedConsequence(e, true) : '') + '</div>'; }
 function bkReportOpenNow(){
   var s = safe(function(){ return bkLoad(); }, null), msg = null;
   if(!s || (typeof window.bkHasActiveDeal === 'function' && !window.bkHasActiveDeal())) msg = 'Open or create a deal first.';
@@ -25225,6 +25235,41 @@ html body #viewport .ae-grid td.inh input{ background:var(--ae-cell-ro) !importa
 html body #viewport .ae-grid td.inh input::placeholder{ color:var(--ae-dim); font-style:italic; font-weight:400; opacity:1; }
 html body #viewport .ae-grid td.inh input:focus{ background:var(--bk-in-fill,#fdfae6) !important; border-color:var(--bk-in-line,var(--ae-accent)) !important; }
 html body #viewport .ae-grid tr.na td{ color:var(--ae-dim); }
+
+/* Grids: text left, figures right, the heading over its column the same way; every input fills its cell; each column group (Lease Term, Rent, Recoveries) starts at a firm rule. A later global input style had set every grid input to the right and left gaps around them. */
+html body #viewport .ae-grid td{ vertical-align:middle; }
+html body #viewport .ae-grid td input:not([type=checkbox]):not([type=radio]), html body #viewport .ae-grid td select{ width:100% !important; margin:0 !important; box-sizing:border-box; }
+html body #viewport .ae-grid td input.w, html body #viewport .ae-grid td input[type=date], html body #viewport .ae-grid td input[type=month]{ text-align:left !important; }
+html body #viewport .ae-grid td input.num{ text-align:right !important; }
+html body #viewport .ae-grid th.r{ text-align:right; }
+html body #viewport .ae-grid th.gs, html body #viewport .ae-grid td.gs{ border-left:2px solid color-mix(in srgb, var(--ae-ink) 38%, transparent); }
+html body #viewport .ae-grid th.grp{ letter-spacing:.06em; text-transform:uppercase; font-size:var(--ds-t-xs); }
+html body #viewport .ae-grid tr.sel td{ box-shadow:inset 0 2px 0 var(--ae-accent), inset 0 -2px 0 var(--ae-accent); }
+html body #viewport .ae-grid input[type=date].unset{ color:var(--ae-dim); font-style:italic; }
+html body #viewport .ae-grid input[type=date].unset::-webkit-datetime-edit{ opacity:.55; }
+
+/* the lease timeline */
+.ae-tl-cap{ margin:0 0 10px; padding:0 12px; font-size:var(--ds-t-s); color:var(--ae-dim); }
+.ae-tl-row{ display:grid; grid-template-columns:170px minmax(0,1fr); align-items:center; gap:12px; padding:0 12px; min-height:30px; border-top:1px solid color-mix(in srgb, var(--ae-ink) 8%, transparent); }
+.ae-tl-axis{ border-top:0; min-height:22px; }
+.ae-tl-nm{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ae-tl-trk{ position:relative; height:30px; background:repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 1px), color-mix(in srgb, var(--ae-ink) 6%, transparent) calc(20% - 1px), color-mix(in srgb, var(--ae-ink) 6%, transparent) 20%); }
+.ae-tl-axis .ae-tl-trk{ background:none; height:22px; }
+.ae-tl-tick{ position:absolute; top:0; bottom:0; border-left:1px solid color-mix(in srgb, var(--ae-ink) 25%, transparent); }
+.ae-tl-tick b{ position:absolute; top:3px; left:4px; font-size:var(--ds-t-xs); font-weight:600; color:var(--ae-dim); white-space:nowrap; }
+.ae-tl-bar{ position:absolute; top:6px; height:18px; border-radius:4px; background:color-mix(in srgb, var(--ds-accent) 22%, transparent); border:1px solid var(--ds-accent); box-sizing:border-box; }
+.ae-tl-bar.open{ border-style:dashed; background:color-mix(in srgb, var(--ae-ink) 7%, transparent); border-color:color-mix(in srgb, var(--ae-ink) 35%, transparent); }
+.ae-tl-bar em{ position:absolute; top:50%; transform:translateY(-50%); font-style:normal; font-size:var(--ds-t-xs); font-weight:600; white-space:nowrap; color:var(--ae-ink); }
+.ae-tl-bar em.s{ left:6px; } .ae-tl-bar em.e{ right:6px; }
+.ae-tl-exp{ position:absolute; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; transform:rotate(45deg); background:var(--ds-warn); border:1px solid var(--ae-cell); }
+.ae-tl-note{ position:absolute; left:8px; top:50%; transform:translateY(-50%); z-index:1; font-size:var(--ds-t-s); color:var(--ae-dim); white-space:nowrap; }
+.ae-tl-note.warn{ color:var(--ds-warn); font-weight:600; }
+@media (max-width:760px){ .ae-tl-row{ grid-template-columns:96px minmax(0,1fr); gap:8px; } .ae-tl-bar em.s{ display:none; } }
+@media print{ .ae-tl{ break-inside:avoid; } }
+/* a grid column of names is never squeezed below a readable width; the row actions stay on one line */
+html body #viewport table.ae-grid td:has(> input.w){ min-width:150px; }
+html body #viewport table.ae-grid td:has(> input[type=date]){ min-width:140px; }
+html body #viewport table.ae-grid td.c:last-child{ white-space:nowrap; }
 </style>
 
 <script id="bk-v29380-editor">
@@ -25447,8 +25492,8 @@ function pRoll(s){ var rr = Array.isArray(s.rentRoll) ? s.rentRoll : [], st = sa
   var head = '<div class="ae-panel"><div class="ae-ph"><i>R</i>Rent Roll</div><div class="ae-row">' + btn('Open the rent roll editor', 'showSheet(\'Rent Roll\')', true) + btn('Import a rent roll', 'showSheet(\'Import Rent Roll\')') + btn('Import an OM', 'showSheet(\'Import OM\')') + '</div>';
   if(!rr.length) return head + '<div class="ae-form"><div class="note">No unit rent roll is loaded. Revenue uses the average rent times units (Revenues &gt; Residential Rent).</div></div></div>';
   var rows = rr.slice(0, 60).map(function(u){ return '<tr><td class="c">' + esc(u.unitId) + '</td><td class="c ro">' + esc(u.tenantType) + '</td><td class="c r">' + num(u.sf).toLocaleString('en-US') + '</td><td class="c ro">' + esc(u.status) + '</td><td class="c r">' + money(u.inPlaceRent) + '</td><td class="c r">' + money(u.marketRent) + '</td><td class="c ro">' + esc(u.leaseStart || '') + '</td><td class="c ro">' + esc(u.leaseEnd || '') + '</td></tr>'; }).join('');
-  return head + '<div class="ae-form"><label>Units / Suites</label><div>' + ro(rr.length) + '</div><label>Occupied</label><div>' + ro(num(st.occupied) + ' of ' + rr.length) + '</div></div>'
-    + '<div style="overflow-x:auto"><table class="ae-grid"><thead><tr><th>Unit</th><th>Type</th><th>Area (SF)</th><th>Status</th><th>In-Place Rent</th><th>Market Rent</th><th>Lease Start</th><th>Lease End</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + (rr.length > 60 ? '<div class="ae-row"><span class="ae-unit">Showing 60 of ' + rr.length + ' rows.</span></div>' : '') + '</div>'; }
+  return head + '<div class="ae-form"><label>Units / Suites</label><div>' + ro(rr.length) + '</div><label>Occupied</label><div>' + ro(rr.filter(function(u){ return u && u.status === 'Occupied'; }).length + ' of ' + rr.length) + '</div></div>'
+    + '<div style="overflow-x:auto"><table class="ae-grid ae-fill"><thead><tr><th>Unit</th><th>Type</th><th>Area (SF)</th><th>Status</th><th>In-Place Rent</th><th>Market Rent</th><th>Lease Start</th><th>Lease End</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + (rr.length > 60 ? '<div class="ae-row"><span class="ae-unit">Showing 60 of ' + rr.length + ' rows.</span></div>' : '') + '</div>'; }
 function pAbs(s){ var u = num(s.units), lm = num(s.leaseupMonths);
   return form('Space Absorption (lease-up)', 'A', [R('Lease-Up Period', safe(function(){ return window.bkDevUnitOn(s); }, false) ? ro(String(lm)) : inp('leaseupMonths', 'int', { s:s }), safe(function(){ return window.bkDevUnitOn(s); }, false) ? 'months after completion (from the unit schedule)' : 'months after completion'), R('Absorption', ro(lm > 0 && u > 0 ? (u / lm).toFixed(1) : '-'), 'units leased per month (units / months)'), R('Pre-Leased at Completion', inp('preleasedPct', 'pct', { s:s }), '% of units'), R('Concessions During Lease-Up', inp('concessionLeaseUpPct', 'pct', { s:s }), '% of potential rent'),
     (/develop/i.test(String(s.dealType || '')) ? R('Lease-Up Method', ro(safe(function(){ return window.bkDevUnitOn(s); }, false) ? 'By unit type' : 'Simple ramp'), btn('Open Dev Lease-Up', 'showSheet(\'Dev Lease-Up\')', true)) : ''),
@@ -25484,7 +25529,9 @@ window.bkLeaseShare = function(i, key, raw){ var s = bkLoad(), L = leaseList(s)[
 window.bkLeaseCpi = function(j, field, raw){ var s = bkLoad(), M = s.leaseMkt = Object.assign({}, s.leaseMkt || {}), a = M.cpiIndex = (Array.isArray(M.cpiIndex) ? M.cpiIndex : []).slice(); if(!a[j]) return;
   if(field === 'value'){ var v = parse('num', raw); if(v === undefined || !(v > 0)){ showSheet(cur()); return; } a[j] = Object.assign({}, a[j], { value:v }); } else a[j] = Object.assign({}, a[j], { month:raw }); bkSave(s); showSheet(cur()); };
 window.bkLeaseCpiAdd = function(){ var s = bkLoad(), M = s.leaseMkt = Object.assign({}, s.leaseMkt || {}), a = M.cpiIndex = (Array.isArray(M.cpiIndex) ? M.cpiIndex : []).slice(), c = safe(function(){ return bkParseDealDate(s.closing, '2027-01-01'); }, new Date());
-  a.push({ month:(c.getFullYear() - 1) + '-' + String(c.getMonth() + 1).padStart(2, '0'), value:a.length ? num(a[a.length - 1].value) : 100 }); bkSave(s); showSheet(cur()); };
+  /* a new row is dated 12 months after the last one (the first, 12 months before closing) and left blank: a value copied from the row above would read as a published figure and as no inflation at all */
+  var lm = a.length ? /^(\d{4})-(\d{1,2})/.exec(String(a[a.length - 1].month || '')) : null, ym = lm ? (Number(lm[1]) + 1) + '-' + String(Number(lm[2])).padStart(2, '0') : (c.getFullYear() - 1) + '-' + String(c.getMonth() + 1).padStart(2, '0');
+  a.push({ month:ym, value:'' }); bkSave(s); showSheet(cur()); };
 window.bkLeaseCpiDel = function(j){ var s = bkLoad(), M = s.leaseMkt = Object.assign({}, s.leaseMkt || {}), a = (Array.isArray(M.cpiIndex) ? M.cpiIndex : []).slice(); a.splice(j, 1); if(a.length) M.cpiIndex = a; else delete M.cpiIndex; bkSave(s); showSheet(cur()); };
 window.bkLeasePool = function(key, on){ var s = bkLoad(), M = bkLeaseMarket(s).M, a = M.recoverable.slice(), k = a.indexOf(key); if(on && k < 0) a.push(key); if(!on && k >= 0) a.splice(k, 1); s.leaseMkt = Object.assign({}, s.leaseMkt || {}, { recoverable:a }); bkSave(s); showSheet(cur()); };
 function cellIn(i, field, v, kind, cls, ph){ return '<input type="text" id="ae-ls-' + field + '-' + i + '" class="' + (cls || 'num') + '" value="' + esc(fmtIn(v, kind)) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' autocomplete="off" onchange="bkLeaseSet(' + i + ',\'' + field + '\',this.value)">'; }
@@ -25496,13 +25543,28 @@ function pLease(s){
   var rows = a.map(function(L, i){ var occ = String(L.status) !== 'Vacant';
     return '<tr' + (i === pickT ? ' class="sel"' : '') + '><td>' + cellIn(i, 'tenant', L.tenant, 'text', 'w', 'Tenant') + '</td><td>' + cellIn(i, 'suite', L.suite, 'text', 'w', 'Suite') + '</td><td>' + cellIn(i, 'sf', L.sf, 'num') + '</td>'
       + '<td><select onchange="bkLeaseSet(' + i + ',\'status\',this.value)"><option' + (occ ? ' selected' : '') + '>Occupied</option><option' + (occ ? '' : ' selected') + '>Vacant</option></select></td>'
-      + '<td><input type="date" id="ae-ls-start-' + i + '" value="' + esc(L.start || '') + '" onchange="bkLeaseSet(' + i + ',\'start\',this.value)"></td><td><input type="date" id="ae-ls-end-' + i + '" value="' + esc(L.end || '') + '" onchange="bkLeaseSet(' + i + ',\'end\',this.value)"></td>'
-      + '<td>' + cellIn(i, 'rent', L.rent, 'num') + '</td><td>' + cellIn(i, 'bump', L.bump, 'pct') + '</td><td>' + cellIn(i, 'mkt', L.mkt, 'num') + '</td>'
-      + '<td><select onchange="bkLeaseSet(' + i + ',\'recType\',this.value)">' + REC_OPTS.map(function(o){ return '<option value="' + o[0] + '"' + ((L.recType || 'NNN') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>'
+      + '<td class="gs"><input type="date" id="ae-ls-start-' + i + '"' + (L.start ? '' : ' class="unset" title="No start date: the lease is treated as in place at closing"') + ' value="' + esc(L.start || '') + '" onchange="bkLeaseSet(' + i + ',\'start\',this.value)"></td><td><input type="date" id="ae-ls-end-' + i + '"' + (L.end ? '' : ' class="unset" title="No expiry date entered"') + ' value="' + esc(L.end || '') + '" onchange="bkLeaseSet(' + i + ',\'end\',this.value)"></td>'
+      + '<td class="gs">' + cellIn(i, 'rent', L.rent, 'num') + '</td><td>' + cellIn(i, 'bump', L.bump, 'pct') + '</td><td>' + cellIn(i, 'mkt', L.mkt, 'num') + '</td>'
+      + '<td class="gs"><select onchange="bkLeaseSet(' + i + ',\'recType\',this.value)">' + REC_OPTS.map(function(o){ return '<option value="' + o[0] + '"' + ((L.recType || 'NNN') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>'
       + '<td>' + (L.recType === 'Fixed' ? cellIn(i, 'recFixed', L.recFixed, 'num') : L.recType === 'BaseYear' ? cellIn(i, 'baseYear', L.baseYear, 'int', 'num', 'year') : L.recType === 'Stop' ? cellIn(i, 'recStop', L.recStop, 'num', 'num', 'stop $ / SF') : '<span class="ae-unit">-</span>') + '</td>'
       + '<td class="c"><button type="button" class="ae-btn" onclick="bkLeasePick(' + i + ')">' + (i === pickT ? 'Terms below' : 'Terms') + '</button> <button type="button" class="ae-x" title="Remove" onclick="bkLeaseDel(' + i + ')">&times;</button></td></tr>'; }).join('');
-  var grid = '<div class="ae-panel"><div style="overflow-x:auto"><table class="ae-grid"><thead><tr><th class="grp" colspan="4">Tenant</th><th class="grp" colspan="2">Lease Term</th><th class="grp" colspan="3">Rent ($ / SF / year)</th><th class="grp" colspan="2">Recoveries</th><th></th></tr><tr><th>Tenant</th><th>Suite</th><th>Area (SF)</th><th>Status</th><th>Start</th><th>Expires</th><th>In Place</th><th>Annual Bump (CPI Floor)</th><th>Market</th><th>Type</th><th>$ / SF or Year</th><th></th></tr></thead><tbody>'
+  var grid = '<div class="ae-panel"><div style="overflow-x:auto"><table class="ae-grid ae-fill"><thead><tr><th class="grp" colspan="4">Tenant</th><th class="grp gs" colspan="2">Lease Term</th><th class="grp gs" colspan="3">Rent ($ / SF / year)</th><th class="grp gs" colspan="2">Recoveries</th><th></th></tr><tr><th>Tenant</th><th>Suite</th><th class="r">Area (SF)</th><th>Status</th><th class="gs">Start</th><th>Expires</th><th class="r gs">In Place</th><th class="r">Annual Bump (CPI Floor)</th><th class="r">Market</th><th class="gs">Type</th><th class="r">$ / SF or Year</th><th></th></tr></thead><tbody>'
     + (rows || '<tr><td class="c ro" colspan="12">No tenants. Add one, or build the schedule from the commercial rows of the unit rent roll.</td></tr>') + '</tbody></table></div></div>';
+  /* the lease timeline: each tenant's term as a bar across the analysis period, start and expiry labelled, so where every lease begins and ends reads at a glance. Presentation only: the dates are the grid's own. */
+  var tl = '';
+  if(a.length){ var c0 = safe(function(){ return bkParseDealDate(s.closing, '2027-01-01'); }, null), yrs = Math.max(1, Math.round(num(s.holdYears)) || 5);
+    if(c0){ var t0 = c0.getTime(), t1 = new Date(c0.getFullYear() + yrs, c0.getMonth(), c0.getDate()).getTime(), span = t1 - t0, MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var tlDt = function(v){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }, tlMd = function(d){ return MO[d.getMonth()] + ' ' + d.getFullYear(); }, tlPc = function(t){ return Math.max(0, Math.min(100, (t - t0) / span * 100)); };
+      var ticks = ''; for(var y = 0; y <= yrs; y++){ var tx = new Date(c0.getFullYear() + y, c0.getMonth(), c0.getDate()).getTime(); ticks += '<i class="ae-tl-tick" style="left:' + tlPc(tx).toFixed(2) + '%"><b>' + (y === 0 ? 'Close' : 'Yr ' + y) + '</b></i>'; }
+      var bars = a.map(function(L){ var st = tlDt(L.start), en = tlDt(L.end), vac = String(L.status) === 'Vacant', nm = esc(L.tenant || L.suite || 'Tenant'), body;
+        if(vac) body = '<span class="ae-tl-note">Vacant: leases up after its downtime</span>';
+        else if(!st && !en) body = '<span class="ae-tl-note warn">No start or expiry date entered: treated as in place for the whole analysis</span><i class="ae-tl-bar open" style="left:0;width:100%"></i>';
+        else { var a0 = st ? st.getTime() : t0, a1 = en ? en.getTime() : t1, l = tlPc(a0), r = tlPc(a1), out = en && a1 < t0;
+          body = out ? '<span class="ae-tl-note warn">Expired ' + tlMd(en) + ', before closing</span>'
+            : '<i class="ae-tl-bar' + (en ? '' : ' open') + '" style="left:' + l.toFixed(2) + '%;width:' + Math.max(0.8, r - l).toFixed(2) + '%"><em class="s">' + (st ? tlMd(st) : 'In place') + '</em><em class="e">' + (en ? (a1 > t1 ? 'to ' + tlMd(en) + ' ›' : tlMd(en)) : 'no expiry') + '</em></i>'
+              + (en && a1 <= t1 ? '<i class="ae-tl-exp" style="left:' + r.toFixed(2) + '%" title="Expires ' + tlMd(en) + '"></i>' : ''); }
+        return '<div class="ae-tl-row"><span class="ae-tl-nm" title="' + nm + '">' + nm + '</span><div class="ae-tl-trk">' + body + '</div></div>'; }).join('');
+      tl = '<div class="ae-panel ae-tl"><div class="ae-ph"><i>T</i>Lease Timeline</div><p class="ae-tl-cap">Each lease from start to expiry across the ' + yrs + '-year analysis. A diamond marks an expiry inside the hold; an arrow, a lease running past it.</p><div class="ae-tl-row ae-tl-axis"><span class="ae-tl-nm"></span><div class="ae-tl-trk">' + ticks + '</div></div>' + bars + '</div>'; } }
   var detail = '';
   if(a[pickT]){ var L = a[pickT], i = pickT, ov = L.over || {}, ph = function(v){ return 'default ' + v; };
     var ovIn = function(field, kind, def, label, unit){ var v = ov[field]; return R(label, '<input type="text" class="ae-in num" id="ae-lo-' + field + '-' + i + '" value="' + esc(has(v) ? fmtIn(v, kind) : '') + '" placeholder="' + esc(ph(kind === 'pct' ? +(def * 100).toFixed(2) + '%' : def)) + '" autocomplete="off" onchange="bkLeaseOver(' + i + ',\'' + field + '\',this.value,\'' + kind + '\')">', unit); };
@@ -25540,8 +25602,11 @@ function pLease(s){
     md('leaseMkt.grossUp', 'pct', 'Gross-Up Occupancy', '% (variable expenses are billed as if at least this occupied; 100% bills full-occupancy costs)'),
     R('Variable Share of Expenses', inp('leaseMkt.grossVar', 'pct', { s:s, blank:'unset', def:safe(function(){ return bkConventions(s).cvOpexVariablePct; }, 0) }), '% of every line but taxes and insurance that moves with occupancy' + (has(M.grossVar) ? '' : ' (default: the deal\'s convention)')),
     md('leaseMkt.cpiForecast', 'pct', 'CPI Forecast', '% a year, after the last CPI value entered below')]);
-  var cpiRows = (Array.isArray(M.cpiIndex) ? M.cpiIndex : []).map(function(x, j){ return '<tr><td><input type="month" value="' + esc(x.month) + '" onchange="bkLeaseCpi(' + j + ',\'month\',this.value)"></td><td><input type="text" class="num" id="ae-cpi-' + j + '" value="' + esc(fmtIn(x.value, 'num')) + '" autocomplete="off" onchange="bkLeaseCpi(' + j + ',\'value\',this.value)"></td><td class="c"><button type="button" class="ae-x" onclick="bkLeaseCpiDel(' + j + ')">&times;</button></td></tr>'; }).join('');
-  mkt += '<div class="ae-panel"><div class="ae-ph"><i>C</i>CPI Index (optional)</div><table class="ae-grid"><thead><tr><th>Month</th><th>Index Value</th><th></th></tr></thead><tbody>' + (cpiRows || '<tr><td class="c ro" colspan="3">No values: every CPI increase is the forecast above.</td></tr>') + '</tbody></table><div class="ae-form"><div class="note">Enter the published index the leases name (for example CPI-U less food and energy) for the months you know; the forecast carries it forward. Each CPI lease rises by the 12-month change to the month it is measured to.</div></div><div class="ae-row">' + btn('Add a CPI value', 'bkLeaseCpiAdd()') + '</div></div>';
+  var CPI = Array.isArray(M.cpiIndex) ? M.cpiIndex : [], cpiAt = function(m){ var r = CPI.filter(function(y){ return y && y.month === m && num(y.value) > 0; })[0]; return r ? num(r.value) : 0; }, cpiN = CPI.filter(function(y){ return y && num(y.value) > 0; }).length;
+  /* the 12-month change each published value implies, the figure a CPI lease actually rises by; blank until the same month a year earlier is entered */
+  var yoy = function(x){ var q = /^(\d{4})-(\d{2})/.exec(String(x && x.month || '')), v = num(x && x.value), b = q ? cpiAt((Number(q[1]) - 1) + '-' + q[2]) : 0; return v > 0 && b > 0 ? ((v / b - 1) * 100).toFixed(2) + '%' : '<span class="ae-unit">-</span>'; };
+  var cpiRows = CPI.map(function(x, j){ return '<tr><td><input type="month" value="' + esc(x.month) + '" onchange="bkLeaseCpi(' + j + ',\'month\',this.value)"></td><td><input type="text" class="num" id="ae-cpi-' + j + '" value="' + esc(x.value === '' || x.value == null ? '' : fmtIn(x.value, 'num')) + '" placeholder="index value" autocomplete="off" onchange="bkLeaseCpi(' + j + ',\'value\',this.value)"></td><td class="r c">' + yoy(x) + '</td><td class="c"><button type="button" class="ae-x" onclick="bkLeaseCpiDel(' + j + ')">&times;</button></td></tr>'; }).join('');
+  mkt += '<div class="ae-panel"><div class="ae-ph"><i>C</i>CPI Index (optional)</div><table class="ae-grid"><thead><tr><th>Month</th><th class="r">Index Value</th><th class="r">12-Month Change</th><th></th></tr></thead><tbody>' + (cpiRows || '<tr><td class="c ro" colspan="4">No values: every CPI increase is the forecast above.</td></tr>') + '</tbody></table><div class="ae-form"><div class="note">' + (cpiN === 1 ? '<b>One value only sets the base.</b> Every CPI increase still uses the forecast above until the same month a year later (or earlier) is entered. ' : '') + 'Enter the published index the leases name (for example CPI-U less food and energy) for the months you know; the forecast carries it forward. Each CPI lease rises by the 12-month change to the month it is measured to.</div></div><div class="ae-row">' + btn('Add a CPI value', 'bkLeaseCpiAdd()') + '</div></div>';
   var sum = '';
   if(a.length){ var S = safe(function(){ return bkLeaseSummary(s); }, null), c = calc(), cost = safe(function(){ var k = bkLeaseCosts(s, Math.round(num(s.holdYears) * 12)); return k.ti.reduce(function(t, v){ return t + v; }, 0) + k.lc.reduce(function(t, v){ return t + v; }, 0); }, 0), E = safe(function(){ return bkLeaseEval(s, 12, null, false); }, null);
     var exp = S ? Object.keys(S.byYear).sort(function(x, y){ return x - y; }).map(function(y){ return '<tr><td class="c">Year ' + y + '</td><td class="c r">' + Math.round(S.byYear[y]).toLocaleString('en-US') + '</td><td class="c r">' + (S.occSF ? pct(S.byYear[y] / S.occSF, 1) : '-') + '</td></tr>'; }).join('') : '';
@@ -25550,7 +25615,7 @@ function pLease(s){
       + (exp ? '<div class="ae-panel"><div class="ae-ph"><i>E</i>Expirations by Year</div><table class="ae-grid"><thead><tr><th>Expires In</th><th>Area (SF)</th><th>% of Occupied</th></tr></thead><tbody>' + exp + '</tbody></table></div>' : ''); }
   var issues = safe(function(){ return a.length ? bkLeaseEval(s, 1, null, false).issues : []; }, []).filter(function(x){ return x.level !== 'info'; });
   var warn = issues.length ? '<div class="ae-panel"><div class="ae-ph"><i>!</i>Check These</div><div class="ae-form">' + issues.map(function(x){ return '<div class="note">' + esc((a[x.t] && (a[x.t].tenant || a[x.t].suite) || 'Tenant ' + (x.t + 1)) + ': ' + x.msg) + '</div>'; }).join('') + '</div></div>' : '';
-  return head + grid + warn + detail + mkt + sum; }
+  return head + grid + tl + warn + detail + mkt + sum; }
 /* ---------- INVESTMENT ---------- */
 function pAcq(s){ var p = num(s.purchasePrice), cl = p * num(s.closingCostsPct), af = p * num(s.acqFeePct), pre = isDev(s) ? num(s.predevCarry) : 0;
   return form(isDev(s) ? 'Land and Acquisition' : 'Acquisition', '$', [R(isDev(s) ? 'Land Price' : 'Purchase Price', inp('purchasePrice', 'num', { s:s }), '$'), R('Closing / Diligence Costs', inp('closingCostsPct', 'pct', { s:s }), '% of price'), R('Acquisition Fee to Sponsor', inp('acqFeePct', 'pct', { s:s }), '% of price'), isDev(s) ? R('Predevelopment Carry', inp('predevCarry', 'num', { s:s }), '$ (taxes, insurance, security to start of construction)') : NOTE(''),
@@ -26057,11 +26122,12 @@ function sheetLeaseAudit(){ var s = bkLoad();
   /* A. the supplemental: each tenant's lease as entered, and the rollover terms the engine runs it with */
   var inPlace = function(t){ var L = (s.leases || [])[t.i] || {}, vac = !(String(L.status) !== 'Vacant' && (num(L.rent) > 0 || L.end)), e = bkParseDealDate(L.end, null), yrs = vac ? null : Math.max(0, (e ? S.idx(e) : S.hold) / 12);
     var inc = Array.isArray(L.steps) && L.steps.length ? 'Dated steps (' + L.steps.length + ')' : L.esc === 'cpi' ? 'CPI, floor ' + pct(num(L.bump), 1) : num(L.bump) ? pct(num(L.bump), 1) + ' a year' : 'None';
-    return '<tr><td>' + esc(t.name) + (L.suite && String(t.name).indexOf(String(L.suite)) < 0 ? ' <span class="dim">' + esc(L.suite) + '</span>' : '') + '</td><td class="r">' + fmt(t.sf) + ' SF</td><td class="r">' + pct(t.sf / area, 2) + '</td><td>' + (vac ? 'Vacant' : 'Occupied') + '</td><td>' + esc(vac ? '' : L.start || '') + '</td><td>' + esc(vac ? '' : L.end || (vac ? '' : 'Open')) + '</td><td class="r">' + (yrs == null ? '-' : yrs.toFixed(1) + ' yrs') + '</td><td class="r">' + (vac ? '-' : money(num(L.rent), 2)) + '</td><td class="r">' + money(num(L.mkt) > 0 ? num(L.mkt) : num(L.rent), 2) + '</td><td>' + esc(vac ? '' : inc) + '</td><td>' + esc(vac ? '' : REC_NAMES[L.recType] || 'NNN') + '</td></tr>'; };
-  var terms = '<div class="rp-sec">Tenants in Place</div><table class="rp-tbl rp-auto" id="rp-lterms"><thead><tr><th>Tenant</th><th class="r">Area (SF)</th><th class="r">% of Schedule</th><th>Status</th><th>Lease Start</th><th>Lease End</th><th class="r">Years Remaining</th><th class="r">In-Place Rent ($ / SF / Year)</th><th class="r">Market Rent ($ / SF / Year)</th><th>Annual Increase</th><th>Recoveries</th></tr></thead><tbody>' + ten.map(inPlace).join('')
+    return '<tr><td>' + esc(t.name) + (L.suite && String(t.name).indexOf(String(L.suite)) < 0 ? ' <span class="dim">' + esc(L.suite) + '</span>' : '') + '</td><td class="r">' + fmt(t.sf) + ' SF</td><td class="r">' + pct(t.sf / area, 2) + '</td><td>' + (vac ? 'Vacant' : 'Occupied') + '</td><td class="c rp-dt">' + (vac ? '' : L.start ? esc(L.start) : '<span class="dim">Not given</span>') + '</td><td class="c rp-dt">' + (vac ? '' : L.end ? esc(L.end) : '<span class="dim">Open</span>') + '</td><td class="r">' + (yrs == null ? '-' : yrs.toFixed(1) + ' yrs') + '</td><td class="r">' + (vac ? '-' : money(num(L.rent), 2)) + '</td><td class="r">' + money(num(L.mkt) > 0 ? num(L.mkt) : num(L.rent), 2) + '</td><td>' + esc(vac ? '' : inc) + '</td><td>' + esc(vac ? '' : REC_NAMES[L.recType] || 'NNN') + '</td></tr>'; };
+  var terms = '<div class="rp-sec">Tenants in Place</div><table class="rp-tbl rp-auto" id="rp-lterms"><thead><tr><th>Tenant</th><th class="r">Area (SF)</th><th class="r">% of Schedule</th><th>Status</th><th class="c rp-dt">Lease Start</th><th class="c rp-dt">Lease End</th><th class="r">Years Remaining</th><th class="r">In-Place Rent ($ / SF / Year)</th><th class="r">Market Rent ($ / SF / Year)</th><th>Annual Increase</th><th>Recoveries</th></tr></thead><tbody>' + ten.map(inPlace).join('')
     + '<tr class="sub"><td>Total / weighted average</td><td class="r">' + fmt(area) + ' SF</td><td class="r">' + pct(1, 2) + '</td><td>' + pct(sm.occPct, 1) + ' occupied</td><td></td><td></td><td class="r">' + sm.walt.toFixed(1) + ' yrs</td><td class="r">' + money(sm.inPlacePsf, 2) + '</td><td class="r">' + money(sm.marketPsf, 2) + '</td><td></td><td></td></tr></tbody></table>';
+  var rpTerm = function(m){ return m >= 1200 ? '<span class="dim" title="No lease term set in the leasing assumptions: the model holds the lease in place (a ' + fmt(m) + '-month term)">Not set</span>' : fmt(m) + ' mo'; };
   var roll = '<div class="rp-sec">Rollover Terms at Expiry</div><table class="rp-tbl rp-auto" id="rp-lroll"><thead><tr><th>Tenant</th><th class="r">Renewal Probability</th><th class="r">Downtime (Months)</th><th class="r">New Lease Term (Months)</th><th class="r">Renewal Term (Months)</th><th class="r">Free Rent, New (Months)</th><th class="r">Free Rent, Renewal (Months)</th><th class="r">TI, New ($ / SF)</th><th class="r">TI, Renewal ($ / SF)</th><th class="r">LC, New</th><th class="r">LC, Renewal</th></tr></thead><tbody>'
-    + ten.map(function(t){ var r = t.roll || {}; return '<tr><td>' + esc(t.name) + '</td><td class="r">' + pct(r.p, 0) + '</td><td class="r">' + fmt(r.down) + ' mo</td><td class="r">' + fmt(r.termN) + ' mo</td><td class="r">' + fmt(r.termR) + ' mo</td><td class="r">' + fmt(r.freeN) + ' mo</td><td class="r">' + fmt(r.freeR) + ' mo</td><td class="r">' + money(r.tiN, 2) + '</td><td class="r">' + money(r.tiR, 2) + '</td><td class="r">' + pct(r.lcN, 1) + '</td><td class="r">' + pct(r.lcR, 1) + '</td></tr>'; }).join('') + '</tbody></table>';
+    + ten.map(function(t){ var r = t.roll || {}; return '<tr><td>' + esc(t.name) + '</td><td class="r">' + pct(r.p, 0) + '</td><td class="r">' + fmt(r.down) + ' mo</td><td class="r">' + rpTerm(r.termN) + '</td><td class="r">' + rpTerm(r.termR) + '</td><td class="r">' + fmt(r.freeN) + ' mo</td><td class="r">' + fmt(r.freeR) + ' mo</td><td class="r">' + money(r.tiN, 2) + '</td><td class="r">' + money(r.tiR, 2) + '</td><td class="r">' + pct(r.lcN, 1) + '</td><td class="r">' + pct(r.lcR, 1) + '</td></tr>'; }).join('') + '</tbody></table>';
   /* B. tenant by tenant, by year */
   var heads = fcRow(ac.arr.length, 1) + '<tr><th>Dollars</th>' + ac.arr.map(function(a){ return '<th class="r">Year ' + a.y + '</th>'; }).join('') + '<th class="r">Total</th></tr><tr class="rp-pe"><th>For the years ending</th>' + ac.arr.map(function(a){ return '<th class="r">' + esc(periodEnd(s, a.y)) + '</th>'; }).join('') + '<th></th></tr>';
   var block = function(B){ return line('Base Rent Before Free Rent', function(y){ return yr(B.rent, y) + yr(B.free, y); }) + line('Free Rent', function(y){ return -yr(B.free, y); }) + line('Base Rent Collected', function(y){ return yr(B.rent, y); }, 'sub') + line('Expense Recoveries', function(y){ return yr(B.rec, y); }) + line('Total Rent Revenue', function(y){ return yr(B.rent, y) + yr(B.rec, y); }, 'sub')
@@ -26988,11 +27054,12 @@ window.bkOMOv = function(k, mode, raw){ if(!OVK[k]) return; S.ov = S.ov || {}; S
     else S.learnMsg = 'Saved your figure. It is not printed in this OM as typed, so there is no place to learn from.'; }
   showSheet('Import OM'); };
 window.bkOMForget = function(){ try { localStorage.removeItem(LOCK); } catch(e){} S.learnMsg = 'Forgot the learned places for price, units and area.'; showSheet('Import OM'); };
-function reviewCell(k, c){ if(!k || !OVK[k]) return confChip(c);
+function confCell(c){ return '<span class="bk-omc">' + (confChip(c) || '<span class="bk-omc-none">—</span>') + '</span>'; }
+function reviewCell(k, c){ if(!k || !OVK[k]) return confCell(c);
   if(S.editing === k) return '<span class="bk-omr-acts" style="margin-left:0"><button type="button" class="bk-btn primary bk-omr-b" onclick="bkOMOv(\'' + k + '\',\'edit\',document.getElementById(\'bk-omr-in\').value)">Save</button><button type="button" class="bk-btn quiet bk-omr-b" onclick="bkOMEdit(null)">Cancel</button></span><span class="bk-omr-was">Enter to save, Esc to cancel</span>'; var ov = (S.ov || {})[k], was = ov && 'was' in ov ? ov.was : CUR_B && CUR_B.orig ? CUR_B.orig[k] : null, fmt = function(v){ return v == null ? '—' : OVK[k] === '%' ? pct(v, 2) : OVK[k] === '$' ? $(v) : Number(v).toLocaleString('en-US'); };
   var lr = S.om && S.om.learned && S.om.learned[k];
   if(ov) return '<span class="bk-omr-st ' + ov.mode + '">' + (ov.mode === 'reject' ? 'Left out' : 'Edited') + '</span><span class="bk-omr-was">OM read ' + fmt(was) + '</span> <button type="button" class="bk-btn quiet bk-omr-b" onclick="bkOMOv(\'' + k + '\',\'undo\')">Undo</button>';
-  return confChip(c) + (lr ? ' <span class="bk-omr-st learned" title="Read from beside &quot;' + esc(lr.label) + '&quot; on page ' + lr.page + ', as you taught it' + (lr.was ? '; the reader alone found ' + fmt(lr.was) : '') + '">Learned</span>' : '')
+  return confCell(c) + (lr ? ' <span class="bk-omr-st learned" title="Read from beside &quot;' + esc(lr.label) + '&quot; on page ' + lr.page + ', as you taught it' + (lr.was ? '; the reader alone found ' + fmt(lr.was) : '') + '">Learned</span>' : '')
     + '<span class="bk-omr-acts"><button type="button" class="bk-btn quiet bk-omr-b" onclick="bkOMEdit(\'' + k + '\')">Edit</button>' + (OV_REJECT[k] ? '<button type="button" class="bk-btn quiet danger bk-omr-b bk-omr-x" onclick="bkOMOv(\'' + k + '\',\'reject\')" title="Not this property\'s figure: leave it out ($0)">Reject</button>' : '') + '</span>'; }
 function valueCell(k, val){ if(!k || S.editing !== k) return val; var d = CUR_B && CUR_B.deal ? CUR_B.deal[k] : '', v0 = OVK[k] === '%' ? (Number(d) * 100).toFixed(2) + '%' : d;
   return '<span class="bk-omr-edit"><input id="bk-omr-in" type="text" class="bk-nofield" data-bk-w="free" aria-label="Your figure" value="' + esc(v0) + '" onkeydown="if(event.key===\'Enter\')bkOMOv(\'' + k + '\',\'edit\',this.value);if(event.key===\'Escape\')bkOMEdit(null)"></span>'; }
@@ -27216,7 +27283,9 @@ function classBox(lines){ if(!lines || !lines.length) return '';
   var rows = lines.map(function(l, i){ var opts = window.bkLearn.options(l.auto)(l.learned ? l.cat : ''); return '<tr><td style="padding:4px 8px">' + esc(l.label) + (l.learned ? ' <span style="font-size:10px;color:#12609f;font-weight:700">LEARNED</span>' : '') + '</td><td style="padding:4px 8px;text-align:right">' + $(l.amount) + '</td><td style="padding:4px 8px"><select onchange="bkOMClass(' + i + ',this.value)" style="font:inherit;font-size:11px">' + opts + '</select></td></tr>'; }).join('');
   return box('<details class="bk-oms"><summary style="cursor:pointer"><span><b>How each expense line was classified</b> <span style="opacity:.7;font-size:11px">(' + lines.length + ' lines; change one and it is remembered for the next import)</span></span></summary><table style="width:100%;border-collapse:collapse;margin-top:8px"><tbody>' + rows + '</tbody></table></details>'); }
 window.bkOMClass = function(i, cat){ var e = S.om && S.om.ie && S.om.ie.exp[i]; if(!e) return; if(!cat || cat === autoCat(e.label)) window.bkLearn.remove(e.label); else window.bkLearn.set(e.label, cat); showSheet('Import OM'); };
-function row(label, val, src, kind, c, key){ return '<tr' + (key && (S.ov || {})[key] ? ' class="bk-omr-on"' : '') + '><td style="padding:5px 8px">' + label + whyLine(c) + '</td><td style="padding:5px 8px;text-align:right;font-weight:600">' + valueCell(key, val) + '</td><td style="padding:5px 8px 5px 24px;font-size:11px;opacity:.65">' + (kind === 'assumed' ? 'app default' : kind === 'raw' ? src : src ? 'OM page ' + src : 'OM') + '</td><td style="padding:5px 8px 5px 24px;white-space:nowrap">' + reviewCell(key, c) + '</td></tr>'; }
+function row(label, val, src, kind, c, key){ var cls = [key && (S.ov || {})[key] ? 'bk-omr-on' : '', c && c.l ? 'bk-omr-l-' + c.l : ''].filter(Boolean).join(' '); return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td style="padding:5px 8px">' + label + whyLine(c) + '</td><td style="padding:5px 8px;text-align:right;font-weight:600">' + valueCell(key, val) + '</td><td style="padding:5px 8px 5px 24px;font-size:11px;opacity:.65">' + (kind === 'assumed' ? 'app default' : kind === 'raw' ? src : src ? 'OM page ' + src : 'OM') + '</td><td style="padding:5px 8px 5px 24px;white-space:nowrap">' + reviewCell(key, c) + '</td></tr>'; }
+/* a group heading inside the review table */
+function sec(t){ return '<tr class="bk-oms-sec"><td colspan="4">' + t + '</td></tr>'; }
 function whyLine(c){ return c && (c.l === 'low' || c.l === 'check') ? '<div style="font-size:11px;font-weight:400;opacity:.75">' + esc(c.why) + '</div>' : ''; }
 /* a LoopNet listing that states no income or expenses: only what it states, with where it came from and how far it can be trusted */
 function listingDeal(om){
@@ -27345,12 +27414,14 @@ function render(){
     if(S.learnMsg) body += box('<b>&#10003;</b> ' + esc(S.learnMsg));
     if(b.reviewed) body += box('<b>' + b.reviewed + ' figure' + (b.reviewed > 1 ? 's' : '') + ' changed by you.</b> The deal is built with your figures' + (b.tie != null ? '; its NOI is now ' + $(b.tie) + ' against the OM\'s ' + $(b.want) : '') + '. Undo a change on its row.');
     body += box('<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><b>' + esc(d.name) + '</b><span style="opacity:.7">' + esc(d.location) + '</span>' + (b.tie == null ? '' : '<span class="status-chip ' + (ok ? 'pass' : 'warn') + '">' + (ok ? 'TIES TO OM NOI' : 'NOI DIFFERS') + ' · engine ' + $(b0.tie) + ' vs OM ' + $(b.want) + '</span>') + '</div>'
+      + (function(){ var sm = (C && C.sum) || {}, att = (sm.check || 0) + (sm.low || 0), t = function(k, v, cl){ return '<div class="bk-omk' + (cl ? ' ' + cl : '') + '"><span>' + k + '</span><b>' + v + '</b></div>'; };   /* the figures the deal stands on, and how many need a look */
+        return '<div class="bk-omks">' + t('Asking price', $(d.purchasePrice)) + t(om.layout === 'rentroll' ? 'Apartments' : 'Units', d.units || '—') + (b.want != null ? t('NOI (OM)', $(b.want)) : '') + (isFinite(b.cap) ? t('Going-in cap', pct(b.cap)) : '') + t('To check', att ? att + ' figure' + (att > 1 ? 's' : '') : 'none', att ? 'warn' : 'ok') + '</div>'; })()
       + '<table class="bk-omt" style="width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums"><colgroup><col style="width:44%"><col style="width:16%"><col style="width:16%"><col style="width:24%"></colgroup><thead><tr><th style="text-align:left;padding:5px 8px"></th><th style="text-align:right;padding:5px 8px">Value</th><th style="text-align:left;padding:5px 8px 5px 24px">Source</th><th style="text-align:left;padding:5px 8px 5px 24px">Confidence</th></tr></thead><tbody>'
-      + row('Purchase price (asking)', $(d.purchasePrice), s.price, '', cf.purchasePrice, 'purchasePrice') + row(om.layout === 'rentroll' ? 'Apartments' : 'Units', d.units, s.units, '', cf.units, 'units') + row('Building area', d.gsf ? d.gsf.toLocaleString('en-US') + ' SF' : '—', s.sf, '', cf.gsf, 'gsf')
-      + (om.layout === 'rentroll' ? row('Residential rent (year)', $(I.gsr.cur) + ' · ' + $(d.avgRent) + ' avg/mo', s.rentRoll, '', cf.avgRent) + (I.comm.cur ? row('Commercial rent (year)', $(I.comm.cur), s.rentRoll, '', cf.avgRent) : '') + row('Other income (year)', $(I.addTot.cur), s.rentRoll, '', cf.avgRent)
-        : row('Average monthly rent', $(d.avgRent), s.unitMix || s.income, '', cf.avgRent, 'avgRent') + (I.mixed ? row('Commercial rent (year)', d.commercialArea > 0 ? $(d.commercialArea * d.commercialRent) : 'area needed', s.income, '', cf.avgRent) : '') + row('Other income per unit (year)', $(d.otherIncomePerUnit), s.income, '', cf.otherIncomePerUnit, 'otherIncomePerUnit')) + row('Vacancy', pct(d.vacancy, 1), s.income, '', cf.vacancy, 'vacancy') + row('Management fee', pct(d.mgmtPct, 2) + ' of income', s.income, '', cf.mgmtPct, 'mgmtPct')
+      + sec('Property') + row('Purchase price (asking)', $(d.purchasePrice), s.price, '', cf.purchasePrice, 'purchasePrice') + row(om.layout === 'rentroll' ? 'Apartments' : 'Units', d.units, s.units, '', cf.units, 'units') + row('Building area', d.gsf ? d.gsf.toLocaleString('en-US') + ' SF' : '—', s.sf, '', cf.gsf, 'gsf')
+      + sec('Income') + (om.layout === 'rentroll' ? row('Residential rent (year)', $(I.gsr.cur) + ' · ' + $(d.avgRent) + ' avg/mo', s.rentRoll, '', cf.avgRent) + (I.comm.cur ? row('Commercial rent (year)', $(I.comm.cur), s.rentRoll, '', cf.avgRent) : '') + row('Other income (year)', $(I.addTot.cur), s.rentRoll, '', cf.avgRent)
+        : row('Average monthly rent', $(d.avgRent), s.unitMix || s.income, '', cf.avgRent, 'avgRent') + (I.mixed ? row('Commercial rent (year)', d.commercialArea > 0 ? $(d.commercialArea * d.commercialRent) : 'area needed', s.income, '', cf.avgRent) : '') + row('Other income per unit (year)', $(d.otherIncomePerUnit), s.income, '', cf.otherIncomePerUnit, 'otherIncomePerUnit')) + row('Vacancy', pct(d.vacancy, 1), s.income, '', cf.vacancy, 'vacancy') + sec('Operating expenses') + row('Management fee', pct(d.mgmtPct, 2) + ' of income', s.income, '', cf.mgmtPct, 'mgmtPct')
       + row('Real estate taxes', $(d.taxes), s.income, '', cf.taxes, 'taxes') + row('Insurance', $(d.insurance), s.income, '', cf.insurance, 'insurance') + row('Utilities (electric, gas, water, trash)', $(d.utilities), s.income, '', cf.utilities, 'utilities') + row('Repairs and maintenance', $(d.rm), s.income, '', cf.rm, 'rm') + row('Contract services and landscaping', $(d.contract), s.income, '', cf.contract, 'contract') + (d.ga ? row('Other expenses', $(d.ga), s.income, '', cf.ga, 'ga') : '')
-      + row('Going-in cap rate on in-place NOI', pct(b.cap), s.noi, '', cf.t12noi) + row('Exit cap rate', pct(d.exitCap), '', 'assumed', cf.exitCap, 'exitCap') + row('Replacement reserves', '$0', '', 'assumed', cf.reserves) + '</tbody></table>'
+      + sec('Valuation and assumptions') + row('Going-in cap rate on in-place NOI', pct(b.cap), s.noi, '', cf.t12noi) + row('Exit cap rate', pct(d.exitCap), '', 'assumed', cf.exitCap, 'exitCap') + row('Replacement reserves', '$0', '', 'assumed', cf.reserves) + '</tbody></table>'
       + (om.yearBuilt || om.zoning ? '<div style="font-size:11px;opacity:.7;margin-top:8px">Also in the OM: ' + [om.yearBuilt && 'built ' + om.yearBuilt, om.lotAcres && om.lotAcres + ' acres', om.stories && om.stories + ' stories', om.parking && om.parking + ' parking spaces', om.zoning && 'zoned ' + om.zoning].filter(Boolean).join(', ') + '.</div>' : ''));
     body += classBox(b.lines);
     body += box('<b>Before you rely on it</b><ul style="margin:6px 0 0 18px;padding:0">' + b.notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>');
@@ -27599,7 +27670,7 @@ function css0(){ return '<style id="bk-guide-css">html.bk-guide .rail,html.bk-gu
  + '.gd-card{background:var(--surface,#fff);border:1px solid var(--line,#dbe4ec);border-radius:12px;padding:18px 20px;margin-bottom:14px}.gd-f{display:grid;grid-template-columns:1fr 190px;gap:6px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line,#eef2f6)}.gd-f:first-child{border-top:0}.gd-f label{font-size:12px;font-weight:600}.gd-f .h{font-size:11px;color:var(--ink-500,#566a80);font-weight:400;display:block;margin-top:2px}.gd-f input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line,#dbe4ec);border-radius:8px;font:inherit;font-size:12px;text-align:right}.gd-f input.chg{border-color:#1a7fd6;background:#f0f7fe}'
  + '.gd-view{font-size:11px;margin-left:6px;color:#12609f}.gd-pk{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line,#e3e8ee)}.gd-pk:first-of-type{border-top:0}.gd-pk small{display:block;font-weight:400;color:var(--ink-500,#566a80);font-size:11px;margin-top:2px}.gd-pk .gd-btn{flex:none;white-space:nowrap}@media(max-width:600px){.gd-pk{flex-direction:column;align-items:stretch}}.gd-chk{font-size:11px;font-weight:400 !important;color:var(--ink-500,#566a80);display:flex;gap:6px;align-items:center}.gd-adv{background:#fffaf0;border:1px solid #f0dfb4;border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:12px}.gd-adv b{display:block;margin-bottom:6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a6410}.gd-adv .it{display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid #f4e8c8}.gd-adv .it:first-of-type{border-top:0}.gd-adv .it span{flex:1}.gd-imp{font-size:11px;background:#f0f7fe;border:1px solid #bfdbf5;border-radius:10px;padding:9px 14px;margin-bottom:14px;display:flex;gap:16px;flex-wrap:wrap}.gd-imp b{font-size:12px}.gd-dbt{font-size:11px;background:#f6f8fb;border-radius:10px;padding:10px 14px;margin-top:12px;line-height:1.55}.gd-where{display:grid;grid-template-columns:1fr;gap:8px}.gd-w{display:grid;grid-template-columns:34px minmax(210px,max-content) minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line,#dbe4ec);background:var(--surface,#fff);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}.gd-w:hover{border-color:#1a7fd6}.gd-w i{font-style:normal;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:#e8eef5}.gd-w.done i{background:#2e8b57;color:#fff}.gd-w.filled i{background:#bfdbf5;color:#12609f}.gd-w.skipped i,.gd-w.partial i{background:#e3a72f;color:#fff}.gd-w small{display:block;color:var(--ink-500,#566a80);font-size:11px;margin-top:2px}.gd-sug>span{flex:1 1 100%}.gd-sug .gd-btn{flex:0 0 auto}.gd-sug .gd-btn.link{margin-left:2px}.gd-sug{grid-column:1/-1;margin-top:6px;font-size:11px;background:#eef5fc;border-left:3px solid #1a7fd6;border-radius:0 8px 8px 0;padding:7px 11px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.gd-sug button{margin-left:auto}.gd-tag{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}.gd-tag.from{background:#e3f3ea;color:#1f7a4c}.gd-tag.assumed{background:#fbf1d9;color:#8a6410}'
  + '.gd-act{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}.gd-btn{border:1px solid #0e2a4a;background:#0e2a4a;color:#fff;border-radius:999px;padding:10px 20px;font:700 11px inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}.gd-btn.ghost{background:transparent;color:#0e2a4a}.gd-btn.link{border:0;background:none;color:#12609f;padding:10px 4px;text-decoration:underline}.gd-chg{font-size:11px;background:#f0f7fe;border:1px solid #bfdbf5;border-radius:10px;padding:10px 14px;margin-top:14px}.gd-chg b{display:block;margin-bottom:4px}.gd-res{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;margin-top:6px}.gd-res span b{font-size:13px}'
- + '.gd-start{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.gd-opt{border:1px solid var(--line,#dbe4ec);background:var(--surface,#fff);border-radius:12px;padding:16px 18px;text-align:left;cursor:pointer;font:inherit;color:inherit}.gd-opt:hover{border-color:#1a7fd6}.gd-opt b{display:block;font-size:12px;margin-bottom:4px}.gd-opt span{font-size:11px;color:var(--ink-500,#566a80);line-height:1.45}'
+ + '.gd-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:620px){.gd-start{grid-template-columns:1fr}}.gd-opt{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border:1px solid var(--line,#dbe4ec);background:var(--surface,#fff);border-radius:12px;padding:16px 18px;text-align:left;cursor:pointer;font:inherit;color:inherit}.gd-opt:hover{border-color:#1a7fd6}.gd-opt b{display:block;font-size:12px;margin-bottom:4px}.gd-opt span{font-size:11px;color:var(--ink-500,#566a80);line-height:1.45}'
  + '#bk-guide-back{position:fixed;left:18px;bottom:18px;z-index:80;background:#0e2a4a;color:#fff;border:0;border-radius:999px;padding:11px 18px;font:700 11px inherit;letter-spacing:.06em;cursor:pointer;box-shadow:0 6px 18px rgba(14,42,74,.35)}'
  + '#pl-guide-toggle{display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 13px;font:700 10px inherit;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}#pl-guide-toggle i{width:26px;height:14px;border-radius:7px;background:rgba(255,255,255,.3);position:relative;display:inline-block}#pl-guide-toggle i:after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:left .15s}#pl-guide-toggle.on i{background:#3E9AE6}#pl-guide-toggle.on i:after{left:14px}@media (max-width:760px){.gd-f{grid-template-columns:1fr}.gd-w{grid-template-columns:30px 1fr}.gd-w>small:last-child{grid-column:2}}@media (max-width:560px){#pl-guide-toggle{font-size:0;padding:7px 9px}#pl-guide-toggle i{margin:0}.pl-user button{padding:6px 9px;font-size:10px}.brand-mark .sub{display:none}.pl-searchwrap{gap:6px}}</style>'; }
 
@@ -27611,12 +27682,11 @@ function progress(secs, s, g){ return '<div class="gd-prog">' + secs.map(functio
 function stepCount(type){ var id = type === 'Development' ? 'development' : 'acquisition', wf = safe(function(){ return window.BKReg && window.BKReg.workflow ? window.BKReg.workflow(id) : null; }, null); var blank = { dealType:type }; if(wf) wf = wf.filter(function(x){ return typeof x.when !== 'function' || safe(function(){ return x.when(blank); }, true); }); return (wf && wf.length) || (type === 'Development' ? DEVS.length : ACQ.length); }
 function startScreen(){
   return '<div class="gd"><h1>Let\'s set up a deal</h1><p class="sub">Start from blank or from a document. Whichever you pick, nothing is changed until you confirm it, you can skip any step, and the guide reminds you what you skipped.</p>'
-   + depthPicker() + '<div class="gd-start"><button type="button" class="gd-opt gd-first" onclick="bkGuideDoc(\'Import\')"><b>Start from your documents</b><span>Drop an offering memorandum, listing, T-12, rent roll or a whole package on one page. I work out what each one is, read it, and then walk you through confirming what came from where and what is still missing.</span></button>'
+   + depthPicker(true) + '<div class="gd-start"><button type="button" class="gd-opt gd-first" onclick="bkGuideDoc(\'Import\')"><b>Start from your documents</b><span>An offering memorandum, listing, T-12 (Yardi operating statement), rent roll or a whole package, on one page. I work out what each one is, read it, and then walk you through confirming what came from where and what is still missing.</span></button>'
    + '<button type="button" class="gd-opt" onclick="bkGuideBlank(\'Acquisition\')"><b>Start from blank: an acquisition</b><span>A building you would buy and operate. ' + stepCount('Acquisition') + ' short steps, in a logical order, then a review.</span></button>'
    + '<button type="button" class="gd-opt" onclick="bkGuideBlank(\'Development\')"><b>Start from blank: a development</b><span>Land, a construction budget and a timeline, then financing and exit. ' + stepCount('Development') + ' short steps, then a review.</span></button>'
    + '<button type="button" class="gd-opt" onclick="bkGuideQuick()"><b>Quick start: nine numbers, a first answer</b><span>Price, units, rent, taxes, insurance and other expenses per unit, the loan and the exit cap on one page, with the levered IRR and both DSCRs as you type. Then carry on in the standard steps, or stop there.</span></button>'
-   + '<button type="button" class="gd-opt" onclick="bkGuideDoc(\'Import OM\')"><b>Start from an offering memorandum</b><span>Upload the PDF. I read the price, units, rents and expenses, then walk you through confirming them and what is missing.</span></button>'
-   + '<button type="button" class="gd-opt" onclick="bkGuideDoc(\'Import Deal\')"><b>Start from a T-12</b><span>Upload a Yardi operating statement. Income and expenses load; I ask for the rest.</span></button></div>'
+   + '</div>'
    + '<div class="gd-act"><button type="button" class="gd-btn link" onclick="bkGuideOff()">Turn the guide off and use the full app</button></div></div>';
 }
 /* what I would suggest for a field: the registry's own suggestion for a number, or, for a choice, the option the other entries point to */
@@ -27831,7 +27901,7 @@ function render(){
   var sec = secs.filter(function(x){ return x.id === st.step; })[0] || secs[0]; st.step = sec.id; memSet('step', sec.id);
   hdr.main = css() + stepScreen(secs, sec, s, g); return hdr;
 }
-function show(){ if((st.screen || '') + '|' + (st.step || '') !== lastKey) window.__bkFreshView = true; if(typeof showSheet === 'function') showSheet('Guide'); paintToggle(); }   /* the header can be rebuilt under the Guide (a new deal redraws it): the switch is repainted so it never reads off while the Guide is open. A new step or screen: the shared re-render keeps no old scroll position (src/161) */
+function show(){ window.__bkFromGuide = null; if((st.screen || '') + '|' + (st.step || '') !== lastKey) window.__bkFreshView = true; if(typeof showSheet === 'function') showSheet('Guide'); paintToggle(); }   /* the header can be rebuilt under the Guide (a new deal redraws it): the switch is repainted so it never reads off while the Guide is open. A new step or screen: the shared re-render keeps no old scroll position (src/161) */
 window.bkGuideActive = function(){ return prefOn(); };
 /* Set the mode without moving the user: used when a project is opened in its own mode (src/240). */
 window.bkGuideSetMode = function(on){ setPref(!!on); if(!on){ document.documentElement.classList.remove('bk-guide'); backPill(); } paintToggle(); };
@@ -27903,7 +27973,7 @@ window.bkGuideDetail = function(sheet){ document.documentElement.classList.remov
 /* start the guide on the deal just created (from the new-analysis dialog): no second deal is made */
 window.bkGuideBegin = function(){ setPref(true); st.screen = ''; st.step = null; st.draft = {}; st.checked = {}; var s = bkLoad(); s._guide = { done:{}, skipped:{}, from:null, assumed:[], confirmed:{} }; bkSave(s); show(); paintToggle(); };
 window.bkGuideBlank = function(type){ st.screen = ''; st.step = null; st.draft = {}; if(typeof bkCreateNewDeal === 'function') bkCreateNewDeal(type === 'Development' ? { dealType:'Development', name:'', location:'', closing:'1/1/2027' } : { dealType:'Acquisition', name:'', location:'', closing:'1/1/2027' }); var s = bkLoad(); s._guide = { done:{}, skipped:{}, from:null, assumed:[], confirmed:{} }; if(!String(s.dealId || '').trim() || /^BK-002$/.test(String(s.dealId))) s.dealId = 'NEW-' + Date.now().toString(36).toUpperCase(); bkSave(s); show(); };
-window.bkGuideDoc = function(sheet){ if(typeof showSheet === 'function') showSheet(sheet); };
+window.bkGuideDoc = function(sheet){ window.__bkFromGuide = sheet; if(typeof showSheet === 'function') showSheet(sheet); };   /* the page opened from the Guide says what happens next (src/183) */
 /* a deal has just been created from a document: mark what came from it and what I assumed, then carry on in the guide */
 window.bkGuideAfterImport = function(label){ var s = bkLoad(), dev = /develop/i.test(String(s.dealType || '')), keys = []; sections(s).forEach(function(sec){ sec.fields.forEach(function(fl){ var v = s[fl.k]; if(fl.t === 'text' ? String(v || '').trim() : Number(v) > 0) keys.push(fl.k); }); });
   var assumed = (dev ? ['predevMonths', 'constructionMonths', 'leaseupMonths', 'exitCap', 'holdYears', 'rentGrowth', 'opexGrowth', 'saleCostPct', 'conLTC', 'conRate', 'permRate', 'permAmort'] : ['exitCap', 'holdYears', 'closingCostsPct', 'reserves', 'rentGrowth', 'opexGrowth', 'saleCostPct', 'acqLTV', 'acqRate', 'acqAmort', 'acqOrigFee']);
@@ -29769,7 +29839,7 @@ function cardFor(sheet){
     + (g.read && g.read.length ? '<div class="bk-sg-h">How to read it</div><dl class="bk-sg-d">' + g.read.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' : '');
   var right = (sorted.length ? '<div class="bk-sg-h">Checks on this deal</div><ul class="bk-sg-c">' + sorted.map(function(c){ return '<li class="' + c.k + '"><i>' + ico[c.k] + '</i><span>' + esc(c.t) + '</span></li>'; }).join('') + '</ul>' : '')
     + (g.next && g.next.length ? '<div class="bk-sg-h">Next</div><div class="bk-sg-n">' + g.next.map(function(n){ return '<button type="button" onclick="showSheet(\'' + String(n[0]).replace(/'/g, "\\'") + '\')"><b>' + esc(n[0]) + ' &rarr;</b><span>' + esc(n[1]) + '</span></button>'; }).join('') + '</div>' : '');
-  return '<details class="bk-sg"' + (isOpen() ? ' open' : '') + '><summary><span><b>Guide</b> · ' + esc(sheet) + '</span>' + badge + '</summary><div class="bk-sg-b"><div class="bk-sg-grid"><div class="bk-sg-l">' + left + '</div><div class="bk-sg-r">' + right + '</div></div></div></details>';
+  return '<details class="bk-sg"' + (isOpen() && !(window.__bkFromGuide && window.__bkFromGuide === sheet) ? ' open' : '') + '><summary><span><b>Guide</b> · ' + esc(sheet) + '</span>' + badge + '</summary><div class="bk-sg-b"><div class="bk-sg-grid"><div class="bk-sg-l">' + left + '</div><div class="bk-sg-r">' + right + '</div></div></div></details>';
 }
 var css = '.bk-sg{margin:0 0 14px;border:1px solid var(--ae-line,#cfd6dd);background:var(--ae-cell-ro,#f6f8fa);border-left:3px solid var(--ae-accent,#2f5f9a)}'
  + '.bk-sg>summary{cursor:pointer;padding:9px 14px;font-size:11px;list-style:none;color:var(--ae-ink,#1f2933);display:flex;align-items:center;justify-content:space-between;gap:10px}.bk-sg>summary::-webkit-details-marker{display:none}'
@@ -32271,6 +32341,7 @@ function render(){
   var hdr = { title:'Import deal documents', crumbs:'Inputs', desc:'Upload an OM, T-12, rent roll, or other property documents to populate your analysis.', meta:S.files.length ? { Files:S.files.length || 'none', Found:S.pick ? Object.keys(S.pick.fields).length + ' inputs' : '-', Kind:S.dev ? 'Development' : (S.files.length ? 'Acquisition / other' : '-') } : {}, sidebar:'' };
   var box = window.bkConf ? window.bkConf.box : function(h){ return '<div class="note-flag">' + h + '</div>'; };
   var main = uploadBox();
+  if(window.__bkFromGuide === 'Import' && !S.files.length && typeof window.bkGuideActive === 'function' && window.bkGuideActive()) main = '<div class="note-flag bk-hub-guide"><span>&#10148;</span><div><b>Guide · start from your documents.</b> Choose the files below. When they are read, check what was found and press <b>Create new deal</b>: the Guide then walks you through what came from where and what is still missing. <a style="cursor:pointer" onclick="bkGuideNew()">Back to the start</a></div></div>' + main;   /* opened from the Guide's start screen */
   if(S.files.length){ main += box('<b>What was read</b><table class="fin" style="margin-top:6px"><thead><tr><th>File</th><th>Recognized as</th><th>Sheets / pages</th></tr></thead><tbody>' + S.files.map(function(x){ return '<tr><td>' + esc(x.f.name) + '</td><td>' + esc(x.info.kind) + (x.info.note ? '<br><span style="color:#B23A2C">' + esc(x.info.note) + '</span>' : '') + (x.info.err ? '<br><span style="color:#B23A2C">' + esc(x.info.err) + '</span>' : '') + '</td><td>' + (x.info.parsed ? x.info.parsed.sheets.length : '') + '</td></tr>'; }).join('') + '</tbody></table>'); }
   if(S.pick){ var ks = Object.keys(S.pick.fields), order = Object.keys(F).concat(['avgRent', 'hardContPct', 'hurdle2', 'hurdle3', 'gpCatchup', 't2LP', 't3LP', 't4LP']);
     ks.sort(function(a, b){ return order.indexOf(a) - order.indexOf(b); });
@@ -33551,8 +33622,8 @@ window.BK_INTAKE_MATRIX = [
 var esc = function(v){ return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
 var prev = window.RENDERERS && window.RENDERERS['Import'];
 if(typeof prev === 'function') window.RENDERERS['Import'] = function(){ var o = prev.apply(this, arguments);
-  try { if(o && typeof o.main === 'string') o.main += '<details class="imp-more"><summary>What the importers have been proven on</summary><div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>What the importers have been proven on</caption><thead><tr><th class="rowlabel-h">Source</th><th>Status</th><th style="text-align:left">Evidence</th></tr></thead><tbody>'
-    + window.BK_INTAKE_MATRIX.map(function(r){ var cls = r.status === 'Validated' ? 'pass' : r.status === 'Failed' ? 'fail' : r.status === 'Partial' ? 'warn' : 'na'; return '<tr><td class="rowlabel bk-wrap" data-bk-align="text">' + esc(r.source) + '</td><td><span class="status-chip ' + cls + '">' + r.status.toUpperCase() + '</span></td><td class="bk-wrap" data-bk-align="text">' + esc(r.evidence) + '</td></tr>'; }).join('')
+  try { if(o && typeof o.main === 'string') o.main += '<details class="imp-more"><summary>How reliably each kind of document reads (' + window.BK_INTAKE_MATRIX.length + ')</summary><div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>How reliably each kind of document reads</caption><thead><tr><th class="rowlabel-h">Source</th><th>Status</th><th style="text-align:left">Evidence</th></tr></thead><tbody>'
+    + window.BK_INTAKE_MATRIX.map(function(r){ var cls = r.status === 'Validated' ? 'pass' : r.status === 'Failed' ? 'fail' : r.status === 'Partial' ? 'warn' : 'na'; return '<tr><td class="rowlabel bk-wrap" data-bk-align="text">' + esc(r.source) + '</td><td><span class="status-chip ' + cls + '">' + r.status.toUpperCase() + '</span></td><td class="bk-wrap" data-bk-align="text">' + esc(String(r.evidence).replace(/\s*audit\/[\w./-]+(,\s*audit\/[\w./-]+)*\.?/g, '').replace(/\s+\./g, '.')) + '</td></tr>'; }).join('')
     + '</tbody></table></div><div class="note-flag"><span>&#9432;</span><div>Four statuses only: <b>Validated</b> (read correctly on real documents), <b>Partial</b> (gaps named, or synthetic files, or files not in the repository), <b>Failed</b> (a known case it cannot read) and <b>Untested</b>. A status is raised only by adding the real document and its check.</div></div>' + '</details>'; } catch(e){}
   return o; };
 })();
@@ -34673,18 +34744,21 @@ window.bkPortfolioAnalysis = function(list){   /* a list of saved-deal snapshots
   return r;
 };
 
-function tbl(cap, rows, id, head){ return '<div class="tbl-wrap" style="margin-top:14px;overflow-x:auto"><table class="fin"' + (id ? ' id="' + id + '"' : '') + '>' + (cap ? '<caption>' + esc(cap) + '</caption>' : '') + (head || '') + '<tbody>' + rows.join('') + '</tbody></table></div>'; }
+function tbl(cap, rows, id, head){ return '<div class="tbl-wrap" style="margin-top:14px;overflow-x:auto"><table class="fin pf-t"' + (id ? ' id="' + id + '"' : '') + '>' + (cap ? '<caption>' + esc(cap) + '</caption>' : '') + (head || '') + '<tbody>' + rows.join('') + '</tbody></table></div>'; }
 function row(l, v, note, cls){ return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="rowlabel">' + esc(l) + '</td><td class="v">' + v + '</td><td class="u">' + esc(note || '') + '</td></tr>'; }
-function head(cols){ return '<thead><tr>' + cols.map(function(c, i){ return '<th' + (i ? '' : ' class="rowlabel-h"') + '>' + c + '</th>'; }).join('') + '</tr></thead>'; }
+function head(cols, widths, textCols){ textCols = textCols || [0];   /* numeric headers sit right over their right-aligned figures; text headers sit left */
+  /* the widths ride on the headers as --pf-w and outrank the house tagger's measured widths (it lays a short-label table out as a ledger: narrow labels, stretched figures) */
+  return '<thead><tr>' + cols.map(function(c, i){ var w = widths ? (widths[i] || 'auto') : ''; return '<th class="' + (i ? '' : 'rowlabel-h ') + (textCols.indexOf(i) >= 0 ? 'pf-tl' : 'pf-nr') + '"' + (w ? ' style="--pf-w:' + w + '"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead>'; }
+function sub(h){ var a = [h.type, h.location].filter(function(x){ return x !== 'Not stated'; }); return (a.length ? a.join(' · ') : 'Type and location not stated') + ' · ' + h.deal; }
 function fmtD(d){ return d ? (d.getMonth() + 1) + '/' + d.getFullYear() : '-'; }
 function summary(r){ return tbl('Portfolio summary', [row('Properties', String(r.count), r.holdings.length > r.count ? (r.holdings.length - r.count) + ' could not be run' : ''), row('Gross asset value', $(r.gav), 'each holding\'s NOI / its cap rate, or its price'), row('Debt', $(r.debt), 'loans at origination'),
   row('Equity in the value', $(r.equity), 'value less debt'), row('NOI, year 1', $(r.noi), 'after reserves'), row('Portfolio LTV', P(r.ltv, 1), ''), row('Portfolio cap rate', P(r.capRate), 'NOI / the value of the holdings with income'),
-  row('Portfolio IRR', r.irr === null ? 'Unavailable' : P(r.irr), r.irr === null ? (r.C && r.C.reason) || '' : 'one combined dated equity cash flow', 'grandtotal'), row('Portfolio multiple', X(r.moic), ''), row('Debt maturing within 24 months', $(r.maturing), r.debt ? P(r.maturing / r.debt, 0) + ' of the debt' : '')], 'pf-sum'); }
-function holdingsTable(r){ return tbl('Holdings side by side', r.holdings.map(function(h){ return '<tr><td class="rowlabel">' + esc(h.name) + '<div class="pf-sub">' + esc(h.type + ' · ' + h.location + ' · ' + h.deal) + '</div></td>' + (h.ok ? '<td class="v">' + $(h.value) + '</td><td class="v">' + $(h.noi) + '</td><td class="v">' + $(h.loan) + '</td><td class="v">' + P(h.value ? h.loan / h.value : null, 1) + '</td><td class="v">' + P(h.irr) + '</td><td class="v">' + X(h.moic) + '</td><td class="v">' + fmtD(h.maturity) + '</td>' : '<td colspan="7">Could not run: ' + esc(h.error || '') + '</td>') + '</tr>'; }), 'pf-hold',
-  head(['Property', 'Value', 'NOI, yr 1', 'Debt', 'LTV', 'Levered IRR', 'Multiple', 'Loan matures'])); }
-function concTable(cap, list, id){ var first = /location/i.test(cap) ? 'Location' : /type/i.test(cap) ? 'Property type' : ''; return tbl(cap, list.map(function(x){ return '<tr><td class="rowlabel">' + esc(x.name) + '</td><td class="v">' + $(x.value) + '</td><td class="v">' + P(x.share, 1) + '</td></tr>'; }), id, head([first, 'Value', 'Share'])); }
+  row('Portfolio IRR', r.irr === null ? 'Unavailable' : P(r.irr), r.irr === null ? (r.C && r.C.reason) || '' : 'one combined dated equity cash flow', 'grandtotal'), row('Portfolio multiple', X(r.moic), ''), row('Debt maturing within 24 months', $(r.maturing), r.debt ? P(r.maturing / r.debt, 0) + ' of the debt' : '')], 'pf-sum', '<colgroup><col style="width:28%"><col style="width:12%"><col></colgroup>'); }
+function holdingsTable(r){ return tbl('Holdings side by side', r.holdings.map(function(h){ return '<tr><td class="rowlabel">' + esc(h.name) + '<div class="pf-sub">' + esc(sub(h)) + '</div></td>' + (h.ok ? '<td class="v">' + $(h.value) + '</td><td class="v">' + $(h.noi) + '</td><td class="v">' + $(h.loan) + '</td><td class="v">' + P(h.value ? h.loan / h.value : null, 1) + '</td><td class="v">' + P(h.irr) + '</td><td class="v">' + (h.equity > 0 ? X(h.moic) : '-') + '</td><td class="v">' + fmtD(h.maturity) + '</td>' : '<td colspan="7">Could not run: ' + esc(h.error || '') + '</td>') + '</tr>'; }), 'pf-hold',
+  head(['Property', 'Value', 'NOI, yr 1', 'Debt', 'LTV', 'Levered IRR', 'Multiple', 'Loan matures'], ['', '130px', '130px', '130px', '90px', '110px', '90px', '110px'])); }
+function concTable(cap, list, id){ var first = /location/i.test(cap) ? 'Location' : /type/i.test(cap) ? 'Property type' : ''; return tbl(cap, list.map(function(x){ return '<tr><td class="rowlabel">' + esc(x.name) + '</td><td class="v">' + $(x.value) + '</td><td class="v">' + P(x.share, 1) + '</td></tr>'; }), id, head([first, 'Value', 'Share'], ['', '150px', '110px'])); }
 function maturityTable(r){ var L = r.holdings.filter(function(h){ return h.ok && h.loan > 0; }).sort(function(a, b){ return (a.maturity || 9e15) - (b.maturity || 9e15); });
-  return tbl('Debt maturities', L.map(function(h){ return '<tr' + (h.maturesSoon ? ' class="pf-soon"' : '') + '><td class="rowlabel">' + esc(h.name) + '</td><td class="v">' + fmtD(h.maturity) + '</td><td class="v">' + $(h.loan) + '</td><td>' + (h.maturesSoon ? '<span class="status-chip warn">WITHIN 24 MONTHS</span>' : '') + '</td></tr>'; }), 'pf-mat', head(['Loan', 'Matures', 'Amount', ''])); }
+  return tbl('Debt maturities', L.map(function(h){ return '<tr' + (h.maturesSoon ? ' class="pf-soon"' : '') + '><td class="rowlabel">' + esc(h.name) + '</td><td class="v">' + fmtD(h.maturity) + '</td><td class="v">' + $(h.loan) + '</td><td>' + (h.maturesSoon ? '<span class="status-chip warn">WITHIN 24 MONTHS</span>' : '') + '</td></tr>'; }).concat(L.length ? [] : ['<tr class="pf-empty"><td colspan="4">No saved holding has a loan, so nothing matures.</td></tr>']), 'pf-mat', head(['Loan', 'Matures', 'Amount', 'Status'], ['', '110px', '150px', '170px'], [0, 3])); }
 function risk(r){ var notes = []; if(r.largestShare > 0.4) notes.push(esc(r.largest.name) + ' is ' + P(r.largestShare, 0) + ' of the value: one property drives the result.');
   if(r.byLoc[0] && r.byLoc[0].share > 0.6 && r.byLoc.length > 0) notes.push(P(r.byLoc[0].share, 0) + ' of the value is in ' + esc(r.byLoc[0].name) + '.');
   if(r.byType[0] && r.byType[0].share > 0.75) notes.push(P(r.byType[0].share, 0) + ' of the value is ' + esc(r.byType[0].name) + '.');
@@ -34692,13 +34766,58 @@ function risk(r){ var notes = []; if(r.largestShare > 0.4) notes.push(esc(r.larg
   if(r.ltv > 0.7) notes.push('Portfolio LTV of ' + P(r.ltv, 0) + ' leaves little room for a fall in value.');
   return '<div class="note-flag" style="margin-top:14px"><span>' + (notes.length ? '&#9888;' : '&#10003;') + '</span><div><b>' + (notes.length ? 'Risks to look at' : 'No concentration or maturity flags') + '.</b> ' + (notes.length ? notes.join(' ') : 'No holding is over 40% of the value, no location over 60%, no type over 75%, and no loan matures within 24 months.') + '</div></div>'; }
 function scenTable(r){ if(!r.scenarios) return '<p class="pf-n">With one holding there is nothing to compare: save more deals to the portfolio.</p>';
-  return tbl('Scenarios: the portfolio without each holding', r.scenarios.map(function(x){ return '<tr><td class="rowlabel">Without ' + esc(x.name) + '</td><td class="v">' + (x.irr === null ? '-' : P(x.irr)) + '</td><td class="v">' + (x.delta === null ? '-' : (x.delta >= 0 ? '+' : '') + (x.delta * 10000).toFixed(0) + ' bps') + '</td></tr>'; }), 'pf-scen', head(['Scenario', 'Portfolio IRR', 'What the holding adds']))
+  return tbl('Scenarios: the portfolio without each holding', r.scenarios.map(function(x){ return '<tr><td class="rowlabel">Without ' + esc(x.name) + '</td><td class="v">' + (x.irr === null ? '-' : P(x.irr)) + '</td><td class="v">' + (x.delta === null ? '-' : (x.delta >= 0 ? '+' : '') + (x.delta * 10000).toFixed(0) + ' bps') + '</td></tr>'; }), 'pf-scen', head(['Scenario', 'Portfolio IRR', 'What the holding adds'], ['', '150px', '170px']))
     + '<p class="pf-n">A holding that adds negative basis points pulls the portfolio\'s return down: a candidate to sell, refinance or rework.</p>'; }
 function checksTable(r){ return tbl('Checks', r.checks.map(function(c){ return '<tr><td class="rowlabel">' + esc(c.label) + '</td><td><span class="status-chip ' + (c.ok ? 'pass' : 'fail') + '">' + (c.ok ? 'Ties' : 'Does not tie') + '</span></td></tr>'; }), 'pf-checks'); }
+(function(){ if(document.getElementById('pf-t-css')) return; var st = document.createElement('style'); st.id = 'pf-t-css';   /* fixed column shares, so every table on the page lines its label, figures and notes up the same way */
+  st.textContent = 'html body #viewport .pf table.pf-t{table-layout:fixed;width:100%}html body #viewport .pf table.fin.pf-t.pf-t tr > th[style*="--pf-w"][style*="--pf-w"]{width:var(--pf-w)!important;min-width:0!important;max-width:none!important}html body #viewport .pf table.pf-t.pf-t th.pf-nr.pf-nr,html body #viewport .pf table.pf-t.pf-t td.v.v{text-align:right!important;white-space:nowrap}html body #viewport .pf table.pf-t.pf-t th.pf-tl.pf-tl{text-align:left!important}'
+    + 'html body #viewport .pf table.pf-t th{vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html body #viewport .pf table.pf-t td.rowlabel{overflow:hidden;text-overflow:ellipsis}'
+    + 'html body #viewport .pf table.pf-t tr.pf-empty td{color:var(--ae-dim);font-style:italic;padding:8px 10px}html body #viewport .pf table#pf-sum tr.grandtotal td.u{font-weight:400}'
+    + 'html body #viewport .pf .pf-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin-top:14px;border:1px solid var(--ae-line);background:var(--ae-line)}'
+    + 'html body #viewport .pf .pf-k{display:flex;flex-direction:column;padding:12px 14px;background:var(--ae-cell);min-width:0}html body #viewport .pf .pf-kt{display:contents}'
+    + 'html body #viewport .pf .pf-kl{order:1;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ae-dim)}'
+    + 'html body #viewport .pf .pf-kv{order:2;margin-top:6px;font-size:22px;font-weight:600;line-height:1.1;color:var(--ae-ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + 'html body #viewport .pf .pf-ks{order:3;margin-top:5px;font-size:11px;line-height:1.35;color:var(--ae-dim)}html body #viewport .pf .pf-k.hl{box-shadow:inset 0 3px 0 var(--bk-navy)}html body #viewport .pf .pf-k.na .pf-kv{color:var(--ae-dim)}'
+    + 'html body #viewport .pf .pf-foot{margin:6px 2px 0;font-size:11px;line-height:1.45;color:var(--ae-dim)}html body #viewport .pf .pf-foot summary{cursor:pointer;font-weight:600;color:var(--ae-ink);margin-bottom:3px}'
+    + 'html body #viewport .pf .pf-card2{margin-top:14px;border:1px solid var(--ae-line);background:var(--ae-cell);min-width:0;overflow-x:auto}html body #viewport .pf .pf-card2 > .pf-ch{position:sticky;left:0}html body #viewport .pf #pf-hold{min-width:760px}'
+    + 'html body #viewport .pf .pf-ch{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:2px solid var(--bk-navy);background:var(--ae-head);font-size:12px;font-weight:700;color:var(--ae-ink)}'
+    + 'html body #viewport .pf .pf-ch i{display:inline-grid;place-items:center;width:16px;height:16px;font-size:10px;font-style:normal;color:#fff;background:var(--bk-navy)}'
+    + 'html body #viewport .pf .pf-row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}html body #viewport .pf .pf-row2 > .pf-card2{margin-top:14px}html body #viewport .pf > .pf-row2{margin:0!important;padding:0!important}'
+    + 'html body #viewport .pf table.pf-x{margin:0;border:0!important}html body #viewport .pf table.pf-x th,html body #viewport .pf table.pf-x td{border-left:0!important;border-right:0!important;border-top:0!important;border-bottom:1px solid var(--ae-line)!important;padding:7px 12px!important}'
+    + 'html body #viewport .pf table.pf-x thead th{background:transparent!important;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ae-dim)!important;border-bottom:1px solid var(--ae-ink)!important}'
+    + 'html body #viewport .pf table.pf-x tbody tr:last-child td{border-bottom:0!important}html body #viewport .pf table.pf-x tr.pf-tot td{font-weight:700;border-top:1px solid var(--ae-ink)!important;background:var(--ae-head2)}'
+    + 'html body #viewport .pf td.pf-sh{white-space:nowrap}html body #viewport .pf .pf-bar{display:inline-block;vertical-align:middle;position:relative;width:64px;height:6px;margin:-2px 10px 0 0;background:var(--ae-line);overflow:hidden}html body #viewport .pf .pf-bar b{position:absolute;left:0;top:0;bottom:0;background:var(--bk-navy)}'
+    + 'html body #viewport .pf .pf-none{margin:0;padding:10px 12px;font-size:12px;color:var(--ae-dim)}html body #viewport .pf .pf-checks2{margin:14px 2px 0;font-size:11px;color:var(--ae-dim);line-height:1.6}'
+    + '@media (max-width:1100px){html body #viewport .pf .pf-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}'
+    + '@media (max-width:760px){html body #viewport .pf .pf-row2{grid-template-columns:1fr;gap:0}html body #viewport .pf .pf-kpis{grid-template-columns:1fr}html body #viewport .pf .pf-k{flex-direction:row;align-items:center;gap:12px;padding:10px 14px}html body #viewport .pf .pf-kt{display:block;flex:1 1 auto;min-width:0}html body #viewport .pf .pf-ks{margin-top:3px}html body #viewport .pf .pf-kv{flex:0 0 auto;margin:0;font-size:18px}html body #viewport .pf .pf-k.hl{box-shadow:inset 3px 0 0 var(--bk-navy)}html body #viewport .pf td.pf-sh .pf-bar{display:none}html body #viewport .pf table.fin.pf-t.pf-t[data-bk-keep] tr > th[style*="--pf-w"][style*="--pf-w"]{width:auto!important}html body #viewport .pf table.pf-x[data-bk-keep] th,html body #viewport .pf table.pf-x[data-bk-keep] td{padding:7px 10px!important}}';
+  document.head.appendChild(st); })();
+/* ---------- the screen page (the report sections below keep their own tables) ---------- */
+function kpis(r){ var t = function(l, v, sub, cls){ return '<div class="pf-k' + (cls ? ' ' + cls : '') + '"><div class="pf-kt"><div class="pf-kl">' + l + '</div><div class="pf-ks">' + (sub || '&nbsp;') + '</div></div><div class="pf-kv">' + v + '</div></div>'; };
+  return '<div class="pf-kpis">' + t('Gross asset value', $(r.gav), r.count + ' propert' + (r.count === 1 ? 'y' : 'ies'))
+    + t('Equity in the value', $(r.equity), 'value less debt') + t('Debt', $(r.debt), 'LTV ' + P(r.ltv, 1) + (r.maturing ? ' &middot; ' + $(r.maturing) + ' due in 24 mo' : ''))
+    + t('NOI, year 1', $(r.noi), 'cap rate ' + P(r.capRate)) + t('Portfolio IRR', r.irr === null ? '&ndash;' : P(r.irr), r.irr === null ? 'no sign change in the combined cash flow' : 'combined dated equity flows', r.irr === null ? 'na' : 'hl')
+    + t('Equity multiple', X(r.moic), r.moic === null || r.moic === undefined ? 'no combined cash flow yet' : 'distributions / contributions') + '</div>'
+    + '<details class="pf-foot"><summary>How these are measured</summary>Value is each holding\'s year-1 NOI over its exit cap rate, or its price when it has no income. NOI is after reserves; debt is each loan at origination. The portfolio IRR is the XIRR of every holding\'s dated equity flows added together, not an average of the deals\' IRRs.</details>'; }
+function card(title, letter, body, cls){ return '<section class="pf-card2' + (cls ? ' ' + cls : '') + '"><div class="pf-ch"><i>' + letter + '</i>' + esc(title) + '</div>' + body + '</section>'; }
+function holdingsCard(r){ var ok = r.holdings.filter(function(h){ return h.ok; });
+  var rows = r.holdings.map(function(h){ return '<tr><td class="rowlabel">' + esc(h.name) + '<div class="pf-sub">' + esc(sub(h)) + '</div></td>' + (h.ok ? '<td class="v">' + $(h.value) + '</td><td class="v">' + $(h.noi) + '</td><td class="v">' + $(h.loan) + '</td><td class="v">' + P(h.value ? h.loan / h.value : null, 1) + '</td><td class="v">' + P(h.irr) + '</td><td class="v">' + (h.equity > 0 ? X(h.moic) : '-') + '</td><td class="v">' + fmtD(h.maturity) + '</td>' : '<td colspan="7">Could not run: ' + esc(h.error || '') + '</td>') + '</tr>'; });
+  if(ok.length > 1) rows.push('<tr class="pf-tot"><td class="rowlabel">Portfolio</td><td class="v">' + $(r.gav) + '</td><td class="v">' + $(r.noi) + '</td><td class="v">' + $(r.debt) + '</td><td class="v">' + P(r.ltv, 1) + '</td><td class="v">' + (r.irr === null ? '-' : P(r.irr)) + '</td><td class="v">' + X(r.moic) + '</td><td class="v"></td></tr>');
+  return card('Holdings', 'H', '<table class="fin pf-t pf-x" id="pf-hold">' + head(['Property', 'Value', 'NOI, yr 1', 'Debt', 'LTV', 'Levered IRR', 'Multiple', 'Loan matures'], ['', '130px', '130px', '120px', '80px', '110px', '90px', '110px']) + '<tbody>' + rows.join('') + '</tbody></table>'); }
+function concCard(title, letter, list, id, first){ var rows = list.map(function(x){ var w = Math.max(0, Math.min(100, x.share * 100)); return '<tr><td class="rowlabel">' + esc(x.name) + '</td><td class="v">' + $(x.value) + '</td><td class="v pf-sh"><span class="pf-bar"><b style="width:' + w.toFixed(1) + '%"></b></span>' + P(x.share, 1) + '</td></tr>'; });
+  return card(title, letter, '<table class="fin pf-t pf-x" data-bk-keep id="' + id + '">' + head([first, 'Value', 'Share'], ['', '130px', '150px']) + '<tbody>' + rows.join('') + '</tbody></table>', 'half'); }
+function matCard(r){ var L = r.holdings.filter(function(h){ return h.ok && h.loan > 0; }).sort(function(a, b){ return (a.maturity || 9e15) - (b.maturity || 9e15); });
+  var body = L.length ? '<table class="fin pf-t pf-x" id="pf-mat">' + head(['Loan', 'Matures', 'Amount', 'Status'], ['', '90px', '120px', '150px'], [0, 3]) + '<tbody>' + L.map(function(h){ return '<tr' + (h.maturesSoon ? ' class="pf-soon"' : '') + '><td class="rowlabel">' + esc(h.name) + '</td><td class="v">' + fmtD(h.maturity) + '</td><td class="v">' + $(h.loan) + '</td><td>' + (h.maturesSoon ? '<span class="status-chip warn">WITHIN 24 MONTHS</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table>'
+    : '<p class="pf-none">No saved holding has a loan, so nothing matures.</p>';
+  return card('Debt maturities', 'D', body, 'half'); }
+function scenCard(r){ var body = r.scenarios ? '<table class="fin pf-t pf-x" data-bk-keep id="pf-scen">' + head(['Without', 'Portfolio IRR', 'What it adds'], ['', '120px', '120px']) + '<tbody>' + r.scenarios.map(function(x){ return '<tr><td class="rowlabel">' + esc(x.name) + '</td><td class="v">' + (x.irr === null ? '-' : P(x.irr)) + '</td><td class="v">' + (x.delta === null ? '-' : (x.delta >= 0 ? '+' : '') + (x.delta * 10000).toFixed(0) + ' bps') + '</td></tr>'; }).join('') + '</tbody></table><p class="pf-none">The portfolio IRR with each holding left out. A holding that adds negative basis points pulls the return down: a candidate to sell, refinance or rework.</p>'
+    : '<p class="pf-none">With one holding there is nothing to compare: save more deals to the portfolio.</p>';
+  return card('Scenarios', 'S', body, 'half'); }
+function checksLine(r){ var bad = r.checks.filter(function(c){ return !c.ok; }); return '<p class="pf-checks2"><span class="status-chip ' + (bad.length ? 'fail' : 'pass') + '">' + (bad.length ? bad.length + ' DO NOT TIE' : 'ALL TIE') + '</span> ' + r.checks.map(function(c){ return esc(c.label) + (c.ok ? '' : ' (does not tie)'); }).join(' &middot; ') + '</p>'; }
 function sheet(){ var s = bkLoad(), r = window.bkPortfolioAnalysis();
-  var main = r.ok ? summary(r) + risk(r) + holdingsTable(r) + concTable('Concentration by property type', r.byType, 'pf-type') + concTable('Concentration by location', r.byLoc, 'pf-loc') + maturityTable(r) + scenTable(r) + checksTable(r)
+  var main = r.ok ? kpis(r) + risk(r) + holdingsCard(r) + '<div class="pf-row2">' + concCard('Concentration by property type', 'C', r.byType, 'pf-type', 'Property type') + concCard('Concentration by location', 'C', r.byLoc, 'pf-loc', 'Location') + '</div>'
+      + '<div class="pf-row2">' + matCard(r) + scenCard(r) + '</div>' + checksLine(r)
     : '<div class="note-flag" style="margin-top:14px"><span>&#9888;</span><div><b>No holdings yet.</b> ' + esc(r.missing.join('; ')) + '. <a href="#" onclick="showSheet(\'Portfolio\');return false">Open Portfolio</a></div></div>';
-  return { title:'Portfolio Analysis', crumbs:'Portfolio', desc:'How the saved properties add up: value, debt, the combined return, maturities, concentration and what each holding adds.', meta:{ Portfolio:esc(s.name || 'Portfolio'), Properties:String(r.count), IRR:r.irr === null ? '-' : P(r.irr) }, main:'<div class="rf pf">' + main + '</div>', sidebar:'' }; }
+  return { title:'Portfolio Analysis', crumbs:'Portfolio', desc:'How the saved properties add up: value, debt, the combined return, maturities, concentration and what each holding adds.', meta:{ Portfolio:s.analysisType === 'portfolio' ? esc(s.name || 'Portfolio') : 'Saved deals' }, main:'<div class="rf pf">' + main + '</div>', sidebar:'' }; }
 var SECT = {
   pfExec:function(r){ return '<h2>Portfolio summary</h2>' + summary(r) + risk(r); }, pfComposition:function(r){ return '<h2>Composition</h2>' + concTable('By property type', r.byType) + concTable('By location', r.byLoc); },
   pfValues:function(r){ return '<h2>Values</h2>' + tbl('', r.holdings.filter(function(h){ return h.ok; }).map(function(h){ return row(h.name, $(h.value), h.valueSrc); })); },
@@ -36291,7 +36410,7 @@ window.bkNewDealDialog = function(id){ window.bkHubNew(id || null); };
 function chip(st){ return '<span class="hub-chip ' + st.state + '">' + LAB[st.state] + '</span>'; }
 function rowHtml(x, i){ var d = x.d, st = x.st, k = esc(x.key).replace(/'/g, '&#39;');
   var act = x.open ? '<button type="button" class="hub-b pri" onclick="bkHubOpen(\'' + k + '\')">Resume</button>' : '<button type="button" class="hub-b' + (st.state === 'ready' ? '' : ' pri') + '" onclick="bkHubOpen(\'' + k + '\')">' + (st.state === 'incomplete' ? 'Resume' : 'Open') + '</button>';
-  var rev = st.state === 'review' ? '<button type="button" class="hub-b" onclick="bkHubReview(\'' + k + '\')">Review (' + st.look + ')</button>' : '';
+  var rev = st.state === 'review' ? '<button type="button" class="hub-b" onclick="bkHubReview(\'' + k + '\')" title="Open the deal review: findings ranked by how much they move the result">Findings (' + st.look + ')</button>' : '';
   return '<div class="hub-row' + (x.open ? ' open' : '') + '"><div class="hub-main"><b>' + esc(d.name || d.dealId || 'Untitled') + '</b><small>' + esc([x.an, d.location].filter(Boolean).join(' · ')) + (x.open ? ' · open now' : x.t ? ' · opened ' + ago(x.t) : '') + (x.unsaved ? ' · not yet saved to the portfolio' : '') + '</small></div>'
     + '<div class="hub-st">' + chip(st) + '<div class="hub-bar" title="' + st.pct + '% of the inputs entered"><i style="width:' + st.pct + '%"></i></div></div><div class="hub-md">' + (x.mode === 'guide' ? 'Guided Autopilot' : 'Manual') + '<button type="button" class="hub-sw" onclick="bkHubSetMode(\'' + k + '\',\'' + (x.mode === 'guide' ? 'manual' : 'guide') + '\')">Switch to ' + (x.mode === 'guide' ? 'Manual' : 'Autopilot') + '</button></div><div class="hub-act">' + rev + act + '</div></div>'; }
 function hubHtml(withDocs){
@@ -36740,6 +36859,163 @@ var css = [
 var st = document.createElement('style'); st.id = 'bk-assist-css'; st.textContent = css; document.head.appendChild(st);
 })();
 </script>
+<script id="bk-walkthrough">/* GUIDED AUTOPILOT WALKTHROUGH. When a Guided Autopilot project starts (a document imported, Start analysis, a project resumed, the header Guide turned on), the Guide first walks the real
+   working pages for a few seconds, lighting each input that is already entered (a value typed or read from a document) with its value, then stops at the next relevant input that still needs an
+   answer and offers three choices: Continue from here (the on-demand Guide, src/242, on that input), Review what I've entered (a read-only list with a way to each input), or Continue manually.
+   It is read-only: it opens pages and lights inputs, nothing else. It never writes a value, recalculates, resets progress or skipped inputs; the only thing it saves is the project's mode when the
+   person picks Continue manually (_guideMode, bookkeeping, never part of the fingerprint). What counts as entered and what comes next are the shared completion reading (src/241) and the Inputs index
+   (src/221): optional, not-applicable and conditional inputs that do not apply are never stopped on. A Manual project never sees the walkthrough. The step-by-step Guide pages (src/158) are unchanged
+   and still reachable from the Guide sheet. */
+(function(){
+'use strict';
+if(typeof RENDERERS === 'undefined' || typeof window.bkCompletion !== 'function' || typeof window.bkInputsIndex !== 'function' || typeof window.bkInputsGo !== 'function' || typeof window.bkSpotlight !== 'function') return;
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
+function active(){ return typeof window.bkHasActiveDeal === 'function' ? !!window.bkHasActiveDeal() : true; }
+function load(){ return safe(function(){ return bkLoad(); }, {}) || {}; }
+function mode(){ return load()._guideMode === 'guide' ? 'guide' : 'manual'; }
+var ASKED = { required:1, needed:1, expected:1 };
+var STEP_MS = 700, MAX_STOPS = 12, PER_SECTION = 2;   /* 12 inputs at most, about 8 seconds */
+var WT = { run:0, on:false, i:0, list:[], open:false, view:'choose' };
+
+/* ---- what is already entered, in the order of the workflow: relevant inputs only, a couple from each section so the walk covers the whole project in a few seconds */
+function enteredRows(){ var rows = safe(function(){ return window.bkInputsIndex().rows; }, []) || [];
+  return rows.filter(function(r){ return r.status === 'entered' && ASKED[r.req] && r.sheet && RENDERERS[r.sheet] && r.value != null && String(r.value) !== ''; }); }
+function walkList(){ var by = {}, out = [];
+  enteredRows().forEach(function(r){ var g = r.stepId || r.step || ''; by[g] = (by[g] || 0) + 1; if(by[g] <= PER_SECTION && out.length < MAX_STOPS) out.push(r); });
+  return out; }
+function fromDoc(k){ var s = load(), g = s._guide && s._guide.from; return g && g.keys && g.keys.indexOf(k) > -1 ? (g.label || 'document') : ''; }
+
+/* ---- the strip across the top while the walk runs */
+function bar(r, i, n){ var b = document.getElementById('bk-wt-bar'); if(!r){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('div'); b.id = 'bk-wt-bar'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
+  var src = fromDoc(r.k);
+  b.innerHTML = '<span class="wt-cap">Guided Autopilot · reviewing what is already entered</span>'
+    + '<span class="wt-now"><b>' + esc(r.label) + '</b> <span class="wt-val">' + esc(r.value) + '</span>' + (src ? ' <span class="wt-src">from the ' + esc(src) + '</span>' : '') + '</span>'
+    + '<span class="wt-n">' + (i + 1) + ' of ' + n + '</span><button type="button" class="wt-skip" onclick="bkWalkSkip()">Skip review</button>'
+    + '<i class="wt-prog" style="width:' + Math.round((i + 1) / n * 100) + '%"></i>'; }
+
+/* bkInputsGo opens the step-by-step Guide for an input no page draws; during the walk nothing is opened that the person did not ask for */
+var gOn = window.bkGuideOn;
+window.bkGuideOn = function(){ if(WT.on) return; return typeof gOn === 'function' ? gOn.apply(this, arguments) : undefined; };
+
+function light(k, tok, tries){ if(tok !== WT.run) return; if(window.bkSpotlight([k])) return; if((tries || 0) < 6) setTimeout(function(){ light(k, tok, (tries || 0) + 1); }, 120); }
+function stepWalk(tok){ if(tok !== WT.run) return; var r = WT.list[WT.i]; if(!r){ finish(tok); return; }
+  bar(r, WT.i, WT.list.length); window.bkInputsGo(r.k); setTimeout(function(){ light(r.k, tok); }, 280);
+  WT.i++; setTimeout(function(){ stepWalk(tok); }, STEP_MS); }
+function finish(tok){ if(tok !== WT.run) return; WT.on = false; bar(null); stop(); }
+
+/* ---- start: a Guided Autopilot project only */
+function halt(){ WT.run++; WT.on = false; bar(null); closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); }
+window.bkWalkStart = function(){ if(!active()) return false; closeStop(); safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); document.documentElement.classList.remove('bk-guide'); }); if(typeof window.bkAssistOff === 'function' && safe(function(){ return window.bkAssistActive(); }, false)) window.bkAssistOff();
+  var tok = ++WT.run; WT.on = true; WT.i = 0; WT.list = walkList(); paintToggle();
+  if(!WT.list.length){ finish(tok); return true; }
+  stepWalk(tok); return true; };
+window.bkWalkSkip = function(){ if(!WT.on) return; finish(WT.run); };
+window.bkWalkRunning = function(){ return WT.on; };
+/* a click on the page or a key stops the walk where it is and goes straight to the choices; nothing the person does is blocked */
+document.addEventListener('pointerdown', function(e){ if(!WT.on) return; var t = e.target; if(t && t.closest && t.closest('#bk-wt-bar')) return; finish(WT.run); }, true);
+document.addEventListener('keydown', function(e){ if(WT.on && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) finish(WT.run); }, true);
+
+/* ---- the stopping point: the next relevant unanswered input, lit, with three choices */
+function closeStop(){ WT.open = false; var c = document.getElementById('bk-wt-stop'); if(c) c.remove(); document.documentElement.classList.remove('as-sheet-on'); }
+/* the stopping point is the first relevant input that has no value (the completion reading's missing list, in workflow order, minus inputs skipped for now). A value already entered, typed or read from a document, is never stopped on, even when the review has a note about it: those notes stay in the review and on the Guide card. */
+function nextOpen(){ var c = window.bkCompletion(), sk = (load()._assist || {}).skipped || {}, m = (c.missing || []).filter(function(x){ return !sk[x.k] && x.sheet && RENDERERS[x.sheet]; })[0]; if(!m) return { c:c, n:null }; var c2 = window.bkCompletion(undefined, m.k); return { c:c2, n:c2.next && c2.next.k === m.k ? c2.next : { k:m.k, label:m.label, sectionTitle:m.step, reason:'' } }; }
+function stop(){ var o = nextOpen(), n = o.n; WT.next = n ? n.k : null; WT.view = 'choose'; WT.open = true;
+  if(n){ window.bkInputsGo(n.k); setTimeout(function(){ light(n.k, WT.run); paintStop(); }, 300); } else { if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); if(typeof showSheet === 'function') showSheet('Deal Underwrite'); setTimeout(paintStop, 200); }
+  paintStop(); paintToggle(); }
+function plain(t){ t = String(t || '').replace(/^we[’']re (setting|asking) (this|for this) now because\s*/i, ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
+function chooseHtml(c, n){ var pr = c.progress || {}, pct = pr.total ? Math.round(100 * pr.entered / pr.total) : 0, nE = enteredRows().length;
+  var prog = pr.total ? '<div class="wt-pg"><i style="width:' + pct + '%"></i></div><p class="wt-cnt">' + pr.entered + ' of ' + pr.total + ' entered' + (c.missing.length ? '<span>' + c.missing.length + ' to answer</span>' : '') + '</p>' : '';
+  var head = n ? '<div class="wt-next"><span>Next input' + (n.sectionTitle ? ' · ' + esc(n.sectionTitle) : '') + '</span><b>' + esc(n.label) + '</b>' + (plain(n.reason || n.why || n.help) ? '<p>' + esc(plain(n.reason || n.why || n.help)) + '</p>' : '') + '</div>'
+               : '<div class="wt-next done"><span>All set</span><b>The analysis inputs are populated</b><p>Every input this analysis needs has a value' + (c.findings && c.findings.length ? '. The deal review has ' + c.findings.length + ' note' + (c.findings.length > 1 ? 's' : '') + ' to look at' : '') + '.</p></div>';
+  return prog + head
+    + (n ? '<button type="button" class="wt-go" onclick="bkWalkContinue()">Continue from here<i aria-hidden="true">→</i></button>' : '')
+    + '<div class="wt-two"><button type="button" onclick="bkWalkReview()">Review entered' + (nE ? ' (' + nE + ')' : '') + '</button><button type="button" onclick="bkWalkManual()">Continue manually</button></div>'
+    + '<p class="wt-foot">Turn the Guide back on any time from the header.</p>'; }
+function reviewHtml(){ var rows = enteredRows(), by = [], seen = {};
+  rows.forEach(function(r){ var g = r.step || 'Other'; if(!seen[g]){ seen[g] = { t:g, l:[] }; by.push(seen[g]); } seen[g].l.push(r); });
+  return '<button type="button" class="as-lk wt-back" onclick="bkWalkChoose()">◀ Back to the choices</button><p class="as-t">What you have entered (' + rows.length + ')</p>'
+    + (rows.length ? by.map(function(g){ return '<h5 class="wt-h">' + esc(g.t) + '</h5><ul class="wt-l">' + g.l.map(function(r){ var src = fromDoc(r.k);
+        return '<li><button type="button" onclick="bkWalkGo(\'' + esc(r.k) + '\')"><span>' + esc(r.label) + (src ? ' <em>' + esc(src) + '</em>' : '') + '</span><b>' + esc(r.value) + '</b></button></li>'; }).join('') + '</ul>'; }).join('')
+      : '<p class="as-reason">Nothing is entered yet.</p>'); }
+function paintStop(){ if(!WT.open) return; var o = nextOpen(), c = o.c, el = document.getElementById('bk-wt-stop');
+  if(!el){ el = document.createElement('div'); el.id = 'bk-wt-stop'; el.className = 'as as-card wt-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Guided Autopilot'); document.body.appendChild(el); }
+  el.innerHTML = '<div class="as-hd"><span class="as-cap">Guided Autopilot</span><button type="button" class="as-x" title="Close" aria-label="Close" onclick="bkWalkClose()">×</button></div><div class="as-b">' + (WT.view === 'review' ? reviewHtml() : chooseHtml(c, o.n)) + '</div>';
+  place(el); }
+function place(el){ var vw = window.innerWidth, vh = window.innerHeight, sp = document.getElementById('bk-spot'), r = sp ? sp.getBoundingClientRect() : null, W = 340, left = null, root = document.documentElement;
+  var below = null; if(vw > 760){ if(r && r.width){ if(r.right + 60 + W <= vw - 12) left = r.right + 60; else if(r.left - W - 24 >= 12) left = r.left - W - 24; else { left = vw - W - 24; below = r; } } else left = vw - W - 24; }   /* a wide input on a desktop: the card floats at the right, under the input (or over it when there is no room below) */
+  if(left === null){ el.classList.add('as-sheet'); el.style.left = el.style.top = ''; var sh = el.offsetHeight; root.style.setProperty('--as-sheet-h', sh + 'px'); root.classList.add('as-sheet-on');
+    /* a phone: the sheet takes the bottom of the screen, so the lit input is scrolled into the space above it */
+    if(r && r.height && (r.bottom > vh - sh - 12 || r.top < 70) && el.__for !== WT.next){ el.__for = WT.next; try { window.scrollBy(0, Math.round(r.top - Math.max(80, (vh - sh - r.height) / 2))); } catch(e){} } return; }
+  el.classList.remove('as-sheet'); root.classList.remove('as-sheet-on'); var H = el.offsetHeight || 320, fb = document.querySelector('.bk-flow'), top0 = (fb ? fb.getBoundingClientRect().bottom : 0) + 8;
+  el.style.left = left + 'px'; el.style.top = (below ? (below.bottom + 12 + H <= vh - 12 ? below.bottom + 12 : Math.max(top0, below.top - H - 12)) : Math.max(top0, Math.min(r && r.width ? r.top - 16 : top0, vh - H - 24))) + 'px'; el.classList.toggle('as-left', !below && !!(r && r.width) && left < r.left); el.classList.toggle('wt-free', !!below); }
+window.addEventListener('scroll', function(){ var el = document.getElementById('bk-wt-stop'); if(el && WT.open) place(el); }, true);
+window.addEventListener('resize', function(){ var el = document.getElementById('bk-wt-stop'); if(el && WT.open) place(el); });
+
+/* ---- the three choices */
+window.bkWalkContinue = function(){ var k = WT.next; closeStop(); if(typeof window.bkAssistOn === 'function') window.bkAssistOn(); if(k && typeof window.bkAssistFocus === 'function') window.bkAssistFocus(k); paintToggle(); };
+window.bkWalkReview = function(){ WT.view = 'review'; paintStop(); };
+window.bkWalkChoose = function(){ WT.view = 'choose'; if(WT.next){ window.bkInputsGo(WT.next); setTimeout(function(){ light(WT.next, WT.run); paintStop(); }, 300); } paintStop(); };
+window.bkWalkGo = function(k){ window.bkInputsGo(k); setTimeout(function(){ light(k, WT.run); var el = document.getElementById('bk-wt-stop'); if(el) place(el); }, 300); };
+window.bkWalkManual = function(){ WT.run++; WT.on = false; bar(null); closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff();
+  if(typeof window.bkAssistOff === 'function') safe(function(){ window.bkAssistOff(); });
+  var s = load(); if(s && s._guideMode !== 'manual'){ s._guideMode = 'manual'; safe(function(){ bkSave(s); }); }   /* the person's choice, remembered on this project: the header Guide turns it back on */
+  safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); paintToggle(); };
+window.bkWalkClose = function(){ closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); paintToggle(); };
+
+/* ---- the header switch: in a Guided Autopilot project it shows on while the walk, the choices or the Guide card are up */
+function guideUp(){ return WT.on || WT.open || safe(function(){ return window.bkAssistActive(); }, false); }
+function paintToggle(){ var b = document.getElementById('pl-guide-toggle'); if(b && active() && mode() === 'guide') b.className = guideUp() ? 'on' : ''; }
+setInterval(paintToggle, 400);
+new MutationObserver(function(){ var b = document.getElementById('pl-guide-toggle'); if(b && active() && mode() === 'guide' && guideUp() && b.className !== 'on') b.className = 'on'; }).observe(document.documentElement, { subtree:true, attributes:true, attributeFilter:['class'], childList:true });
+var tg = window.bkGuideToggle;
+window.bkGuideToggle = function(){ if(active() && mode() === 'guide'){ if(guideUp()){ WT.run++; WT.on = false; bar(null); closeStop(); if(typeof window.bkSpotlightOff === 'function') window.bkSpotlightOff(); if(typeof window.bkAssistOff === 'function') safe(function(){ window.bkAssistOff(); }); safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); paintToggle(); } else window.bkWalkStart(); return; }
+  return typeof tg === 'function' ? tg.apply(this, arguments) : undefined; };
+
+/* ---- where a Guided Autopilot project starts */
+/* after a document is read into a new deal: the import's own bookkeeping (what came from the document) runs as before, then the walk instead of the step-by-step pages */
+var gai = window.bkGuideAfterImport;
+if(typeof gai === 'function') window.bkGuideAfterImport = function(label){
+  var asked = !!window.__bkGuideNext; if(!(asked || mode() === 'guide')) return gai.apply(this, arguments);
+  window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); });
+  var s = load(); if(s._guideMode !== 'guide'){ s._guideMode = 'guide'; safe(function(){ bkSave(s); }); }
+  var r = gai.apply(this, arguments); setTimeout(window.bkWalkStart, 450); return r; };
+/* a project resumed from the hub in Guided Autopilot */
+var ho = window.bkHubOpen;
+if(typeof ho === 'function') window.bkHubOpen = function(key, m){ halt(); var swap = window.bkGuideOn, hit = false; window.bkGuideOn = function(){ hit = true; if(typeof showSheet === 'function') showSheet('Deal Underwrite'); };
+  try { ho.apply(this, arguments); } finally { window.bkGuideOn = swap; }
+  if(hit){ safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 450); } };
+/* Start analysis on a new Guided Autopilot project: nothing is entered yet, so it goes straight to the first input */
+var hc = window.bkHubCreate;
+if(typeof hc === 'function') window.bkHubCreate = function(how){ halt(); var r = hc.apply(this, arguments); if(how === 'MANUAL' && mode() === 'guide'){ window.__bkGuideNext = false; safe(function(){ localStorage.setItem('bkcapital.guide.on', '0'); }); setTimeout(window.bkWalkStart, 500); } return r; };
+
+var css = [
+  /* the Guide's own accent: distinct from the blue of navigation and the green / amber / red of status */
+  ':root{--ds-guide:#8a6212;--ds-guide-ink:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ds-guide:#d4a73c;--ds-guide-ink:var(--ds-navink)}}:root[data-theme="dark"]{--ds-guide:#d4a73c;--ds-guide-ink:var(--ds-navink)}',
+  '#bk-wt-bar{position:fixed;z-index:96;left:50%;top:64px;transform:translateX(-50%);display:flex;align-items:center;gap:var(--ds-s3);max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 14px 12px;background:var(--surface);border:1px solid var(--bk-ctl-line);border-top:3px solid var(--ds-guide);border-radius:var(--ds-r1);box-shadow:0 10px 28px color-mix(in srgb,currentColor 18%,transparent);font-size:var(--ds-t-s);overflow:hidden}',
+  '#bk-wt-bar .wt-cap{font-size:var(--ds-t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ds-guide);white-space:nowrap}',
+  '#bk-wt-bar .wt-now{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bk-wt-bar .wt-val{font-variant-numeric:tabular-nums;font-weight:600}',
+  '#bk-wt-bar .wt-src{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--ds-t-xs);font-weight:600;color:var(--ds-guide);background:color-mix(in srgb,var(--ds-guide) 12%,transparent)}',
+  '#bk-wt-bar .wt-n{opacity:.65;white-space:nowrap;font-variant-numeric:tabular-nums}#bk-wt-bar .wt-skip{border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline;opacity:.75;cursor:pointer;white-space:nowrap}#bk-wt-bar .wt-skip:hover{opacity:1}',
+  '#bk-wt-bar .wt-prog{position:absolute;left:0;bottom:0;height:3px;background:var(--ds-guide);transition:width .6s linear}',
+  '@media (max-width:760px){#bk-wt-bar{top:auto;bottom:12px;flex-wrap:wrap;gap:4px var(--ds-s3);width:calc(100vw - 24px)}#bk-wt-bar .wt-cap{flex-basis:100%}#bk-wt-bar .wt-now{flex:1 1 100%}}',
+  '@media (prefers-reduced-motion:reduce){#bk-wt-bar .wt-prog{transition:none}}@media print{#bk-wt-bar,#bk-wt-stop{display:none !important}}',
+  '.wt-card{width:320px;border-left-color:var(--ds-guide)}.wt-card::before{border-right-color:var(--ds-guide) !important}.wt-card.as-left::before{border-left-color:var(--ds-guide) !important}',
+  '.wt-pg{height:4px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);overflow:hidden}.wt-pg i{display:block;height:100%;background:var(--ds-guide)}',
+  '.wt-cnt{display:flex;justify-content:space-between;margin:6px 0 var(--ds-s4);font-size:var(--ds-t-xs);opacity:.7;font-variant-numeric:tabular-nums}',
+  '.wt-next{margin:0 0 var(--ds-s4)}.wt-next span{display:block;font-size:var(--ds-t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ds-guide)}.wt-next b{display:block;margin:4px 0 0;font-size:var(--ds-t-l);line-height:1.3}.wt-next p{margin:6px 0 0;font-size:var(--ds-t-s);line-height:1.5;opacity:.75}.wt-next.done span{color:var(--ds-guide)}',
+  '.wt-card .wt-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;border:0;border-radius:var(--ds-r1);background:var(--ds-guide);color:var(--ds-guide-ink);font-size:var(--ds-t-m);font-weight:600}.wt-card .wt-go:hover{filter:brightness(1.08)}.wt-go i{font-style:normal}',
+  '.wt-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-s2);margin-top:var(--ds-s2)}.wt-card .wt-two button{height:36px;padding:0 8px;border:1px solid var(--bk-ctl-line);border-radius:var(--ds-r1);background:var(--surface);color:inherit;font-size:var(--ds-t-s);font-weight:600;white-space:nowrap}.wt-card .wt-two button:hover{border-color:var(--ds-accent);color:var(--ds-accent)}',
+  '.wt-foot{margin:var(--ds-s3) 0 0;font-size:var(--ds-t-xs);opacity:.55;text-align:center}.wt-back{margin:0 0 var(--ds-s3)}',
+  '.wt-h{margin:var(--ds-s3) 0 4px;font-size:var(--ds-t-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--ds-guide)}.wt-l{list-style:none;margin:0;padding:0}',
+  '.wt-l button{display:flex;width:100%;justify-content:space-between;gap:var(--ds-s3);padding:6px 4px;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 9%,transparent);background:none;color:inherit;font-size:var(--ds-t-s);text-align:left}.wt-l button:hover{background:color-mix(in srgb,var(--ds-accent) 6%,transparent)}',
+  '.wt-l b{font-variant-numeric:tabular-nums;white-space:nowrap}.wt-l em{font-style:normal;font-size:var(--ds-t-xs);color:var(--ds-guide)}',
+  '.wt-card.wt-free::before{display:none}.wt-card.as-sheet{max-height:62vh;border-top-color:var(--ds-guide)}.wt-card.as-sheet .as-b{padding:var(--ds-s3) var(--ds-s4)}'
+].join('');
+var st = document.createElement('style'); st.id = 'bk-walkthrough-css'; st.textContent = css; document.head.appendChild(st);
+})();
+</script>
 <script id="bk-pagestatus">/* PAGE STATUS. A small symbol beside each input page in the sidebar, and a roll-up beside each group, from the one completion reading (bkCompletion, src/241): Completed, Started, Needs review, Not started,
    N/A. It shows for the open project only, on pages that ask for an input; a page that asks for none (a report, the portfolio) has no symbol. The reading is a function of the saved inputs alone and is
    re-read when they change, so a symbol can never keep saying Completed after an assumption it rested on has moved. Colour is never the only signal: each status has its own symbol and a label for screen readers. */
@@ -36779,8 +37055,10 @@ var css = [
   '.pg-st.completed{background:var(--ds-st-done)}.pg-st.started{background:var(--ds-st-start)}.pg-st.review{background:var(--ds-st-review)}.pg-st.notstarted{background:var(--ds-st-idle)}',
   '.pg-st.na{background:transparent;border:1.5px dashed var(--ds-st-idle)}',
   /* the section status as the app's own status pill (src/007 .status-chip: dot, small bold capitals, tinted fill, fully rounded), in the sidebar's vivid colours; absolute, so a row never grows */
-  '.pg-tx{position:absolute;left:60%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap;padding:3px 8px;border-radius:20px;pointer-events:none}',
-  '.pg-tx::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}',
+  /* in the row, not over it: the heading is a flex row of title, status, count, so the status can never sit on the title or the count at any sidebar width (a long title shortens with an ellipsis instead) */
+  '.rail .rail-group-label[data-pg] > span:first-child{order:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rail .rail-group-label[data-pg] > .grp-tag{order:2;flex:0 0 auto;margin-left:8px;min-width:28px;box-sizing:border-box;text-align:center}',
+  '.pg-tx{order:1;position:static;margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.05em;line-height:1;text-transform:uppercase;white-space:nowrap;width:92px;justify-content:center;box-sizing:border-box;padding:3px 0;border-radius:999px;pointer-events:none}',
+  '.pg-tx::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 5px}',
   '.pg-tx.completed{color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 16%,transparent)}.pg-tx.started{color:var(--ds-st-start);background:color-mix(in srgb,var(--ds-st-start) 16%,transparent)}.pg-tx.review{color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 16%,transparent)}',
   '.pg-tx.notstarted,.pg-tx.na{color:var(--ds-st-idle);background:color-mix(in srgb,var(--ds-st-idle) 14%,transparent)}',
   /* collapsed sidebar: the group letter chips only, each with a small status dot; no page squares, pills or legend (the full rail has them) */
@@ -36997,7 +37275,7 @@ window.BK_NAV = [
   { id:'credit', label:'Credit & IC', q:'Does it meet house policy?', color:'#7A3E4D', cond:'eng:returns', groups:[ { label:'Credit & IC', sheets:['IC Memo', 'Credit Policy', 'Debt Capacity', 'Deal Remedies', 'Deal Review'] } ] },
   { id:'business', label:'Business', q:'Operating-business deals only', color:'#6B4E71', cond:'business', groups:[ { label:'Operating business', sheets:['Business Model', 'Business Valuation', 'Sell vs Hold'] } ] },
   { id:'reports', label:'Reports', q:'Documents to send out', color:'#B0592A', groups:[ { label:'Reports', sheets:['Outputs Index', 'Cash Flow Report', 'After-Tax Report', 'Sources and Uses Report', 'Waterfall Report', 'Valuation Report', 'Property Valuation Report', 'Present Value Report', 'Tenant Report', 'Rent Roll Report', 'Lease Schedule', 'Lease Audit Report', 'Refinance Report', 'Hold vs Sell Report', 'Portfolio Report', 'Business Report', 'Audit Report'] } ] },
-  { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio Analysis', 'Portfolio Compare', 'Portfolio', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
+  { id:'portfolio', label:'Portfolio', q:'Across all deals', color:'#5A6B7A', groups:[ { label:'Portfolio', sheets:['Portfolio', 'Portfolio Analysis', 'Portfolio Compare', 'Portfolio Dashboard', 'Property DB', 'Portfolio CF', 'Portfolio M', 'Portfolio Rollup', 'Capital Allocation', 'Capital Calls', 'Equity Partners', 'Investor Summary', 'Benchmarks'] } ] },
   { id:'model', label:'Model & Data', q:'Can we trust the model? Admin', color:'#A93B2C', groups:[
       { label:'Checks', sheets:['Model Checks', 'Assumptions Inventory', 'QA', 'Version History', 'Source Lineage', 'Storage Lifecycle'] },
       { label:'Data', sheets:['Portfolio Import', 'Data Export', 'Cloud Sync'] },
@@ -38866,7 +39144,8 @@ html body #viewport .rp .rp-tbl tr.sec td{ font-weight:700; padding-top:12px; co
 html body #viewport .rp .rp-tbl tbody tr:not(.sec):not(.sub):not(.tot) td:first-child{ padding-left:22px; color:var(--ae-dim); }
 html body #viewport .rp .rp-tbl tr.sub td, html body #viewport .rp .rp-tbl tr.tot td{ color:var(--ae-ink); }
 html body #viewport .rp .rp-tbl tr.sub td{ font-weight:600; }
-html body #viewport .rp .rp-tbl tr.sub td.r{ border-top:1px solid var(--ae-ink) !important; }
+html body #viewport .rp .rp-tbl tr.sub td{ border-top:1px solid var(--ae-ink) !important; }   /* the subtotal rule runs the full row, so it reads as one line, not a broken dash under each figure */
+html body #viewport .rp .rp-tbl th.c, html body #viewport .rp .rp-tbl td.c{ text-align:center !important; } html body #viewport .rp .rp-tbl .rp-dt{ min-width:88px; }
 html body #viewport .rp .rp-tbl tr.tot td{ font-weight:700; }
 html body #viewport .rp .rp-tbl tr.tot td.r{ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
 
@@ -38891,7 +39170,7 @@ html[data-theme="dark"] body #viewport .rp .rp-tbl tr.sec td{ color:#9fcdf5; }
 /* print: black on white, the bands kept */
 @media print{
   html body #viewport .rp .rp-tbl thead tr:first-child th.r, html body #viewport .rp .rp-sec{ background:#e9edf2 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  html body #viewport .rp .rp-tbl tr.sub td.r, html body #viewport .rp .rp-tbl tr.tot td.r, html body #viewport .rp #rp-cashflow tr > :first-child{ border-color:#000 !important; }
+  html body #viewport .rp .rp-tbl tr.sub td, html body #viewport .rp .rp-tbl tr.tot td, html body #viewport .rp #rp-cashflow tr > :first-child{ border-color:#000 !important; }
   html body #viewport .rp .rp-tbl tbody tr td:first-child{ color:#000 !important; }
 }
 
@@ -39393,6 +39672,25 @@ html body #viewport table.fin.bk-kv tbody tr > td.rowlabel{white-space:nowrap}
   :is(#viewport, #pl-modal) :is(.bk-btn.primary, .bk-btn.pri, .ae-btn.pri, .ae-btn.primary, .pl-hbtn.primary):hover{ filter:none; background-image:linear-gradient(var(--ds-btn-hover-hi),var(--ds-btn-hover-lo)); }
   :is(#viewport, #pl-modal) :is(.bk-btn, .pl-hbtn).danger:not(.primary){ color:var(--bk-ctl-danger) !important; }
 }
+
+/* OM review (src/157): a summary strip, grouped rows, an accent on rows that need a look, tinted confidence pills, aligned actions. Colours come from the status tokens. */
+#viewport .bk-omks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:4px 0 14px}
+#viewport .bk-omk{border:1px solid var(--line,#dbe4ec);border-left:3px solid var(--ds-st-start);border-radius:4px;padding:8px 12px;background:color-mix(in srgb,var(--ds-st-start) 6%,var(--surface,#fff))}
+#viewport .bk-omk span{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+#viewport .bk-omk b{display:block;font-size:16px;margin-top:2px;font-variant-numeric:tabular-nums}
+#viewport .bk-omk.warn{border-left-color:var(--ds-st-review);background:color-mix(in srgb,var(--ds-st-review) 10%,var(--surface,#fff))}
+#viewport .bk-omk.ok{border-left-color:var(--ds-st-done);background:color-mix(in srgb,var(--ds-st-done) 8%,var(--surface,#fff))}
+#viewport table.bk-omt tbody tr:not(.bk-oms-sec){border-top:1px solid color-mix(in srgb,currentColor 9%,transparent)}
+#viewport table.bk-omt tbody tr:not(.bk-oms-sec):hover{background:color-mix(in srgb,var(--ds-st-start) 5%,transparent)}
+#viewport table.bk-omt tr.bk-oms-sec td{padding:14px 8px 6px !important;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ds-st-start);border-bottom:2px solid color-mix(in srgb,var(--ds-st-start) 35%,transparent)}
+#viewport table.bk-omt tr.bk-oms-sec:first-child td{padding-top:4px !important}
+#viewport table.bk-omt tr.bk-omr-l-check td:first-child,#viewport table.bk-omt tr.bk-omr-l-low td:first-child{box-shadow:inset 3px 0 0 var(--ds-st-review)}
+#viewport table.bk-omt tr.bk-omr-l-check,#viewport table.bk-omt tr.bk-omr-l-low{background:color-mix(in srgb,var(--ds-st-review) 6%,transparent)}
+#viewport table.bk-omt tr.bk-omr-l-assumed td:nth-child(2){font-weight:400 !important;opacity:.8}
+#viewport .bk-omc{display:inline-block;min-width:84px;vertical-align:middle}
+#viewport .bk-omc > span[title]{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent)}
+#viewport .bk-omc-none{opacity:.45;padding-left:8px}
+@media (max-width:760px){#viewport table.bk-omt tr.bk-oms-sec{display:block}#viewport table.bk-omt tr.bk-oms-sec td{display:block}}
 </style>
 <style id="bk-rhythm-css">/* PAGE RHYTHM: two steps. 12px between related blocks; 24px between sections (the notes at the foot of a page, a heading that opens a new group). The pages used 0, 4, 6, 8, 10, 14, 16, 18 and 20px between blocks as well;
    those all become 12. Spacing only: nothing is hidden, resized or reordered. */
@@ -39447,5 +39745,25 @@ html body .bk-ribbon .rb-c svg, html body .bk-ribbon .rb-c svg *{ stroke:var(--d
 html body .tabnav-primary .grp-btn{ flex:1 1 0 !important; min-width:112px; justify-content:center; padding-left:6px !important; padding-right:6px !important; white-space:nowrap; }
 html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
 </style>
+<script id="bk-textalign">/* TEXT READS LEFT, FIGURES READ RIGHT. src/123 right-aligns every editable value so a column of figures lines up on its last digit; a name, a suite, an address or a tenant read that way look broken.
+   This marks the inputs that hold words (data-bk-txt): a grid's name fields (class "w"), and any input bound to a registry field of kind text. One late carve-out at the same specificity sets them left.
+   Presentation only: nothing is read from or written to the project. */
+(function(){
+'use strict';
+function kindOf(el){ var oc = el.getAttribute('onchange') || el.getAttribute('oninput') || '', m = /'([A-Za-z_][\w]*)'/.exec(oc) || /Set([A-Z]\w*)\(/.exec(oc), k = m ? (m[1].charAt(0).toLowerCase() + m[1].slice(1)) : (el.id || '').replace(/^ae-/, '');
+  try { var f = window.BKReg && (window.BKReg.field(k) || window.BKReg.field(m ? m[1] : '')); return f ? f.kind : ''; } catch(e){ return ''; } }
+function tag(root){ var list = (root || document).querySelectorAll('#viewport input[type="text"]:not([data-bk-txt]), #viewport input:not([type]):not([data-bk-txt])');
+  Array.prototype.forEach.call(list, function(el){ if(el.classList.contains('w') || el.classList.contains('text') || kindOf(el) === 'text') el.setAttribute('data-bk-txt', ''); }); }
+var q = false; function later(){ if(q) return; q = true; (window.requestAnimationFrame || setTimeout)(function(){ q = false; tag(); }); }
+function start(){ var v = document.getElementById('viewport'); if(!v) return setTimeout(start, 300); new MutationObserver(later).observe(v, { childList:true, subtree:true }); later(); }
+start();
+var css = 'html body #viewport#viewport input[data-bk-txt][data-bk-txt]{ text-align:left !important; text-align-last:left !important; }'
+  /* in the rent roll and the commercial lease grid (class ae-fill) every input fills its cell, whatever width the form-width system (data-bk-w) gives the same input on a form.
+     Other grids keep one width per kind of box (the Field widths audit, an owner decision), so the rule stays off them. */
+  + 'html body #viewport table.ae-grid.ae-fill td input[data-bk-w], html body #viewport table.ae-grid.ae-fill td select[data-bk-w]{ width:100% !important; min-width:0 !important; max-width:none !important; }'
+  + 'html body #viewport table.ae-grid td:not(:has(input,select,button)){ padding:5px 10px; }';
+var st = document.createElement('style'); st.id = 'bk-textalign-css'; st.textContent = css; document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
