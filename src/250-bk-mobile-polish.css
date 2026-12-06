@@ -2,6 +2,11 @@
    the workflow steps showed unexplained numbers instead of their names, the action row clipped "Full report" and wrapped "New analysis", and a blank deal spent about
    200 px of the first screen on an empty identity strip, a "No deal" chip and a Color key row. CSS only; every control keeps its handler; no calculation is touched. Desktop is unchanged. */
 @media (max-width:760px){
+  /* top tab row: slightly shorter (50 px to about 42 px); the tabs keep their look */
+  html body #viewport .sheet-frame .tabnav .tabnav-primary{ padding-top:2px !important; padding-bottom:0 !important; }
+  html body #viewport .sheet-frame .tabnav .grp-btn{ height:40px !important; min-height:0 !important; padding-top:0 !important; padding-bottom:0 !important; }
+  html body #viewport .sheet-frame .tabnav, html body #viewport .sheet-frame .tabnav .tabnav-primary-wrap, html body #viewport .sheet-frame .tabnav .tabnav-primary{ min-height:0 !important; height:auto !important; }
+  html body #viewport .sheet-frame .tabnav .nav-chev{ height:42px !important; min-height:0 !important; }
   /* workflow steps: every step shows its NAME (the older rule shrank all but the current step to a bare number), on one row that fits the width */
   html body #viewport .sheet-frame .bk-flow .bk-steps{ flex:1 1 100% !important; justify-content:space-between; flex-wrap:nowrap; min-width:0; overflow-x:auto; scrollbar-width:none; }
   html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step, html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step:not(.cur){ font-size:11px !important; gap:3px; padding:0 5px !important; flex:0 0 auto; white-space:nowrap; }
