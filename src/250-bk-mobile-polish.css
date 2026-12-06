@@ -1,77 +1,27 @@
-/* PHONE CHROME (<= 760px). The header, the two tab rows, the action row, the workflow row and the title block used to stack about 330 px before the first input. This compacts them into
-   one flat style (no raised buttons, no pills): thin underlined tabs, quiet text actions, labelled workflow steps. CSS only: nothing is removed, every control keeps its handler,
-   and no calculation is touched. Desktop is unchanged (everything is inside the media query). Colors come from the design-system tokens. */
+/* PHONE CHROME (<= 760px): a light touch on the existing look (raised controls, badges, icons all stay). It fixes only what made the phone header hard to use:
+   the workflow steps showed unexplained numbers instead of their names, the action row clipped "Full report" and wrapped "New analysis", and a blank deal spent about
+   200 px of the first screen on an empty identity strip, a "No deal" chip and a Color key row. CSS only; every control keeps its handler; no calculation is touched. Desktop is unchanged. */
 @media (max-width:760px){
-  /* header: logo and name, then icon-sized controls, on one 44 px row */
-  html body #viewport .sheet-frame .brand-bar{ min-height:0; height:48px; padding:0 8px 0 10px; gap:6px; align-items:center; flex-wrap:nowrap; }
-  html body #viewport .sheet-frame .brand-bar .brand-mid, html body #viewport .sheet-frame .brand-bar .pl-kbd, html body #viewport .sheet-frame .brand-bar .pl-search span{ display:none !important; }
-  html body #viewport .sheet-frame .brand-bar .brand-mark{ gap:8px; min-width:0; flex:1 1 auto; }
-  html body #viewport .sheet-frame .brand-bar .brand-mark .glyph{ width:30px; height:30px; flex:0 0 auto; }
-  html body #viewport .sheet-frame .brand-bar .brand-mark .sub{ font-size:9px; letter-spacing:.14em; line-height:1.1; white-space:nowrap; }
-  html body #viewport .sheet-frame .brand-bar .bk-beta{ font-size:8px; padding:1px 4px; margin-left:4px; vertical-align:middle; }
-  html body #viewport .sheet-frame .brand-bar .brand-mark .word{ font-size:12px; line-height:1.1; letter-spacing:.04em; white-space:nowrap; }
-  html body #viewport .sheet-frame .brand-bar .pl-searchwrap{ display:flex; align-items:center; gap:2px; flex:0 0 auto; margin:0; }
-  html body #viewport .sheet-frame .brand-bar .pl-searchwrap button, html body #viewport .sheet-frame .brand-bar .pl-user button{ height:40px; min-width:40px; padding:0 8px; margin:0; background:transparent !important; border:0 !important; border-radius:var(--ds-r1,4px) !important; box-shadow:none !important; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
-  html body #viewport .sheet-frame .brand-bar .pl-searchwrap #bk-theme-btn{ width:40px; padding:0; justify-content:center; }
-  /* top tabs: one flat scrolling row, text only, underline for the current one */
-  html body #viewport .sheet-frame .tabnav{ min-height:0; height:36px; padding:0; overflow:hidden; }
-  html body #viewport .sheet-frame .tabnav .tabnav-primary-wrap{ min-height:0; height:36px; }
-  html body #viewport .sheet-frame .tabnav .tabnav-primary{ -webkit-mask-image:linear-gradient(to right,transparent,#000 10px,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(to right,transparent,#000 10px,#000 calc(100% - 28px),transparent); padding-left:10px; }   /* the strip scrolls: a fade at the edge says so */
-  html body #viewport .sheet-frame .tabnav .tabnav-primary{ gap:0; padding:0 4px; overflow-x:auto; scrollbar-width:none; }
-  html body #viewport .sheet-frame .tabnav .grp-btn{ height:36px; min-height:0; padding:0 12px; margin:0; background:transparent !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; font-size:13px; white-space:nowrap; flex:0 0 auto; }
-  html body #viewport .sheet-frame .tabnav .grp-btn .sw{ width:18px; height:18px; margin-right:6px; flex:0 0 auto; font-size:10px; }
-  html body #viewport .sheet-frame .tabnav .grp-btn{ display:inline-flex; align-items:center; }
-  html body #viewport .sheet-frame .tabnav .grp-btn.on{ border-bottom-color:currentColor !important; font-weight:700; }
-  html body #viewport .sheet-frame .tabnav .nav-chev{ display:none !important; }
-  /* page tabs and actions: one flat strip each */
-  html body #viewport .sheet-frame .bk-ribbon{ padding:0 4px; gap:0; display:block; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-scroll{ min-height:0; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-tabs{ gap:0; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-t{ height:28px; min-height:0; padding:0 12px; margin:0; background:transparent !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; font-size:13px; white-space:nowrap; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-t.on{ border-bottom-color:currentColor !important; font-weight:700; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-cmds{ display:flex; flex-wrap:nowrap; justify-content:space-between; overflow-x:auto; scrollbar-width:none; gap:0; margin:0; padding:0; border:0; min-height:0; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-c{ flex:1 1 0; min-width:0; flex-direction:column; justify-content:center; height:44px; min-height:0; padding:0 2px; gap:2px; background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; font-size:12px; white-space:nowrap; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-c span{ display:block !important; white-space:nowrap; font-size:11px; line-height:1.1; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-c svg{ display:block; width:16px; height:16px; }
-  /* workflow row: the menu button, then every step by NAME (a status mark replaces the number), scrolling sideways instead of clipping */
-  html body #viewport .sheet-frame .bk-flow{ padding:2px 6px; gap:2px 4px; flex-wrap:wrap !important; align-items:center; min-height:0; }
-  html body #viewport .sheet-frame .bk-flow .bk-menu-btn{ order:2; height:40px; min-height:0; padding:0 6px; background:transparent !important; border:0 !important; box-shadow:none !important; font-size:12px; flex:0 0 auto; }
-  html body #viewport .sheet-frame .bk-flow .bk-steps{ order:1; flex:1 1 100% !important; min-width:0; justify-content:space-between; overflow-x:auto; scrollbar-width:none; flex-wrap:nowrap; gap:0; }
-  html body #viewport .sheet-frame .bk-flow .bk-step, html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step:not(.cur){ flex:0 0 auto; height:40px; min-height:0; padding:0 5px !important; gap:3px; font-size:11px !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; white-space:nowrap; }
-  html body #viewport .sheet-frame .bk-flow .bk-step.cur{ border-bottom-color:currentColor !important; }
-  html body #viewport .sheet-frame .bk-flow .bk-step .n{ width:auto; height:auto; min-width:0; background:transparent !important; font-size:12px !important; font-weight:700; }
-  html body #viewport .sheet-frame .bk-flow .bk-step.cur .n{ background:transparent !important; color:inherit !important; }
-  html body #viewport .sheet-frame .bk-flow .bk-step:not(.warn):not(.fail):not(.done) .n{ display:none; }   /* an unreached step has no status to show: just its name */
+  /* workflow steps: every step shows its NAME (the older rule shrank all but the current step to a bare number), on one row that fits the width */
+  html body #viewport .sheet-frame .bk-flow .bk-steps{ flex:1 1 100% !important; justify-content:space-between; flex-wrap:nowrap; min-width:0; overflow-x:auto; scrollbar-width:none; }
+  html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step, html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step:not(.cur){ font-size:11px !important; gap:3px; padding:0 5px !important; flex:0 0 auto; white-space:nowrap; }
+  html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step .n{ font-size:11px; width:auto; height:auto; min-width:0; background:transparent !important; }   /* the status mark is a plain glyph: the chip around it cost 9 px per step */
+  html body #viewport .sheet-frame .bk-flow{ padding-top:2px; padding-bottom:2px; gap:2px 6px; }
+  html body #viewport .sheet-frame .bk-flow .bk-steps .bk-step:not(.warn):not(.fail):not(.done) .n{ display:none; }   /* an unreached step has no status: just its name */
   html body #viewport .sheet-frame .bk-flow .bk-step-sep{ display:none; }
-  html body #viewport .sheet-frame .bk-flow .bk-flow-right{ order:3; flex:1 1 0 !important; min-width:0; display:flex; flex-wrap:nowrap !important; align-items:center; gap:4px; overflow-x:auto; scrollbar-width:none; }
-  html body #viewport .sheet-frame .bk-flow .bk-flow-right :is(button,select,.bk-save,.bk-case){ height:40px; min-height:0; font-size:11px; box-shadow:none !important; flex:0 0 auto; }
-  html body #viewport .sheet-frame .bk-flow .bk-flow-right button{ background:transparent !important; min-width:40px; }
-  html body #viewport .sheet-frame .bk-flow .bk-flow-right :is(select,.bk-case select){ color:var(--ds-btn2-ink,inherit) !important; opacity:1 !important; }
-  /* the few real buttons share one flat face: a hairline edge, no shadow, no gradient */
-  html body #viewport .sheet-frame :is(.bk-flow .bk-menu-btn, .bk-flow .bk-flow-right :is(button,select,.bk-case select), .bkv-b){ border:1px solid var(--ds-btn2-edge,currentColor) !important; border-radius:var(--ds-r1,4px) !important; box-shadow:none !important; background-image:none !important; }
-  html body #viewport .sheet-frame .bk-flow .bk-save[data-bk-txt="No deal"]{ display:none; }
-  /* title block */
-  html body #viewport .sheet-frame .title-block{ padding:8px 12px 4px; }
-  html body #viewport .sheet-frame .title-block h2{ font-size:20px; line-height:1.15; margin:0; }
-  html body #viewport .sheet-frame .title-block .crumbs, html body #viewport .sheet-frame .title-block .eyebrow{ font-size:10px; margin:0 0 2px; }
-  html body #viewport .sheet-frame .title-block p.desc{ display:none; }   /* the one-line explainer is secondary on a phone; the title and the page's own content say what the page is */
-  html body #viewport .sheet-frame .title-block p.desc-x{ font-size:12px; line-height:1.35; margin:2px 0 0; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
-  html body #viewport .sheet-frame .meta-strip{ display:none; }   /* a blank deal has nothing to show here: the strip appears once any identity field is set */
-  html body #viewport .sheet-frame .meta-strip:has(.v[data-bk-v]:not([data-bk-v="unset"])){ display:grid; grid-template-columns:1fr 1fr; gap:0; margin-top:4px; padding:0; }   /* two columns, no sideways scroll */
-  html body #viewport .sheet-frame .meta-strip .cell{ min-width:0; padding:3px 10px; border-right:1px solid var(--ds-btn2-edge,currentColor); border-bottom:1px solid var(--ds-btn2-edge,currentColor); }
-  html body #viewport .sheet-frame .meta-strip .cell .k{ font-size:10px; } html body #viewport .sheet-frame .meta-strip .cell .v{ font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html body #viewport .sheet-frame .bk-flow .bk-flow-right{ flex:1 1 0; min-width:0; }
+  html body #viewport .sheet-frame .bk-flow .bk-save[data-bk-txt="No deal"]{ display:none; }   /* nothing to say before a deal exists */
+  /* action row: five equal columns, labels on one line, nothing clipped */
+  html body #viewport .sheet-frame .bk-ribbon .rb-cmds{ display:flex; flex-wrap:nowrap; justify-content:space-between; gap:0; overflow:hidden; }
+  html body #viewport .sheet-frame .bk-ribbon .rb-cmds .rb-c{ flex:1 1 0; min-width:0; padding-left:2px; padding-right:2px; justify-content:center; }
+  html body #viewport .sheet-frame .bk-ribbon .rb-cmds .rb-c span{ white-space:nowrap; font-size:10.5px; letter-spacing:0; }
+  /* the Sheets row and the title block are tighter; the explainer is one line; the model-controls notice reads as a sentence instead of five squeezed columns */
+  html body #viewport .sheet-frame .title-block{ padding-top:10px; padding-bottom:6px; }
+  html body #viewport .sheet-frame .title-block p.desc{ display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; margin-top:2px; }
+  html body #viewport .sheet-frame .bk-controls-flag > summary{ display:block; }
+  /* title block: the identity strip appears once a field is set; the Color key sits beside the title, not on a row of its own */
   html body #viewport .sheet-frame .title-block{ position:relative; }
-  html body #viewport .sheet-frame .title-block .bk-key-wrap{ position:absolute; top:6px; right:8px; margin:0; }
-  html body #viewport .sheet-frame .bk-key-wrap button{ height:26px; min-height:0; padding:0 8px; font-size:11px; background:transparent !important; border:0 !important; text-decoration:underline; box-shadow:none !important; }
-  html body #viewport .sheet-frame .bk-views{ margin:2px 12px; gap:0; min-height:0; }
-  html body #viewport .sheet-frame .bk-views .bkv-l{ font-size:10px; margin-right:6px; }
-  html body #viewport .sheet-frame .bk-controls-flag > summary{ display:block; font-size:12px; line-height:1.3; }
-  html body #viewport .sheet-frame .bk-controls-flag{ margin:2px 12px; padding:4px 8px; }
-  html body #viewport .sheet-frame .bk-views .bkv-b{ height:26px; min-height:0; padding:0 10px; font-size:12px; box-shadow:none !important; }
-
-  /* text on the two dark bands (the old buttons carried their own light faces); the current page is white and underlined, the others slightly dimmer */
-  html body #viewport .sheet-frame .tabnav .grp-btn, html body #viewport .sheet-frame .bk-ribbon .rb-t, html body #viewport .sheet-frame .bk-ribbon .rb-c{ color:var(--ds-navtx,#fff) !important; opacity:.82; }
-  html body #viewport .sheet-frame .tabnav .grp-btn.on, html body #viewport .sheet-frame .bk-ribbon .rb-t.on{ color:var(--ds-navtx,#fff) !important; opacity:1; }
-  html body #viewport .sheet-frame .bk-ribbon .rb-c svg{ stroke:currentColor !important; }
-  html body #viewport .sheet-frame .bk-flow .bk-menu-btn, html body #viewport .sheet-frame .bk-key-wrap button{ color:var(--ds-btn2-ink,inherit) !important; }
+  html body #viewport .sheet-frame .title-block .bk-key-wrap{ position:absolute; top:8px; right:12px; margin:0; }
+  html body #viewport .sheet-frame .meta-strip{ display:none; }
+  html body #viewport .sheet-frame .meta-strip:has(.v[data-bk-v]:not([data-bk-v="unset"])){ display:grid; }
 }

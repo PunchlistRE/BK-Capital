@@ -174,6 +174,6 @@ echo "== Keyboard and phone menu (the sheet list is reachable and operable from 
 echo "== Phone layout and controls (no sheet cut off at the right edge, no drop-down showing part of its value, tap targets)"; node audit/phone_layout_test.js index.html | tail -1
 echo "== Print / PDF on the page (a printout is the light theme on US Letter, every year of the hold present, nothing past the margins)"; node audit/print_light_test.js index.html | tail -1
 echo "== Print parity (the same words and the same picture of every page, for the investor PDF, the waterfall summary and the key sheet prints)"; node audit/print_parity_test.js index.html | tail -1
-echo "== Phone chrome (390 px: the header, tab rows, action row and workflow row are one flat compact style; every workflow step shows its name; no navigation row clips; the title sits inside the top third; blank and populated deals, desktop unchanged by construction)"; node audit/mobile_shots.js index.html "$T/mobile-shots" --measure | tail -1
+echo "== Phone chrome (390 px: the header, tab rows, action row and workflow row are every workflow step shows its name, no action or workflow row clips, no horizontal overflow, the title and first input stay under regression ceilings; blank and populated deals; desktop unchanged by construction)"; node audit/mobile_shots.js index.html "$T/mobile-shots" --measure | tail -1
 echo "== ui";                                 node audit/ui_test.js index.html | tail -1
 echo "ALL AUDITS PASSED"
