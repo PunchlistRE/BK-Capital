@@ -39234,6 +39234,8 @@ html body #viewport .ae-form > div > [data-bk-w]{ margin-right:0; }
 /* the same width, set on the boxes themselves rather than only through the data-bk-w attribute that src/188 adds after the page draws: a browser that draws a form before the attribute is set (Safari) still gets one width and one height */
 @media (min-width:761px){ html body #viewport .ae-form :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,span.ae-ro):not([data-bk-w="free"]){ box-sizing:border-box; width:var(--bk-w-form,266px); min-width:var(--bk-w-form,266px); max-width:var(--bk-w-form,266px); flex:0 0 var(--bk-w-form,266px); height:var(--bk-fh); }
   html body #viewport .ae-form span.ae-ro:not([data-bk-w="free"]){ display:inline-flex; align-items:center; justify-content:flex-end; padding:0 8px; white-space:nowrap; overflow:hidden; } }
+/* key-value input pages (Inputs, Operating, Debt, Returns and the rest of the bk-grid4 pages): the cell authority (src/110, 111) sizes each column to its content through --bk-cw, so the value column differed from page to page; it is set to one width here, which makes every value box the same size */
+@media (min-width:761px){ html body #viewport table.fin.bk-grid4 thead th.bk-value-head{ --bk-cw:148px !important; } }
 </style>
 <style id="bk-emphasis-tiers-css">/* EMPHASIS TIERS (owner, November 2026). NO FILL: the owner chose rules over fills after seeing both. A table's totals are told apart by their rules and weight, not by a background, and each is ruled
    across the WHOLE row, label included:
