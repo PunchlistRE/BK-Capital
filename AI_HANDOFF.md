@@ -145,7 +145,10 @@ Run locally against `index.html` built from `d8c0af0` **[VERIFIED]**:
 | `design_tokens_test` | 6 checks, 0 failures |
 | `field_widths_test` | 10 checks, 0 failures |
 | `editor_test` | 23 checks, 0 failures |
-@@RESULTS@@
+| `table_fields_test` | 6 checks, 0 failures (286 s) |
+| `table_invariance_test` | 8 checks, 0 failures (135 s). These two had been recorded as "timed out, unverified"; run with no tight time limit they complete and pass. |
+| `table_standard_test` | 72 checks, **4 failures**: all "no column is crushed" at 390 px (section 5.1), identical to the pre-existing failures |
+| `guide_types_test` (CI section 131) | 6 checks, 0 failures (656 s) |
 
 Layout measurements on `d8c0af0` (Playwright, Chromium) **[VERIFIED]**: phone 390 px, Inputs Index Debt group first column **286 px**, no horizontal page overflow; desktop 1440 px, first column 413 px; Home: project card above the list on both, status chips at one x on every row (843 px desktop, 55 px phone); sidebar status squares 9.3 px, navy `rgb(31, 79, 159)`, page names 12.5 px; 0 page errors on both.
 
@@ -183,7 +186,7 @@ CI (GitHub Actions) **[VERIFIED from logs]**:
 
 1. Watch the full audit on `main` (`d8c0af0`); decide on section 131's timeout (raise it or split the test) and confirm section 95's failure is only the known 4 assertions.
 2. **Mobile table-standardization pass** for the 10 crushed columns (one pass, one standard, not column by column); target `table_standard_test` 0 failures.
-3. **Verify the two unverified suites** if not resolved in section 9: `table_fields_test`, `table_invariance_test`.
+3. (Done) `table_fields_test` and `table_invariance_test` were verified passing on `d8c0af0` (section 9).
 4. **Inputs tabs, then Overview tabs** per section 6, previews first (the owner has not approved the simplified preview).
 5. Fix `claude/guide-ask-intents` (3 assertions), test the confirm-and-apply flow, then PR it.
 6. PDF items in section 5.6 (Final Decision page space, page-by-page Debt and Cash Flow review, phone preview).
