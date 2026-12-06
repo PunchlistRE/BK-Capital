@@ -12,6 +12,7 @@ named('amortizing, no debt-yield covenant', {});
 named('amortizing, debt yield 9% (passes)', { minDebtYield: 0.09 });
 named('amortizing, debt yield 10.5% (fails early years)', { minDebtYield: 0.105 });
 named('saved 8% default (unconfirmed)', { minDebtYield: 0.08 });
+named('debt yield entered as zero (no covenant)', { minDebtYield: 0 });
 named('saved 8% confirmed', { minDebtYield: 0.08, _defaultsConfirmed: { minDebtYield: true } });
 named('debt yield just above the actual, inside the 0.0001 tolerance', {}, 'acq', 'dyWithin');
 named('debt yield just above the actual, outside the tolerance', {}, 'acq', 'dyOutside');
@@ -53,7 +54,7 @@ named('development, zero growth', { noiGrowth: 0, rentGrowth: 0, minDebtYield: 0
 named('development, short lease-up', { leaseupMonths: 4, minDebtYield: 0.09 }, 'dev');
 named('development, long hold', { holdYears: 10, minDebtYield: 0.09 }, 'dev');
 named('development, takeout late in a year', { constructionMonths: 19, minDebtYield: 0.09 }, 'dev');
-const SURF = ['Deal Underwrite', 'Property CF', 'Debt', 'Debt Schedule', 'Covenant Monitor', 'Refi / Recap', 'Financing Compare', 'QA', 'Audit Report', 'Budget vs Actual', 'Returns', 'Sources & Uses', 'Investors'];
+const SURF = process.env.COVENANT_QUICK ? ['Covenant Monitor'] : (process.env.COVENANT_INVENTORY ? ['Deal Underwrite', 'Property CF', 'Debt', 'Debt Schedule', 'Covenant Monitor', 'Refi / Recap', 'Financing Compare', 'QA', 'Audit Report', 'Budget vs Actual', 'Returns', 'Sources & Uses', 'Investors'] : ['Property CF', 'Debt', 'Covenant Monitor', 'Financing Compare', 'QA']);   // the pages the reference reconciles; COVENANT_INVENTORY=1 lists every page that mentions a covenant
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1600, height: 1200 } });
   await p.route(/supabase\.co|vercel\.app|fonts\.g|cdn\.jsdelivr|newyorkfed/, r => r.abort());
@@ -77,6 +78,7 @@ const SURF = ['Deal Underwrite', 'Property CF', 'Debt', 'Debt Schedule', 'Covena
         S[sh] = rows.filter(r => /dscr|debt yield|covenant|coverage|watch|debt service cov/i.test(r[0] || '')).map(r => r.slice(0, 40)); S[sh + '#words'] = ((v.innerText.match(/covenant/ig) || []).length) + ':' + ((v.innerText.match(/WATCH/g) || []).length);
       }
       return { s, debt: dd ? { loan: dd.loan, ltvValue: dd.ltvValue, basis: dd.basis, dscrNoi: dd.dscrNoi, debtEnabled: dd.debtEnabled, months: (dd.months || []).length, pmt: dd.pmt } : null,
+        dvRows: dv ? bkMonthlyReturns().rows.map(z => ({ m: z.m, noi: z.noi, ds: z.ds })) : null,
         dv: dv ? { isDev: true, takeout: dv.takeout, takeoutMo: dv.takeoutMo, covDSCR: dv.covDSCR, covDY: dv.covDY, hold: dv.hold, reason: dv.reason, monthly: dv.monthly.map(z => ({ m: z.m, y: z.y, noi: z.noi, ds: z.ds, perm: z.perm, hasDs: z.hasDs })) } : null,
         t12: t12 && !t12.error ? { na: !!t12.na, reason: t12.reason, isDev: !!t12.isDev, rows: (t12.rows || []).map(r => ({ m: r.m, t12noi: r.t12noi, t12ds: r.t12ds, bal: r.bal, dscr: isFinite(r.dscr) ? r.dscr : null, dy: isFinite(r.dy) ? r.dy : null, lev: isFinite(r.lev) ? r.lev : null, inPeriod: r.inPeriod, state: r.state })), tested: t12.tested, watch: t12.watch, minDSCR: isFinite(t12.minDSCR) ? t12.minDSCR : null, minDY: isFinite(t12.minDY) ? t12.minDY : null, maxLev: isFinite(t12.maxLev) ? t12.maxLev : null, covDSCR: t12.covDSCR, covDY: t12.covDY, status: t12.status } : t12,
         T, S, cov: (typeof bkCovDY === 'function') ? bkCovDY(s) : null };

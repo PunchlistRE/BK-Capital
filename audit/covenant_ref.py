@@ -78,6 +78,16 @@ def num(name, a, b, tol=1e-9, absfloor=1e-4):
     if abs(a - b) > absfloor and abs(a - b) > tol * max(1.0, abs(b)): fails.append(f'{name}: page {a}, independent {b}')
 
 
+FINDINGS = {}
+
+
+def finding(fid, cls, title, where, current, expected, impact, deal, recommend):
+    f = FINDINGS.setdefault(fid, dict(cls=cls, title=title, where=where, current=current, expected=expected, recommend=recommend, n=0, deals=[], impact=[]))
+    f['n'] += 1
+    if len(f['deals']) < 40: f['deals'].append(deal)
+    if impact is not None: f['impact'].append(impact)
+
+
 def note(key, msg, ex=None):
     o = obs.setdefault(key, [msg, 0, []]); o[1] += 1
     if ex and len(o[2]) < 3: o[2].append(ex)
@@ -162,7 +172,8 @@ def check_monthly(nm, deal, rows, tested, watch, cov_d, cov_y, dev):
         same(nm + ' monthly summary months tested', rowof(sm, 'Months Inside')[1], str(tested)); same(nm + ' monthly summary months on watch', rowof(sm, 'Months on Watch')[1], str(watch))
         same(nm + ' monthly summary status', rowof(sm, 'OVERALL MONTHLY')[1], status)
     stats['watchM'] += watch
-    if mind not in (None, INF): stats['minD'] = mind if stats['minD'] is None else min(stats['minD'], mind)
+    if mind not in (None, INF):
+        k = 'minDdev' if dev else 'minD'; stats[k] = mind if stats.get(k) is None else min(stats[k], mind)
 
 
 # ------------------------------------------------------------------ acquisition
@@ -226,7 +237,7 @@ def acquisition(deal):
     mon_watch_yrs = {(r['m'] - 1) // 12 for r in rowsM if r['state'] == 'WATCH'}
     for y, a in enumerate(Y):
         if a['ds'] > 0 and a['dpass'] and a['ypass'] and ((a['dscr'] < cov_d if cov_d else False) or (has and a['end'] and a['dy'] < cov_y)):
-            note('tolerance', 'annual table PASSES a ratio that is below the minimum by less than 0.0001, while the Covenant Period Summary counts the period on WATCH and the monthly test flags it (strict comparison)', f'{nm}, year {y + 1}: DSCR {a["dscr"]:.6f} vs {cov_d}; debt yield {a["dy"]:.6f} vs {cov_y}')
+            finding('F5', 'methodology (inconsistent rule)', 'The annual covenant table allows a 0.0001 tolerance; the period summary and the monthly test are strict', 'src/026-bk-functional-v17-covenant-sensitivity-reverse.js:42 and src/190-bk-dev-debt.js:62 (ratio >= minimum - 0.0001); src/082-bk-wave1-exposure.js:600,610 and src/086-bk-wave3c-covenants-tax-investors.js (ratio < minimum)', 'a ratio up to 0.0001 below the minimum PASSES the annual test and is a WATCH period/month elsewhere', 'one rule on every surface', ((a['dy'] - cov_y) if has and a['end'] and a['dy'] < cov_y else a['dscr'] - cov_d, 0.0), f'{nm}, year {y + 1}', 'Choose one rule (recommended: strict, so a ratio below the minimum is a breach everywhere; or one stated tolerance on all surfaces)')
     for y in range(len(Y)):
         a = Y[y]
         if a['ds'] > 0 and (not (a['dpass'] and a['ypass'])) and not any(((r['m'] - 1) // 12 == y and r['state'] == 'WATCH') for r in rowsM):
@@ -243,24 +254,30 @@ def acquisition(deal):
             if r[1 + y] != '': show(f'{nm} Property CF lender DSCR year {y + 1}', r[1 + y], a['dscr'])
     st1 = RR.year1(s); stmt = st1['after'] if s.get('lenderNoiBasis') == 'after' else st1['noi']   # the underwriting statement NOI that sizes the loan
     ds1 = a1['ds'] if a1 else 0.0; dsc_stmt = stmt / ds1 if ds1 else None
-    if a1 and a1['ds'] and abs(stmt - a1['ln']) > 1.0: note('statement-vs-cashflow', 'the Debt, QA and Financing Compare pages show year-1 coverage on the underwriting STATEMENT NOI that sizes the loan; the Covenant Monitor shows year 1 on the monthly cash flow. They differ when rents grow from month 1 (legacy convention) or opex is occupancy-variable', f'{nm}: statement {stmt:,.0f} vs cash flow {a1["ln"]:,.0f}')
+    if a1 and a1['ds'] and abs(stmt - a1['ln']) > 1.0:
+        finding('F7', 'methodology (different legitimate metrics)', 'Year-1 coverage is shown on the underwriting statement NOI on the Debt, QA and Financing Compare pages and on the monthly cash flow on the Covenant Monitor', 'src/080-bk-v29111-debt-sizing-controls.js:153, src/082-bk-wave1-exposure.js:676, src/164-bk-fincompare.js:100 against src/026-bk-functional-v17-covenant-sensitivity-reverse.js:36-40',
+                'statement NOI / year-1 debt service', 'both are legitimate; they differ when rents grow from month 1 (legacy convention) or expenses vary with occupancy', (stmt / ds1, a1['ln'] / ds1), nm, 'Document; label each page with its NOI basis')
     r = S.get('Debt') and rowof(S['Debt'], 'Debt Service Coverage')
     if r and a1: show(nm + ' Debt page debt service coverage', r[1], dsc_stmt)
     r = S.get('Debt') and rowof(S['Debt'], 'Debt Yield at Close')
     if r and a1 and run['loan']:
         exp = stmt / run['loan']; before = st1['noi'] / run['loan']; p = parse(r[1])
         if p and p[0] != 'text' and abs(p[0] - exp) > p[1] + 1e-9 and abs(p[0] - before) <= p[1] + 1e-9 and s.get('lenderNoiBasis') == 'after':
-            checks += 1; note('debt-yield-basis', 'the Debt page "Debt Yield at Close" divides NOI BEFORE reserves by the loan even when the deal\'s lender NOI basis is AFTER reserves; Financing Compare uses the lender basis (owner decision: one lender NOI basis)', f'{nm}: Debt page {r[1]} vs lender-basis {exp * 100:.2f}%')
+            checks += 1; finding('F3', 'implementation', 'Debt page "Debt Yield at Close" ignores the deal\'s after-reserves lender NOI basis', 'src/080-bk-v29111-debt-sizing-controls.js:154-155 (d.op.noi / d.loan)', 'year-1 NOI BEFORE reserves / loan', 'the lender-basis NOI (bkDebt().dscrNoi) / loan, as the loan sizing, the Covenant Monitor and Financing Compare use', (p[0], exp), nm, 'Divide d.dscrNoi (the lender-basis NOI the loan is sized on) by the loan; display change only')
         else: show(nm + ' Debt page debt yield at close', r[1], exp)
     r = S.get('QA') and rowof(S['QA'], 'Debt Service Coverage')
     if r and a1: show(nm + ' QA debt service coverage', r[1], dsc_stmt)
-    rr = N(s, 'acqRate') / 12; nn = max(1, int(N(s, 'acqAmort') * 12)); lvl = (run['loan'] * rr / (1 - (1 + rr) ** -nn)) if rr else run['loan'] / nn   # Financing Compare prices every loan as fully amortizing
+    # Financing Compare reads the engine's "amortizing" payment: the loan's own month-1 payment, or the level payment over the amortization for a loan that is interest-only in month 1
+    rr = N(s, 'acqRate') / 12; nn = max(1, int(N(s, 'acqAmort') * 12)); lvl = (run['loan'] * rr / (1 - (1 + rr) ** -nn)) if rr else run['loan'] / nn
+    pmt_am = lvl if (dm and dm[0]['principal'] < 1e-6) else (dm[0]['payment'] if dm else 0.0)
     r = S.get('Financing Compare') and rowof(S['Financing Compare'], 'Lender DSCR, base')
-    if r and a1:
-        show(nm + ' Financing Compare base DSCR (amortizing payment)', r[1], stmt / (12 * lvl) if lvl else None)
-        if abs((a1['ds'] or 0) - 12 * lvl) > 1.0: note('fincompare-amortizing', 'Financing Compare shows DSCR on a fully amortizing payment, so for an interest-only, partial-interest-only or balloon loan its "Lender DSCR, base" differs from the Debt page and the Covenant Monitor (its row says "(amortizing)")', f'{nm}: Financing Compare {r[1]} vs Covenant Monitor year 1 {a1["dscr"]:.2f}x')
+    if r and a1 and pmt_am:
+        show(nm + ' Financing Compare base DSCR (the sizing basis: amortizing payment)', r[1], stmt / (12 * pmt_am))
+        if dm and dm[0]['principal'] < 1e-6 and ds1:
+            finding('F4', 'definition / labelling', 'Financing Compare shows the lender DSCR on the amortizing payment for an interest-only loan', 'src/164-bk-fincompare.js:100 and :151 (reads bkDebt().pmtAmortizing and dscrAmortizing); src/047-bk-v2992-floating-rate-curve.js:140-143',
+                    'Lender DSCR, base = NOI / amortizing payment (the lender\'s sizing basis), beside interest and fee totals taken from the actual interest-only schedule', 'DSCR on the loan\'s actual payment (Debt page, Covenant Monitor), or both shown with their bases', (stmt / (12 * pmt_am), stmt / ds1), nm, 'Show the going-in DSCR on the actual payment beside the amortizing sizing DSCR, and label each with its basis; no calculation changes')
     r = S.get('Financing Compare') and rowof(S['Financing Compare'], 'Lender DSCR, stressed')
-    if r and a1: show(nm + ' Financing Compare stressed DSCR (amortizing payment)', r[1], stmt * 0.9 / (12 * lvl) if lvl else None)
+    if r and a1 and pmt_am: show(nm + ' Financing Compare stressed DSCR (amortizing payment)', r[1], stmt * 0.9 / (12 * pmt_am))
     if S.get('Budget vs Actual'): note('bva', 'Budget vs Actual (covenant on actuals) shows no covenant figure until actuals are entered', nm) if not any(len(x) > 1 and re.search(r'\dx', ' '.join(x)) for x in S['Budget vs Actual']) else None
     # the debt-yield 8% default
     c = deal.get('cov') or {}; same(nm + ' covenant: debt yield set', bool(c.get('has')), has)
@@ -276,7 +293,22 @@ def development(deal):
     if not dv['takeout']:
         same(nm + ' no permanent loan to test: annual table absent', ann is None, True)
         same(nm + ' no permanent loan: monthly test not applicable', bool(deal['t12'] and deal['t12'].get('na')), True); stats['deals'] += 1; return
-    mm = dv['monthly']; years = {}
+    mm = [dict(z) for z in dv['monthly']]
+    # the lender NOI the Covenant Monitor should test on a development deal is the cash-flow NOI (after reserves: the page says so); check the series the page uses against it
+    rows_noi = {z['m']: z['noi'] for z in (deal.get('dvRows') or [])}
+    s_leg = dict(s); s_leg['cvBadDebtBasis'] = 'legacy'; after1 = RR.year1(s_leg)['after'] / 12
+    stab = dv['takeoutMo']; g = N(s, 'noiGrowth') or N(s, 'rentGrowth')
+    bad = [z for z in mm if abs(z['noi'] - rows_noi.get(z['m'], z['noi'])) > 1e-6]
+    if bad:
+        finding('F6', 'implementation', 'A development deal on the after-reserves lender NOI basis tests ZERO NOI in the Covenant Monitor', 'src/190-bk-dev-debt.js:21 (bkLenderNoi(r, s)) reading src/080-bk-v29111-debt-sizing-controls.js:32; the development monthly rows (src/019-bk-functional-v12.js:52) carry no noiBeforeReserves, so the "after" branch reads row.after / row.noiAfter, which are undefined',
+                'monthly NOI 0, DSCR 0.00x, every tested year and month in breach', 'the cash-flow NOI after reserves (which the page itself says it tests), as on the default basis', (0.0, sum(rows_noi.get(z['m'], 0) for z in bad) / max(1, len(bad))), deal['name'], 'Read the development row\'s own NOI (after reserves) when the lender basis is "after", and add reserves back when it is "before"; display and test change only, no loan sizing change')
+    else:
+        first = [z for z in mm if stab <= z['m'] < stab + 12 and z['hasDs']][:1]
+        if first and N(s, 'refiAtStab'): num(nm + ' first operating-year NOI per month (independent statement, after reserves)', first[0]['noi'], after1 * (1 + g) ** 0, 1e-9, 0.01) if stab + 0 == first[0]['m'] else None
+    if bad:
+        for z in mm: z['noi'] = z['noi']   # the covenant logic below is checked on the series the page uses, so F6 does not cascade
+    years = {}
+
     for z in mm:
         a = years.setdefault(z['y'], dict(months=0, noi=0.0, ds=0.0, end=0.0))
         if z['hasDs']: a['months'] += 1; a['noi'] += z['noi']; a['ds'] += z['ds']
@@ -311,10 +343,12 @@ def development(deal):
     rowsM, tM, wM = monthly_dev(mm, dv['takeoutMo'], cov_d, cov_y, 0.0)
     check_monthly(nm, deal, rowsM, tM, wM, cov_d, cov_y, True)
     stats['annFail'] += sum(1 for y in ys if years[y]['months'] > 0 and (years[y]['noi'] / years[y]['ds'] < cov_d - 0.0001 or (has and years[y]['end'] > 0 and (years[y]['noi'] * 12 / years[y]['months']) / years[y]['end'] < cov_y - 0.0001)))
-    if cov_d and obsd and min(obsd) < cov_d:
-        note('dev-basis', 'the permanent loan is sized on forward NOI BEFORE reserves, while the development covenant tests NOI AFTER reserves (the monthly cash-flow NOI), so a loan sized to its minimum DSCR reads below it when tested', f'{nm}: minimum observed {min(obsd):.3f}x vs minimum {cov_d}')
+    if cov_d and obsd and min(obsd) < cov_d and not bad:
+        finding('F1', 'methodology (different legitimate metrics)', 'The development permanent loan is sized on forward NOI before reserves; the development covenant tests the cash-flow NOI after reserves', 'src/018-bk-functional-v09.js:327-336 (bkDevForwardNOI, reserves removed only on the after basis) and :337-350 (sizing) against src/190-bk-dev-debt.js:21 and :62',
+                'loan sized to 1.25x on forward NOI before reserves; tested at about 1.22x on NOI after reserves', 'both are legitimate; the covenant is tested on what the property actually earns after reserves, the loan is sized on the lender\'s forward NOI', (min(obsd), cov_d), nm, 'Preserve both and state the basis on the sizing and the Covenant Monitor pages')
     r = S.get('QA') and rowof(S['QA'], 'Debt Service Coverage')
-    if r and obsd: note('dev-qa', 'the QA page "Debt Service Coverage" on a development deal is the ACQUISITION loan (sized off the land price), not the permanent loan the Covenant Monitor tests', f'{nm}: QA {r[1]} vs Covenant Monitor minimum {min(obsd):.2f}x')
+    if r and obsd:
+        finding('F2', 'implementation', 'The QA page "Debt Service Coverage" on a development deal is the acquisition loan sized off the land price, not the permanent loan', "src/082-bk-wave1-exposure.js:676 (band('Debt Service Coverage', d.dscr, ...) with d = bkDebt(), the acquisition loan)", 'QA ' + r[1] + ' (the land loan)', "the permanent loan's coverage from the takeout (bkDevDebtView), the loan the Covenant Monitor tests", (parse(r[1])[0], min(obsd)), nm, 'On a development deal read the permanent loan from bkDevDebtView, or show N/A before the takeout; display only')
     stats['deals'] += 1
 
 
@@ -324,10 +358,14 @@ for d in data:
     except Exception as e:
         fails.append(d['name'] + ': reference error ' + repr(e))
 print(f'{stats["deals"]} deals, {checks} checks')
-print(f'minimum monthly lender DSCR observed across deals {stats["minD"]:.4f}x; months on WATCH (monthly test) {stats["watchM"]}; annual breach years (annual test FAIL) {stats["annFail"]}')
+print(f'minimum monthly lender DSCR observed: acquisition deals {stats["minD"]:.4f}x, development deals {stats.get("minDdev") or 0:.4f}x (the after-reserves development deal reads zero, F6); months on WATCH (monthly test) {stats["watchM"]}; annual breach years (annual test FAIL) {stats["annFail"]}')
 for k, (msg, n, ex) in obs.items(): print(f'observation [{k}] ({n}): {msg}' + ('\n    e.g. ' + '; '.join(ex) if ex else ''))
+for fid in sorted(FINDINGS):
+    f = FINDINGS[fid]; imp = f['impact']; worst = max(imp, key=lambda z: abs(z[0] - z[1])) if imp else None
+    print(f'FINDING {fid} [{f["cls"]}] ({f["n"]} cases): {f["title"]}' + (f'\n    largest difference: shown {worst[0]:.4f} vs expected {worst[1]:.4f}' if worst else ''))
+if os.environ.get('COVENANT_FINDINGS'): json.dump(FINDINGS, open(os.environ['COVENANT_FINDINGS'], 'w'), indent=1, default=str)
 if fails:
-    print('FAIL: ' + str(len(fails)) + ' differences')
+    print('FAIL: ' + str(len(fails)) + ' unexplained differences')
     for f in fails[:40]: print('  ' + f)
     sys.exit(1)
-print('PASS: no differences')
+print('PASS: no unexplained differences (the findings above are reported, not failed)')
