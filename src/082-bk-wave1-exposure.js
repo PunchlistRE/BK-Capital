@@ -673,7 +673,9 @@ extend('QA','w1QA', function(o){
       + (units ? band('NOI per Unit', c.noi/units, 2000, 80000, function(v){return money(v);}) : '')
       + (gsf   ? band('Cost per SF', price/gsf, 50, 1500, function(v){return money(v);}) : '')
       + (units ? band('Cost per Unit', price/units, 50000, 2000000, function(v){return money(v);}) : '')
-      + (d && d.loan ? band('Debt Service Coverage', d.dscr, 1.05, 3.00, function(v){return mult(v);}) : '')
+      + (function(){ var dv = typeof bkDevDebtView === 'function' ? bkDevDebtView() : null;   /* a development deal is financed by its permanent loan, not the acquisition loan bkDebt sizes off the land price: read the permanent loan's lowest tested annual coverage, and show nothing before a takeout */
+        if(dv){ var t = dv.years.filter(function(a){ return a.tested && a.ds > 0; }).map(function(a){ return a.noi / a.ds; }); return t.length ? band('Debt Service Coverage (permanent loan, lowest tested year)', Math.min.apply(null, t), 1.05, 3.00, function(v){return mult(v);}) : ''; }
+        return d && d.loan ? band('Debt Service Coverage (year-1 underwriting NOI)', d.dscr, 1.05, 3.00, function(v){return mult(v);}) : ''; })()
       + band('Levered XIRR', Number(x && x.irr), 0.00, 0.40, function(v){return pct(v);});
     blocks += wrapTable('Economic Reasonableness Bands',
       '<tr><th class="rowlabel-h">Metric</th><th>Value</th><th style="text-align:left">Expected Band</th><th>Status</th></tr>', bands)

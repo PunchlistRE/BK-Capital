@@ -53,13 +53,13 @@ window.bkDevCovenantSheet = function(s, dv){
   var meta = { Property:s.name, Loan:dv.takeout ? money(dv.permLoan) : 'None', Rate:dv.takeout ? bkPct(dv.permRate) : '-', Amort:dv.takeout ? dv.permAmort + ' yrs' : '-', Currency:'USD' };
   var sidebarOf = function(card){ return sidebarShell(card + modelInfoCard('<div class="metric-row"><span class="k">Tab Group</span><span class="v">Debt</span></div><div class="metric-row"><span class="k">Engine</span><span class="v"><span class="status-chip pass">Live</span></span></div>') + colorKeyCard()); };
   var inputs = '<div class="tbl-wrap" style="margin-top:16px;"><table class="fin"><caption>Covenant Inputs</caption><thead><tr><th class="rowlabel-h">Field</th><th>Value</th><th style="text-align:left">Units</th><th>Status</th></tr></thead><tbody>' + bkInput('Minimum Debt Yield Covenant', 'minDebtYield', '%', 'pct') + '</tbody></table></div>';
-  var desc = 'Annual lender DSCR and Debt Yield covenant tests against the permanent loan after takeout.';
+  var desc = 'Annual lender DSCR and Debt Yield covenant tests against the permanent loan after takeout. The loan is sized on the forward 12 months of NOI and tested here on each month\'s NOI, both on the deal\'s lender NOI basis (' + (typeof bkLenderNoiBasis === 'function' ? bkLenderNoiBasis(s) : 'before') + ' reserves).';
   if(!dv.takeout) return { title:'Covenant Monitor', crumbs:'Debt', desc:desc, meta:meta,
     main:'<div class="note-flag"><span>&#9432;</span><div><b>Not applicable -</b> ' + dv.reason + '</div></div>' + inputs,
     sidebar:sidebarOf('<div class="card"><div class="card-head">Covenant Status</div><div class="metric-list"><div class="metric-row"><span class="k">Overall</span><span class="v">' + na + '</span></div></div></div>') };
   var rows = dv.years.map(function(a){
     var dscr = a.tested ? a.noi / a.ds : NaN, dy = a.tested && a.ending > 0 ? (a.noi * 12 / a.months) / a.ending : NaN;
-    return { y:a.y, n:a.months, noi:a.noi, ds:a.ds, ending:a.ending, tested:a.tested, dscr:dscr, dy:dy, dscrPass:!a.tested || dscr >= minDSCR - 0.0001, dyPass:!a.tested || !cov.has || !isFinite(dy) || dy >= minDY - 0.0001 };
+    return { y:a.y, n:a.months, noi:a.noi, ds:a.ds, ending:a.ending, tested:a.tested, dscr:dscr, dy:dy, dscrPass:!a.tested || dscr >= minDSCR, dyPass:!a.tested || !cov.has || !isFinite(dy) || dy >= minDY };
   });
   var cell = function(r, ok){ return '<td class="' + (r.tested && !ok ? 'fail-cell' : '') + '">' + (!r.tested ? na : ok ? '<span class="status-chip pass">PASS</span>' : '<span class="status-chip fail">FAIL</span>') + '</td>'; };
   var v = function(r, x){ return '<td>' + (r.tested ? x : '-') + '</td>'; };
