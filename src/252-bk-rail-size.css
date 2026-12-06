@@ -1,0 +1,26 @@
+/* SIDEBAR SIZE. The sidebar keeps the type sizes it had before the 5 December type-scale pass (that pass shrank it to 11/10/9 px and it lost its detail): page names 12.5 px, group captions 10.5 px, the project name 15 px, status legend and tags back to their earlier sizes. Colors, structure and behavior are untouched; only the sizes (and the status tag's side padding) are set here. Desktop and the phone drawer alike. */
+html body .rail .rail-head, html body .rail .bk-rail-toggle{ font-size:13px; }
+html body .rail .rail-head h1{ font-size:15px; }
+html body .rail .rail-head p{ font-size:11.5px; line-height:17.25px; }
+html body .rail .rail-head .eyebrow{ font-size:9.5px; letter-spacing:1.33px; }
+html body .rail .pg-legend{ font-size:11px; line-height:13.2px; padding:12px; margin:12px; gap:8px 12px; }
+html body .rail .pg-legend span{ font-size:11px; line-height:13.2px; }
+html body .rail .rail-item, html body .rail .rail-item .name{ font-size:12.5px; line-height:16.25px; }
+html body .rail .rail-sub{ font-size:10.5px; letter-spacing:.63px; }
+html body .rail .grp-tag{ font-size:9px; }
+html body .rail .pg-tx{ font-size:10px; line-height:10px; letter-spacing:.4px; padding:3px 8px; gap:5px; }
+html body .rail .rail-foot{ font-size:10.5px; line-height:16.8px; }
+/* SIDEBAR STATUS COLORS AND BOX SIZE. The status boxes are 7% smaller (10 px to 9.3 px) and use deeper colors: dark green completed, navy in progress, red-orange needs review, a slightly darker grey not started (N/A keeps its dashed outline). A thin light ring keeps the navy and the dark green readable on the dark sidebar. The status tags beside the group names use the same colors (a lighter tint for their words). */
+html body .rail .pg-st{ width:9.3px; height:9.3px; margin-top:-4.65px; }
+html body .rail .pg-legend .pg-st{ flex:0 0 9.3px; margin-top:0; }
+html body .rail .pg-st.completed{ background:var(--ds-st-done); box-shadow:0 0 0 1px rgba(255,255,255,.22); }
+html body .rail .pg-st.started{ background:var(--ds-st-start); box-shadow:0 0 0 1px #d5dbe2; }
+html body .rail .pg-st.review{ background:var(--ds-st-review); box-shadow:0 0 0 1px rgba(255,255,255,.2); }
+html body .rail .pg-st.notstarted{ background:var(--ds-st-idle); box-shadow:0 0 0 1px rgba(255,255,255,.18); }
+html body .rail .pg-tx.completed{ color:color-mix(in srgb,var(--ds-st-done) 45%,#fff); background:color-mix(in srgb,var(--ds-st-done) 38%,transparent); }
+html body .rail .pg-tx.started{ color:color-mix(in srgb,var(--ds-st-start) 40%,#fff); background:color-mix(in srgb,var(--ds-st-start) 42%,transparent); }
+html body .rail .pg-tx.review{ color:color-mix(in srgb,var(--ds-st-review) 55%,#fff); background:color-mix(in srgb,var(--ds-st-review) 32%,transparent); }
+html body .rail .pg-tx.notstarted{ color:color-mix(in srgb,var(--ds-st-idle) 45%,#fff); background:color-mix(in srgb,var(--ds-st-idle) 30%,transparent); }
+/* the status tag: no bullet, its words centered in the bubble, and the same height as the count box beside it so the heading row is the same height with or without it */
+html body .rail .pg-tx::before{ display:none; }
+html body .rail .pg-tx{ justify-content:center; padding:2.5px 9px; gap:0; }
