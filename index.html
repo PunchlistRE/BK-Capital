@@ -110,7 +110,7 @@ html.bk-auth-ok #bk-auth-gate { display:none !important; }
     --ds-btn-hi:#244266; --ds-btn-lo:#1c3557; --ds-btn-edge:#13263f; --ds-btn-hover-hi:#2f5183; --ds-btn-hover-lo:#244266; --ds-btn2-hi:#ffffff; --ds-btn2-lo:#eef2f7; --ds-btn2-edge:#b9c5d3; --ds-btn2-ink:#1c3557; --ds-btn-link:#1c3557;
     --ds-pos:#1d7a4b; --ds-pos-soft:#e2f3ea; --ds-neg:#b23a2c; --ds-neg-soft:#fbe9e6; --ds-warn:#a86a00; --ds-warn-soft:#fbf0d9; --ds-scrim:#0b1220; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#1b3f66;
-    --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
+    --ds-st-done:#1a9650; --ds-st-start:#1f4f9f; --ds-st-review:#f07a1a; --ds-st-idle:#848c95;   /* the sidebar's status boxes: dark green, navy, red-orange, grey; the sidebar is dark in both themes, so one set serves both */
     --ds-t-xs:10px; --ds-t-s:11px; --ds-t-m:12px; --ds-t-l:13px; --ds-t-xl:16px; --ds-t-xxl:22px;
     --ds-s1:4px; --ds-s2:8px; --ds-s3:12px; --ds-s4:16px; --ds-s5:24px; --ds-s6:32px; --ds-s7:48px;
     --ds-r1:4px; --ds-r2:8px; --ds-r3:12px; --ds-w1:1px; --ds-w2:2px;
@@ -121,7 +121,7 @@ html.bk-auth-ok #bk-auth-gate { display:none !important; }
     --ds-btn-hi:#6fb4f2; --ds-btn-lo:#5aa3e6; --ds-btn-edge:#6fb4f2; --ds-btn-hover-hi:#86c2f6; --ds-btn-hover-lo:#6fb4f2; --ds-btn2-hi:#1d2f45; --ds-btn2-lo:#172638; --ds-btn2-edge:#3a5470; --ds-btn2-ink:#dbe6f3; --ds-btn-link:#6fb4f2;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12; --ds-scrim:#000; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#4f86c0;
-    --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
+    --ds-st-done:#1a9650; --ds-st-start:#1f4f9f; --ds-st-review:#f07a1a; --ds-st-idle:#848c95;   /* the sidebar's status boxes: dark green, navy, red-orange, grey; the sidebar is dark in both themes, so one set serves both */
       --cream-50:#0a1a2e;
       --cream-100:#0f2640;
       --cream-200:#17345280;
@@ -145,7 +145,7 @@ html.bk-auth-ok #bk-auth-gate { display:none !important; }
     --ds-btn-hi:#6fb4f2; --ds-btn-lo:#5aa3e6; --ds-btn-edge:#6fb4f2; --ds-btn-hover-hi:#86c2f6; --ds-btn-hover-lo:#6fb4f2; --ds-btn2-hi:#1d2f45; --ds-btn2-lo:#172638; --ds-btn2-edge:#3a5470; --ds-btn2-ink:#dbe6f3; --ds-btn-link:#6fb4f2;
     --ds-pos:#5cc58a; --ds-pos-soft:#12372a; --ds-neg:#ff8f80; --ds-neg-soft:#3a1f1d; --ds-warn:#e8b155; --ds-warn-soft:#3a2e12; --ds-scrim:#000; --ds-navtx:#fff; --ds-navink:#14283d;
     --ds-bar:#4f86c0;
-    --ds-st-done:#22d36b; --ds-st-start:#3da0ff; --ds-st-review:#ffb21f; --ds-st-idle:#98A1AA;   /* the sidebar's status boxes: the sidebar is dark in both themes, so one set of vivid colours serves both */
+    --ds-st-done:#1a9650; --ds-st-start:#1f4f9f; --ds-st-review:#f07a1a; --ds-st-idle:#848c95;   /* the sidebar's status boxes: dark green, navy, red-orange, grey; the sidebar is dark in both themes, so one set serves both */
     --cream-50:#0a1a2e;
     --cream-100:#0f2640;
     --cream-200:#17345280;
@@ -39984,6 +39984,20 @@ html body .rail .rail-sub{ font-size:10.5px; letter-spacing:.63px; }
 html body .rail .grp-tag{ font-size:9px; }
 html body .rail .pg-tx{ font-size:10px; line-height:10px; letter-spacing:.4px; padding:3px 8px; gap:5px; }
 html body .rail .rail-foot{ font-size:10.5px; line-height:16.8px; }
+/* SIDEBAR STATUS COLORS AND BOX SIZE. The status boxes are 7% smaller (10 px to 9.3 px) and use deeper colors: dark green completed, navy in progress, red-orange needs review, a slightly darker grey not started (N/A keeps its dashed outline). A thin light ring keeps the navy and the dark green readable on the dark sidebar. The status tags beside the group names use the same colors (a lighter tint for their words). */
+html body .rail .pg-st{ width:9.3px; height:9.3px; margin-top:-4.65px; }
+html body .rail .pg-legend .pg-st{ flex:0 0 9.3px; margin-top:0; }
+html body .rail .pg-st.completed{ background:var(--ds-st-done); box-shadow:0 0 0 1px rgba(255,255,255,.22); }
+html body .rail .pg-st.started{ background:var(--ds-st-start); box-shadow:0 0 0 1px rgba(255,255,255,.28); }
+html body .rail .pg-st.review{ background:var(--ds-st-review); box-shadow:0 0 0 1px rgba(255,255,255,.2); }
+html body .rail .pg-st.notstarted{ background:var(--ds-st-idle); box-shadow:0 0 0 1px rgba(255,255,255,.18); }
+html body .rail .pg-tx.completed{ color:color-mix(in srgb,var(--ds-st-done) 45%,#fff); background:color-mix(in srgb,var(--ds-st-done) 38%,transparent); }
+html body .rail .pg-tx.started{ color:color-mix(in srgb,var(--ds-st-start) 40%,#fff); background:color-mix(in srgb,var(--ds-st-start) 42%,transparent); }
+html body .rail .pg-tx.review{ color:color-mix(in srgb,var(--ds-st-review) 55%,#fff); background:color-mix(in srgb,var(--ds-st-review) 32%,transparent); }
+html body .rail .pg-tx.notstarted{ color:color-mix(in srgb,var(--ds-st-idle) 45%,#fff); background:color-mix(in srgb,var(--ds-st-idle) 30%,transparent); }
+/* the status tag: no bullet, its words centered in the bubble, and the same height as the count box beside it so the heading row is the same height with or without it */
+html body .rail .pg-tx::before{ display:none; }
+html body .rail .pg-tx{ justify-content:center; padding:2.5px 9px; gap:0; }
 </style>
 <script id="bk-textalign">/* TEXT READS LEFT, FIGURES READ RIGHT. src/123 right-aligns every editable value so a column of figures lines up on its last digit; a name, a suite, an address or a tenant read that way look broken.
    This marks the inputs that hold words (data-bk-txt): a grid's name fields (class "w"), and any input bound to a registry field of kind text. One late carve-out at the same specificity sets them left.
