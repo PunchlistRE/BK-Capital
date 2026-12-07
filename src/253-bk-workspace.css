@@ -1,0 +1,12 @@
+/* WORKSPACE COLUMN (Stage A of the responsive plan). On a screen wider than the app was drawn for, the working area stops growing at --bk-cap and sits centered in the space beside the sidebar; the header bands stay edge to edge, and their contents line up with that column instead of the screen edge. Report tables size to their content inside it.
+   Nothing changes below 1913 px: every rule here is inside the media query, so a laptop, a 1080p screen with its scrollbar (1905 px) and every phone and tablet render exactly as before. No zoom, no transform: the Guide card and spotlight measure real positions and keep working. */
+html{ --bk-cap:1640px; }
+@media (min-width:1913px){
+  html body #viewport .sheet-frame > .brand-bar,
+  html body #viewport .sheet-frame > .tabnav,
+  html body #viewport .sheet-frame > .bk-ribbon,
+  html body #viewport .sheet-frame > .bk-flow{ padding-inline:calc((100% - var(--bk-cap)) / 2 + 22px) !important; }
+  /* everything else directly in the sheet (title block, content grid, the view tabs, the "Compile full property report" row, anything added later) is the column; checked across all 113 sheets: only these four kinds exist */
+  html body #viewport .sheet-frame > :not(.brand-bar):not(.tabnav):not(.bk-ribbon):not(.bk-flow){ margin-inline:auto; max-width:var(--bk-cap); }
+  html body #viewport table.rp-tbl{ max-width:1400px; }
+}

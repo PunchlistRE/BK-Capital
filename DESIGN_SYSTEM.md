@@ -16,6 +16,7 @@ Sources: owner instructions in session, `docs/design-audit.md` (the product's re
 - Form boxes on desktop: 266 px wide, 30 px high (`--bk-w-form`, `--bk-fh`), every box in a column the same width. Table input boxes 131 x 24 px on the four input-table pages. Benchmarks (85 px) and Sensitivity (89 px) input widths are intentionally unchanged.
 - Touch targets 40 px on phones.
 - Buttons: one solid primary style, secondary neutral; no extra colors for emphasis.
+- Reports with a level of detail (the Cash Flow Report) use the shared `.bk-seg` segmented control for Summary / By category / By tenant, and the app's own drop-downs for "Report for" and "Show". The by-tenant rows are indented under the line they feed with a thin accent rule at the left and a light tint; open/shut marks are drawn in CSS so a copy or CSV carries labels only. The Ties note is a quiet strip with a green rule when everything adds up and an amber rule, naming the group and the amount, when it does not.
 
 ## Sidebar
 - Dark slate in both themes. Group labels 10 px bold caps; page names 12.5 px; sub-captions 10.5 px (`src/252-bk-rail-size.css`). Pre-5-December sizing is the approved look; do not shrink it again.
@@ -29,6 +30,7 @@ Leave it as it was. The open project's card (toolbar, photo, name) sits above th
 - Breakpoints used in CSS: 760/761 px (phone/desktop), 720, 900 (drawer), 1399 for header tab width. Test at 1440, 1024 and 390 px.
 - Phone: no sideways page scroll; a table that must scroll carries the "Scroll sideways" cue; ordinary input tables stack into cards (`bk-m-stack`): label first, value / status / action on one line below. The Inputs Index first column is 286 px wide on a 390 px phone.
 - Drop-downs must show their longest label (phone form selects use 8 px side padding).
+- Wide screens (Stage A, `src/253`, from 1913 px): the working area stops growing at 1640 px and sits centered beside the sidebar; the header bands stay full width and their contents line up with that column; report tables stop at 1400 px. No zoom or transform (the Guide measures real positions). Nothing changes below 1913 px. This is a first step of the responsive plan, not all of it: type size and density on large screens are being explored separately (a prototype, not a decision).
 - Print is always the light theme on US Letter with no ink in the 0.2 in margin ring (`print_light_test`).
 
 ## Print and PDF

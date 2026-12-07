@@ -26,6 +26,8 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 | D7 | Cash Flow and Sources & Uses statements always show whole dollars; the type steps down to fit the widest figure (never thousands) | Owner request ("never thousands", 11 Nov); cf-whole integrated 12-07 | owner; PR #375 |
 | D8 | One shared PDF/print style (`src/143z`) built on the design tokens; the Property CF sheet (own 6.5 pt statement layout) is excluded from it entirely (`:not(:has(.bk-pcf))` scope in `src/167`) | Consistent printed output without breaking Property CF's page count | owner approved 12-07; PR #376 |
 | D9 | PDF baselines were updated to the intended output rather than preserving the old page counts | Credit Policy 2 pages (was 3). Property CF stays 7 pages: the first merged version printed 8 with a near-blank page and 0.8-3.7 pt overflow past the right margin (section 137 failed), so the shared style now stands down on the Property CF sheet | owner, 12-07; PR #376 and the follow-up fix |
+| D10 | The Cash Flow Report has three levels of detail: Summary, By category (the report as it always was, and the default) and By tenant (each tenant under the line it feeds, from the lease schedule). Totals and lines are the same at every level. The Ties note is shown only when the tenant rows add up to the report's own line in every year; a group that does not add up is left as one line and named | The owner wanted the report more informative and interactive while preserving the calculations | owner, 12-07 |
+| D11 | Engine-side lease changes (per-tenant vacancy attribution, separate renewal and re-let outcomes, exit-window NOI) are a separate project, documented in `docs/ENGINE_OPPORTUNITIES.md`; none is implemented | Reporting improvements first, then evaluate | owner, 12-07 |
 
 ## Design (details in `DESIGN_SYSTEM.md`)
 | # | Decision | Why | Source |
@@ -36,6 +38,8 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 | G4 | Navy "In Progress" stays navy despite low contrast; its light ring is what the 3:1 test measures | Owner: fits the institutional look | owner, 12-06; PR #371 |
 | G5 | Restrained, consistent styling platform-wide (revisit as a separate pass) | Mixed colored/neutral controls rejected | owner, 12-05 |
 | G6 | The product must work in every browser; Chrome is the main one | Most users use Chrome | owner, 12-06 |
+| G7 | Wide screens: cap the working area at 1640 px and center it (Stage A), no zoom, from 1913 px only; the bands stay full width and align to the column. It is the first step of the responsive plan, not the whole of it | The app was drawn for about 1440 px and stretched on ultrawide screens; zoom breaks the Guide's geometry | owner, 12-07 ("a first step, not the entire responsive design solution") |
+| G8 | Larger type on large screens is explored by prototype first; the 286 font-size declarations are not migrated until the direction is approved | Do not let the interface become oversized or lose density | owner, 12-07 |
 
 ## Technical
 | # | Decision | Why |
@@ -49,4 +53,6 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 ## Open, undecided
 - The mobile table-standardization pass for 10 crushed columns (`audit/OUTSTANDING.md`).
 - Inputs and Overview sub-tabs: direction approved, the simplified Inputs preview not yet approved (`PROJECT_STATE.md`).
+- Type size and density on large screens (prototype only; see G8).
+- Whether to act on the engine-side items in `docs/ENGINE_OPPORTUNITIES.md` and in what order.
 - Whether to raise the CI per-section timeout for section 131 (it passed on the latest runs; unconfirmed cause of the earlier timeout).
