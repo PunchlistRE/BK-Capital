@@ -36,13 +36,14 @@ const A = require(path.join(__dirname, 'deal.js'));
 
   /* ---- questions in plain words ---- */
   const top = async (q) => (await p.evaluate((q) => bkAsk(q), q)).map(x => x.title);
+  /* December 2026: a "how do I ..." question is now answered as its own type ("How to: <topic>", with steps). The topic found is unchanged and still pinned here; only the three how-do-I questions carry the prefix. */
   const expect = [
-    ['Where do I change the exit cap?', 'Exit cap rate'], ['what is my DSCR', 'Lender and house DSCR, and debt yield'], ['how do I model NNN recoveries', 'Commercial leases and NNN recoveries'],
-    ['where is the waterfall', 'Equity waterfall'], ['where do I put the vacancy assumption', 'Vacancy'], ['how do I change the preferred return', 'Preferred return and hurdles'],
+    ['Where do I change the exit cap?', 'Exit cap rate'], ['what is my DSCR', 'Lender and house DSCR, and debt yield'], ['how do I model NNN recoveries', 'How to: Commercial leases and NNN recoveries'],
+    ['where is the waterfall', 'Equity waterfall'], ['where do I put the vacancy assumption', 'Vacancy'], ['how do I change the preferred return', 'How to: Preferred return and hurdles'],
     ['what is the interest rate on the loan', 'Interest rate'], ['where can I import a rent roll', 'Import a rent roll'], ['show me the gantt chart', 'Development schedule (Gantt)'],
     ['what is the residual land value', 'Residual land value'], ['what price can I pay to hit a 15% IRR', 'Solve for a price or a rent'], ['which constraint limits the loan', 'Which loan constraint binds'],
     ['where are the sources and uses', 'Sources and uses'], ['hold period', 'Hold period'], ['what is the IRR', 'IRR: internal rate of return'], ['S-curve for construction draws', 'Construction draws and curves'],
-    ['how do I set the management fee', 'Management fee, % of income'], ['sell or hold', 'Sell versus hold']];
+    ['how do I set the management fee', 'How to: Management fee, % of income'], ['sell or hold', 'Sell versus hold']];
   for (const [q, want] of expect) { const t = await top(q); check('"' + q + '" finds ' + want, t[0] === want, t.join(' / ')); }
   const none = await p.evaluate(() => bkAsk('banana smoothie recipe'));
   check('a question it does not know gets no invented answer', none.length === 0);
