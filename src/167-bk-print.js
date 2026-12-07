@@ -139,12 +139,12 @@ window.BK_PRINT_RULES = CSS.slice(CSS.indexOf('@media print{') + 13, CSS.length 
 var pageStyle = null;
 function marginBoxes(){ try { var b = (navigator.userAgentData && navigator.userAgentData.brands || []).filter(function(x){ return /Chromium|Google Chrome|Microsoft Edge/.test(x.brand); }), v = b.length ? Math.max.apply(null, b.map(function(x){ return +x.version; })) : (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1]; return +v >= 131; } catch(e){ return false; } }
 function cssStr(t){ return '"' + String(t == null ? '' : t).replace(/[\\"]/g, '').replace(/[\r\n]+/g, ' ') + '"'; }
-function footerBoxes(name){ var svg = (window.__bkPrintLogo || '').replace(/<svg /, '<svg width="40" height="38" ').replace(/\s+/g, ' ');
+function footerBoxes(name){ var svg = (window.__bkPrintLogo || '').replace(/<svg /, '<svg width="30" height="28" ').replace(/\s+/g, ' ');
   var url = svg ? 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg).replace(/'/g, '%27') + '") ' : '';
   var f = 'font:500 7.5pt Inter,system-ui,sans-serif;color:#6b7a89;vertical-align:middle;';
-  return '@bottom-left{content:' + url + cssStr(' Punchlist Capital') + ';' + f.replace('500 7.5pt', '700 8pt').replace('#6b7a89', '#14202b') + 'padding-top:3mm;border-top:.5pt solid #c5ced7}'
-    + '@bottom-center{content:' + cssStr('Beta · ' + (name || '') + ' · figures from the underwriting model; check against your own') + ';' + f + 'padding-top:3mm;border-top:.5pt solid #c5ced7}'
-    + '@bottom-right{content:"Page " counter(page) " of " counter(pages);' + f + 'padding-top:3mm;border-top:.5pt solid #c5ced7}'; }
+  return '@bottom-left{content:' + url + cssStr(' Punchlist Capital') + ';' + f.replace('500 7.5pt', '700 8pt').replace('#6b7a89', '#14202b') + 'padding-top:3mm;padding-bottom:4mm;border-top:.5pt solid #c5ced7}'
+    + '@bottom-center{content:' + cssStr('Beta · ' + (name || '') + ' · figures from the underwriting model; check against your own') + ';' + f + 'padding-top:3mm;padding-bottom:4mm;border-top:.5pt solid #c5ced7}'
+    + '@bottom-right{content:"Page " counter(page) " of " counter(pages);' + f + 'padding-top:3mm;padding-bottom:4mm;border-top:.5pt solid #c5ced7}'; }
 /* Chrome 128 and later standardised CSS zoom: a percentage width inside a zoomed box already resolves against the page width divided by the zoom, so the old "calc(100% / zoom)" widened a scaled table twice and pushed its last columns off the page. Detected, not assumed. */
 function zoomStd(){ try { var o = document.createElement('div'), i = document.createElement('div'); o.style.cssText = 'position:absolute;visibility:hidden;width:100px;left:-9999px'; i.style.cssText = 'zoom:0.5;width:100%;height:1px'; o.appendChild(i); document.body.appendChild(o); var w = i.offsetWidth; o.remove(); return w > 150; } catch(e){ return false; } }
 function prepare(){

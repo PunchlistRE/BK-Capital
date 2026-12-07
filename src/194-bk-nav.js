@@ -148,7 +148,7 @@ function menuSync(){ var r = document.getElementById('rail'); if(!r) return; var
   var was = false;
   new MutationObserver(function(){ var open = r.classList.contains('open') && drawerMode(); menuSync();
     if(open && !was) setTimeout(function(){ var c = [].slice.call(r.querySelectorAll('.rail-item')).filter(function(x){ return x.offsetParent !== null; }), t = c.filter(function(x){ return x.classList.contains('active'); })[0] || c[0]; if(t) t.focus({ preventScroll:true }); }, 0);
-    if(!open && was && window.__bkRailKey){ var b = menuBtns()[0]; if(b) b.focus(); }
+    if(!open && was && window.__bkRailKey){ var vis = menuBtns().filter(function(x){ return x.offsetWidth > 0; })[0], b = vis || document.querySelector('[data-bk-more-open]') || menuBtns()[0]; if(b) b.focus(); }   /* on a phone the Sheets button is in the More sheet's place: focus goes back to the visible opener */
     if(!open) window.__bkRailKey = 0; was = open; }).observe(r, { attributes:true, attributeFilter:['class'] });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && r.classList.contains('open') && drawerMode()){ window.__bkRailKey = 1; r.classList.remove('open'); } });
   window.addEventListener('resize', menuSync); })();

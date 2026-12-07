@@ -1355,6 +1355,11 @@
 "close": "</script>"
 },
 {
+"file": "252-bk-rail-size.css",
+"open": "\n<style id=\"bk-rail-size-css\">",
+"close": "</style>"
+},
+{
 "file": "249-bk-textalign.js",
 "open": "\n<script id=\"bk-textalign\">",
 "close": "</script>"
