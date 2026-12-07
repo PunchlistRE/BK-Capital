@@ -9,7 +9,7 @@ Last updated: 2026-12-06 against `main` = `d8c0af0`. Evidence for every number i
 | Production | Vercel deployment of `d8c0af0`, state success (production deploys from `main` automatically) |
 | Open PRs | none at the time of writing (the docs PR that adds this file may be open) |
 | Build gate | `node build.js --check` and `--lint` pass |
-| Full CI audit on `main` | @@CI@@ |
+| Full CI audit on `main` | Run 47712272568 (`5c109bd`) was cancelled (superseded). Run 47713705993 (`d8c0af0`) was still in progress when this was written: **result not known**; check `gh api repos/PunchlistRE/BK-Capital/actions/runs/47713705993`. |
 
 ## Test status on `main` (local, 2026-12-06)
 Pass: `phone_layout` 28/0, `visual_polish` 13/0, `nav_keyboard` 31/0, `print_light` 16/0, `verify_stage1` 36/0, `design_tokens` 6/0, `field_widths` 10/0, `editor` 23/0, `table_fields` 6/0, `table_invariance` 8/0, `guide_types` 6/0.

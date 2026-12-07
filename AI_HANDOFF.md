@@ -157,7 +157,7 @@ Layout measurements on `d8c0af0` (Playwright, Chromium) **[VERIFIED]**: phone 39
 CI (GitHub Actions) **[VERIFIED from logs]**:
 - `f16699c` (merge of #370): full audit **failed**: section 95 (Table standard, the known crushed columns) and section 131 (timeout 1500 s). All other sections passed.
 - `25607d5` (earlier): failed 95, 128, 162, 163, 164; 128/162/163/164 were fixed by #370.
-@@CI@@
+Run 47712272568 (`5c109bd`) was cancelled (superseded). Run 47713705993 (`d8c0af0`) was still in progress when this was written: **result not known**; check `gh api repos/PunchlistRE/BK-Capital/actions/runs/47713705993`.
 
 ---
 
