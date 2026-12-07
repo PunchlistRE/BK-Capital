@@ -11,7 +11,7 @@ Final state of the branch review. Every branch was reviewed against `main`; work
 | `claude/cf-whole` | Merged, PR #375 `9c2081f`: Cash Flow and Sources & Uses always show whole dollars (type steps down to the widest figure). Conflicts with the newer print code resolved; `dev_reports_test` reads thousands only when the page says so. |
 | `claude/p1-1-nowrap` | Merged, PR #375: Waterfall Report text cells wrap; main's own table-text rule kept; instability evidence notes. |
 | `claude/type-scale` | Merged by file copy in PR #375 (phone brand name at 10 px). |
-| `claude/ds-reports` | Merged, PR #376 `bd8fa0a`: sheet PDFs and prints on one shared style (`src/143z`). Property CF excluded from the shared type size (it keeps its 6.5 pt). PDF baselines updated with the owner's approval. |
+| `claude/ds-reports` | Merged, PR #376 `bd8fa0a`: sheet PDFs and prints on one shared style (`src/143z`). The Property CF sheet is excluded from the shared style (it keeps its own 6.5 pt layout; section 137 caught the first version). PDF baselines updated with the owner's approval. |
 | `claude/print-unify` | Merged, PR #376: the piecemeal print table rules in `src/167` were removed in favour of 143z. |
 | `claude/valuation-wiring` | **Kept (not deleted).** No common ancestor with `main`; every one of its 1,812 function and window definitions already exists on `main`, and its registry still marks Business Valuation `live:false` (older state). Nothing to extract. Tip `9aec2f1179688cccd2c9b85a4b4f66c034a6f405`. Delete it when the owner agrees. |
 | `claude/rentroll-validation` | Nothing unique (`git cherry`). Safe to delete. |

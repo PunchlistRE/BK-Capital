@@ -24,8 +24,8 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 | D6 | Calculations are not changed to accommodate labeling | Preserve methodology | `ROADMAP.md` |
 
 | D7 | Cash Flow and Sources & Uses statements always show whole dollars; the type steps down to fit the widest figure (never thousands) | Owner request ("never thousands", 11 Nov); cf-whole integrated 12-07 | owner; PR #375 |
-| D8 | One shared PDF/print style (`src/143z`) built on the design tokens; a page that sets its own statement size (Property CF, 6.5 pt) is excluded from the shared type size | Consistent printed output without breaking Property CF's page count | owner approved 12-07; PR #376 |
-| D9 | PDF baselines were updated to the intended output rather than preserving the old page counts | Property CF is 8 pages (was 7); Credit Policy 2 pages (was 3) | owner, 12-07 |
+| D8 | One shared PDF/print style (`src/143z`) built on the design tokens; the Property CF sheet (own 6.5 pt statement layout) is excluded from it entirely (`:not(:has(.bk-pcf))` scope in `src/167`) | Consistent printed output without breaking Property CF's page count | owner approved 12-07; PR #376 |
+| D9 | PDF baselines were updated to the intended output rather than preserving the old page counts | Credit Policy 2 pages (was 3). Property CF stays 7 pages: the first merged version printed 8 with a near-blank page and 0.8-3.7 pt overflow past the right margin (section 137 failed), so the shared style now stands down on the Property CF sheet | owner, 12-07; PR #376 and the follow-up fix |
 
 ## Design (details in `DESIGN_SYSTEM.md`)
 | # | Decision | Why | Source |
