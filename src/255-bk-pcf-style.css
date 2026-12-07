@@ -1,0 +1,47 @@
+/* Property CF annual statement in the Cash Flow Report look (src/187): quiet band over the year headings, the label column ruled off from the figures,
+   bold slate section names, grey indented line items, a rule above each subtotal and above and below each total, negatives in the table ink (the parentheses already mark them).
+   Display only: same rows, figures and order. The markup keeps the pf-tbl class (print and the table audits key on it); pcf-st adds this look. */
+html body #viewport .pf-tbl.pcf-st{ background:transparent; font-size:12px; border-collapse:collapse; }
+html body #viewport .pf-tbl.pcf-st th, html body #viewport .pf-tbl.pcf-st td{ border:0 !important; padding:3px 7px; text-transform:none; letter-spacing:0; }
+html body #viewport .pf-tbl.pcf-st thead th{ background:transparent !important; color:var(--ae-ink); font-weight:500; font-size:12px; vertical-align:bottom; white-space:nowrap; }
+html body #viewport .pf-tbl.pcf-st thead th:not(:first-child){ background:var(--ae-head) !important; padding-top:6px; padding-bottom:6px; }
+html body #viewport .pf-tbl.pcf-st thead th:first-child{ font-weight:600; }
+html body #viewport .pf-tbl.pcf-st td{ background:transparent !important; color:var(--ae-ink); }
+html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ background:var(--surface,#fff) !important; border-right:1px solid var(--ae-ink) !important; padding-right:14px; }
+html body #viewport .pf-tbl.pcf-st td.neg, html body #viewport .pf-tbl.pcf-st tr.tot td.neg{ color:inherit !important; }
+html body #viewport .pf-tbl.pcf-st tr.sec td{ font-weight:700; padding-top:12px; color:var(--bk-navy-2,#2c4a6b); font-size:12px; }
+html body #viewport .pf-tbl.pcf-st tbody tr:not(.sec):not(.sub):not(.tot) td:first-child{ padding-left:22px; color:var(--ae-dim); }
+html body #viewport .pf-tbl.pcf-st tr.sub td, html body #viewport .pf-tbl.pcf-st tr.tot td{ color:var(--ae-ink); font-weight:600; }
+html body #viewport .pf-tbl.pcf-st tr.sub td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; }
+html body #viewport .pf-tbl.pcf-st tr.tot td{ font-weight:700; }
+html body #viewport .pf-tbl.pcf-st tr.tot td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
+html body #viewport .pf-tbl.pcf-st td.dim{ color:var(--ae-dim); font-size:11px; }
+html body #viewport .pf-tbl.pcf-st td.dim:first-of-type{ padding-left:18px; }
+html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:230px; }
+@media (max-width:760px){ html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:168px; } }
+
+/* the annual line-item statements lower on the page (Property Operating Cash Flow, Detailed Operating Pro Forma, Unlevered Property Cash Flow): same look */
+@media screen and (min-width:761px){
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2{ background:transparent; font-size:12px !important; border-collapse:collapse; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 caption{ font-weight:700; color:var(--ae-ink); text-align:left; padding:8px 0 6px; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 th, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td{ border:0 !important; background:transparent !important; padding:3px 9px; letter-spacing:0; color:var(--ae-ink); font-size:12px !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th{ font-weight:500; text-transform:none; vertical-align:bottom; white-space:nowrap; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th:not(:first-child){ background:var(--ae-head) !important; padding-top:6px; padding-bottom:6px; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th:first-child{ font-weight:600; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr > :first-child{ border-right:1px solid var(--ae-ink) !important; padding-right:14px; background:var(--surface,#fff) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td.v.bk-a-num, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td.neg{ color:inherit !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.section td{ font-weight:700; padding-top:12px; color:var(--bk-navy-2,#2c4a6b); text-transform:none; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.section td b{ letter-spacing:0; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tbody tr:not(.section):not(.subtotal):not(.grandtotal) td:first-child{ padding-left:22px; color:var(--ae-dim); }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal td, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td{ font-weight:600; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td{ font-weight:700; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal > *, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal > *{ box-shadow:none !important; background-image:none !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tbody tr.subtotal > td, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tbody tr.grandtotal > td{ background-color:transparent !important; }
+}
+
+/* phone: the Year-1 Stabilized Operating Statement rows carry two or three value cells at half width each, which left the label no room (it wrapped one letter per line); the label takes its own full-width line and the values sit beneath it */
+@media screen and (max-width:760px){
+  html body #viewport .sheet-frame table.fin.bk-opstmt.bk-m-stack.bk-m-stack tr > td:first-child{ flex:1 0 100%; }
+}

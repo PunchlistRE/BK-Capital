@@ -265,7 +265,10 @@ extend('Property CF','w1PropertyCF', function(o){
   o.main = ((o.main||'') + detail + cmp + unlev + monthly + recon
     + note('&#9432;','<b>Below-market / loss-to-lease</b> is not a modelled assumption in this engine, so no loss-to-lease line is '
       + 'shown. Mark-to-market exposure is available per unit on the Rent Roll lease-expiration schedule instead.'))
-    .replace(/<table class="fin(?=[" ])/g, '<table class="fin bk-pcf-t');   /* marks this page's statement tables for the print rules; no wrapper, so the panel-tabs builder sees the same top-level elements */
+    .replace(/<table class="fin(?=[" ])/g, '<table class="fin bk-pcf-t')
+    /* the annual line-item statements (not the variance, monthly or reconciliation tables) take the Cash Flow Report look (src/255): tagged here, and each section row becomes a label cell plus a spanning cell so the ruled label column is unbroken */
+    .replace(/<table class="fin bk-pcf-t([^>]*)>(<caption[^>]*>(?:[^<]*Annual|Unlevered Property Cash Flow)[\s\S]*?<\/table>)/g, function(m, cls, rest){
+      return '<table class="fin bk-pcf-t pcf-st2' + cls + '>' + rest.replace(/(<tr class="section"><td[^>]*?) colspan="(\d+)"([^>]*>[\s\S]*?<\/td>)(<\/tr>)/g, function(mm, h, n, tail, c){ return h + tail + '<td colspan="' + (Number(n) - 1) + '"></td>' + c; }); });   /* marks this page's statement tables for the print rules; no wrapper, so the panel-tabs builder sees the same top-level elements */
 });
 
 /* PRIORITY 1b - Operating Underwrite QC panel (bkCalc already returns all of it) */

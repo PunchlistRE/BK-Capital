@@ -43,6 +43,8 @@ var BKReg = {
   checks:function(id){ return R.checks[id] || []; },
   /* is a field required, optional, not applicable ... in this step, for this deal. Conditional fields resolve against the deal. */
   requirement:function(entry, s){ var q = entry.req || 'optional'; if(q === 'conditional') q = (typeof entry.when === 'function' && entry.when(s || {})) ? 'required' : 'na'; else if(typeof entry.when === 'function' && !entry.when(s || {})) return 'na';
+    /* an input that is optional in general but expected on a deal whose own facts call for it (retail suites on the property, an LP / GP split entered) says so with expectWhen */
+    if(q === 'optional' && typeof entry.expectWhen === 'function' && entry.expectWhen(s || {})) q = 'expected';
     /* the acquisition and development analyses are governed by the model's readiness rules: what the model needs is required, what the analysis only expects is 'expected' */
     if(q !== 'na' && q !== 'derived' && BKReg.governed(s)){ var n = window.bkModelNeeds(entry.k, s); if(n === 'results') q = 'required'; else if(n === 'investment') q = 'needed'; else if(n === 'alt') { if(q === 'required') q = 'optional'; } else if(q === 'required') q = 'expected'; }
     return q; },

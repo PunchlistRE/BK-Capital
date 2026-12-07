@@ -49,6 +49,7 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 | T3 | Desktop-only layout rules are scoped with `@media (min-width:761px)` | An unscoped `flex:0 0 266px` once leaked onto phones and broke the audit |
 | T4 | A table with drop-downs is excluded from the 148 px value-column rule | The rule leaked onto the Depreciation tables |
 | T5 | Edits in `src/252-bk-rail-size.css` only set sizes/colors; sidebar structure comes from the registry | Keeps sidebar faithful to the engine's groups |
+| T6 | An optional input is `expected` in the Guide when the deal's own facts call for it (`expectWhen`): retail suites, an LP/GP split with a pref | A blank commercial vacancy or blank promote tiers silently changes returns; never required, so readiness is unchanged |
 
 ## Open, undecided
 - The mobile table-standardization pass for 10 crushed columns (`audit/OUTSTANDING.md`).

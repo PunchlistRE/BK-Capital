@@ -7,13 +7,16 @@
 'use strict';
 if(!window.BKReg) return;
 var R = window.BKReg;
+/* facts a deal states that make an otherwise optional input expected: retail or office suites on the property (their own vacancy and credit loss), and an LP / GP split with a preferred return (the promote tiers that say how profit is shared above it; without them the LP keeps every dollar above the preferred return) */
+var hasCommercial = function(s){ return Number(s.commercialArea) > 0 || Number(s.commercialUnits) > 0 || (Array.isArray(s.rentRoll) && s.rentRoll.some(function(x){ return x && x.tenantType === 'Commercial'; })); };
+var hasLpGp = function(s){ var n = function(v){ return v !== '' && v != null; }; return Number(s.gpShare) > 0 && n(s.pref); };
 function q(k, req, o){ return Object.assign({ k:k, req:req || 'optional' }, o || {}); }
 function S(id, title, why, sheet, fields, o){ return Object.assign({ id:id, title:title, why:why, sheet:sheet, fields:fields || [] }, o || {}); }
 var isDevSug = function(v, why){ return function(){ return { v:v, why:why }; }; };
 
 /* shared step blocks (the same objects are used, so the two analyses that share a step cannot drift apart) */
 var INCOME = S('income', 'Rents and other income', 'Income is what everything else rests on. Use the rent the units earn today; add the upside later, on purpose. If the building has shops or offices, enter their suites, area, rent, recoveries and vacancy here too; tenant by tenant detail is on the Tenants page.', 'Deal Underwrite',
-  [q('avgRent', 'required'), q('otherIncomePerUnit'), q('vacancy', 'required'), q('commercialUnits'), q('commercialArea'), q('commercialRent'), q('recovery'), q('commercialVacancy')]);
+  [q('avgRent', 'required'), q('otherIncomePerUnit'), q('vacancy', 'required'), q('commercialUnits'), q('commercialArea'), q('commercialRent'), q('recovery'), q('commercialVacancy', 'optional', { expectWhen:hasCommercial })]);
 var EXPENSES = S('expenses', 'Operating expenses', 'Use the last twelve months where you have them. A missing line (management, repairs, reserves) is the most common way an NOI looks better than it is.', 'Deal Underwrite',
   [q('taxes', 'required'), q('insurance', 'required'), q('utilities'), q('rm', 'required'), q('mgmtPct', 'required'), q('payroll'), q('contract'), q('ga'), q('reserves')]);
 var EXIT = S('exit', 'Hold and exit', 'How long you keep it and what you assume it sells for. The exit cap rate moves the answer more than anything else here.', 'Deal Underwrite',
@@ -32,7 +35,7 @@ R.addWorkflow('acquisition', [
     { skippable:true, when:function(s){ return /value-add|opportunistic|redevelopment|lease-up/i.test(String(s.acqStrategy || '')) || Number(s.renoUnitsPerYear) > 0; } }),
   S('debt', 'Financing', 'The loan changes the return and the risk. Skip it and the returns shown are all-cash.', 'Debt', [q('debtEnabled'), q('loanPurpose'), q('lenderType'), q('acqLTV', 'required', { when:function(s){ return s.debtEnabled !== false; } }), q('debtRateType'), q('acqRate', 'required', { when:function(s){ return s.debtEnabled !== false && (!s.debtRateType || s.debtRateType === 'Fixed'); } }), q('debtIndexName', 'optional', { when:function(s){ return s.debtRateType === 'Floating'; } }), q('debtIndexTenor', 'optional', { when:function(s){ return (s.debtRateType === 'Floating' && (s.debtIndexName || 'SOFR') === 'SOFR') || s.debtRateType === 'Fixed (SOFR-based)'; } }), q('debtIndexRate', 'conditional', { when:function(s){ return s.debtRateType === 'Floating' || s.debtRateType === 'Fixed (SOFR-based)'; } }), q('debtSpread', 'conditional', { when:function(s){ return s.debtRateType === 'Floating' || s.debtRateType === 'Fixed (SOFR-based)'; } }), q('repayType'), q('acqAmort', 'optional', { when:function(s){ return s.debtEnabled !== false && String(s.repayType || '') !== 'Interest only'; } }), q('acqIO', 'optional', { when:function(s){ return !s.repayType || /Partial|then amortizing/.test(String(s.repayType)); } }), q('ioBasis', 'optional', { when:function(s){ return String(s.repayType) === 'Partial interest only'; } }), q('prepayLockoutMonths', 'optional', { when:function(s){ return s.debtEnabled !== false; } }), q('debtTerm'), q('acqOrigFee')], { skippable:true }),
   S('partners', 'Investors and LP / GP economics', 'How profit is shared once the equity is in: the preferred return LPs get first, then the hurdles where the split changes. Skip it to keep one investor who owns all of it.', 'Deal Underwrite',
-    [q('gpShare', 'optional'), q('pref'), q('hurdle2'), q('hurdle3'), q('t2LP'), q('t3LP'), q('t4LP')], { skippable:true }),
+    [q('gpShare', 'optional'), q('pref'), q('hurdle2', 'optional', { expectWhen:hasLpGp }), q('hurdle3'), q('t2LP', 'optional', { expectWhen:hasLpGp }), q('t3LP'), q('t4LP')], { skippable:true }),
   EXIT, TAXSTEP,
   S('decision', 'Decision thresholds', 'The lines the hold, refinance or sell tests are measured against. Without them the decision test has nothing to compare to. Skip to keep the standard ones.', 'Capital Allocation', [q('capRefiHeadroom'), q('capRefiDebtYield'), q('capSellCoE'), q('capSellNOIGrowth'), q('capKeepCoE')], { skippable:true }) ]);
 
