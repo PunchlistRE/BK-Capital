@@ -11364,7 +11364,10 @@ extend('Property CF','w1PropertyCF', function(o){
   o.main = ((o.main||'') + detail + cmp + unlev + monthly + recon
     + note('&#9432;','<b>Below-market / loss-to-lease</b> is not a modelled assumption in this engine, so no loss-to-lease line is '
       + 'shown. Mark-to-market exposure is available per unit on the Rent Roll lease-expiration schedule instead.'))
-    .replace(/<table class="fin(?=[" ])/g, '<table class="fin bk-pcf-t');   /* marks this page's statement tables for the print rules; no wrapper, so the panel-tabs builder sees the same top-level elements */
+    .replace(/<table class="fin(?=[" ])/g, '<table class="fin bk-pcf-t')
+    /* the annual line-item statements (not the variance, monthly or reconciliation tables) take the Cash Flow Report look (src/255): tagged here, and each section row becomes a label cell plus a spanning cell so the ruled label column is unbroken */
+    .replace(/<table class="fin bk-pcf-t([^>]*)>(<caption[^>]*>(?:[^<]*Annual|Unlevered Property Cash Flow)[\s\S]*?<\/table>)/g, function(m, cls, rest){
+      return '<table class="fin bk-pcf-t pcf-st2' + cls + '>' + rest.replace(/(<tr class="section"><td class="rowlabel"[^>]*?) colspan="(\d+)"([^>]*>[\s\S]*?<\/td>)(<\/tr>)/g, function(mm, h, n, tail, c){ return h + tail + '<td colspan="' + (Number(n) - 1) + '"></td>' + c; }); });   /* marks this page's statement tables for the print rules; no wrapper, so the panel-tabs builder sees the same top-level elements */
 });
 
 /* PRIORITY 1b - Operating Underwrite QC panel (bkCalc already returns all of it) */
@@ -40318,6 +40321,26 @@ html body #viewport .pf-tbl.pcf-st td.dim{ color:var(--ae-dim); font-size:11px; 
 html body #viewport .pf-tbl.pcf-st td.dim:first-of-type{ padding-left:18px; }
 html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:230px; }
 @media (max-width:760px){ html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:168px; } }
+
+/* the annual line-item statements lower on the page (Property Operating Cash Flow, Detailed Operating Pro Forma, Unlevered Property Cash Flow): same look */
+@media screen{
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2{ background:transparent; font-size:12px !important; border-collapse:collapse; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 caption{ font-weight:700; color:var(--ae-ink); text-align:left; padding:8px 0 6px; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 th, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td{ border:0 !important; background:transparent !important; padding:3px 9px; letter-spacing:0; color:var(--ae-ink); font-size:12px !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th{ font-weight:500; text-transform:none; vertical-align:bottom; white-space:nowrap; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th:not(:first-child){ background:var(--ae-head) !important; padding-top:6px; padding-bottom:6px; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th:first-child{ font-weight:600; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr > :first-child{ border-right:1px solid var(--ae-ink) !important; padding-right:14px; background:var(--surface,#fff) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td.v.bk-a-num, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td.neg{ color:inherit !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.section td{ font-weight:700; padding-top:12px; color:var(--bk-navy-2,#2c4a6b); text-transform:none; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.section td b{ letter-spacing:0; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tbody tr:not(.section):not(.subtotal):not(.grandtotal) td:first-child{ padding-left:22px; color:var(--ae-dim); }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal td, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td{ font-weight:600; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td{ font-weight:700; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal > :first-child, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal > :first-child{ box-shadow:none !important; }
+}
 </style>
 <script id="bk-textalign">/* TEXT READS LEFT, FIGURES READ RIGHT. src/123 right-aligns every editable value so a column of figures lines up on its last digit; a name, a suite, an address or a tenant read that way look broken.
    This marks the inputs that hold words (data-bk-txt): a grid's name fields (class "w"), and any input bound to a registry field of kind text. One late carve-out at the same specificity sets them left.

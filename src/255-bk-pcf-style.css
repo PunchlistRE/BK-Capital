@@ -19,3 +19,23 @@ html body #viewport .pf-tbl.pcf-st td.dim{ color:var(--ae-dim); font-size:11px; 
 html body #viewport .pf-tbl.pcf-st td.dim:first-of-type{ padding-left:18px; }
 html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:230px; }
 @media (max-width:760px){ html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:168px; } }
+
+/* the annual line-item statements lower on the page (Property Operating Cash Flow, Detailed Operating Pro Forma, Unlevered Property Cash Flow): same look */
+@media screen{
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2{ background:transparent; font-size:12px !important; border-collapse:collapse; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 caption{ font-weight:700; color:var(--ae-ink); text-align:left; padding:8px 0 6px; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 th, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td{ border:0 !important; background:transparent !important; padding:3px 9px; letter-spacing:0; color:var(--ae-ink); font-size:12px !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th{ font-weight:500; text-transform:none; vertical-align:bottom; white-space:nowrap; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th:not(:first-child){ background:var(--ae-head) !important; padding-top:6px; padding-bottom:6px; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 thead th:first-child{ font-weight:600; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr > :first-child{ border-right:1px solid var(--ae-ink) !important; padding-right:14px; background:var(--surface,#fff) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td.v.bk-a-num, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td.neg{ color:inherit !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.section td{ font-weight:700; padding-top:12px; color:var(--bk-navy-2,#2c4a6b); text-transform:none; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.section td b{ letter-spacing:0; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tbody tr:not(.section):not(.subtotal):not(.grandtotal) td:first-child{ padding-left:22px; color:var(--ae-dim); }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal td, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td{ font-weight:600; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td{ font-weight:700; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal > :first-child, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal > :first-child{ box-shadow:none !important; }
+}
