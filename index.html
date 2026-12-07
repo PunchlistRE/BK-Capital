@@ -23970,7 +23970,7 @@ var st = document.createElement('style'); st.id = 'pl-flow-css'; st.textContent 
    Specificity: the scope already holds an id; one :not(#bk-pdf) adds another, so these win over every older screen rule without !important races. */
 (function(){
 /* the design-system tokens (src/007-style.css); the fallbacks are the same light values, for a page that does not load the palette */
-var INK = 'var(--navy-900,#0e2a4a)', HEAD = 'var(--ds-accent,#12609f)', DIM = 'var(--ink-500,#566a80)', HAIR = 'var(--line-soft,#e6edf3)', BAND = 'var(--ds-band,#e9eff6)';
+var INK = 'var(--navy-900,#0e2a4a)', HEAD = 'var(--ds-accent,#12609f)', DIM = 'var(--ink-500,#566a80)', HAIR = 'var(--line-soft,#e6edf3)', BAND = 'var(--ds-band)';
 window.BK_PDF_TOKENS = { ink:INK, head:HEAD, dim:DIM, hair:HAIR, band:BAND };
 window.BK_PDF_STYLE = function(scope){
   var X = ':not(#bk-pdf)', T = scope + ' table.fin' + X, C = scope + ' .tbl-wrap' + X, R = [];
