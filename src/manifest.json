@@ -1380,6 +1380,11 @@
 "close": "</style>"
 },
 {
+"file": "256-bk-statement-tag.js",
+"open": "\n<script id=\"bk-statement-tag\">",
+"close": "</script>"
+},
+{
 "file": "249-bk-textalign.js",
 "open": "\n<script id=\"bk-textalign\">",
 "close": "</script>"

@@ -21,7 +21,7 @@ html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.p
 @media (max-width:760px){ html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:168px; } }
 
 /* the annual line-item statements lower on the page (Property Operating Cash Flow, Detailed Operating Pro Forma, Unlevered Property Cash Flow): same look */
-@media screen{
+@media screen and (min-width:761px){
 html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2{ background:transparent; font-size:12px !important; border-collapse:collapse; }
 html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 caption{ font-weight:700; color:var(--ae-ink); text-align:left; padding:8px 0 6px; }
 html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 th, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 td{ border:0 !important; background:transparent !important; padding:3px 9px; letter-spacing:0; color:var(--ae-ink); font-size:12px !important; }
@@ -37,5 +37,11 @@ html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 
 html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; }
 html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td{ font-weight:700; }
 html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
-html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal > :first-child, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal > :first-child{ box-shadow:none !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.subtotal > *, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tr.grandtotal > *{ box-shadow:none !important; background-image:none !important; }
+html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tbody tr.subtotal > td, html:where(:not(.bk-printing)) body #viewport table.fin.pcf-st2.pcf-st2.pcf-st2 tbody tr.grandtotal > td{ background-color:transparent !important; }
+}
+
+/* phone: the Year-1 Stabilized Operating Statement rows carry two or three value cells at half width each, which left the label no room (it wrapped one letter per line); the label takes its own full-width line and the values sit beneath it */
+@media screen and (max-width:760px){
+  html body #viewport .sheet-frame table.fin.bk-opstmt.bk-m-stack.bk-m-stack tr > td:first-child{ flex:1 0 100%; }
 }
