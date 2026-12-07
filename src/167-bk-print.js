@@ -59,6 +59,7 @@ var CSS = 'table.bk-measure-wrap td,table.bk-measure-wrap th{white-space:normal 
  + 'html body #viewport table.fin.fin.fin.fin.fin thead th,html body #viewport table.fin.fin.fin.fin.fin th{border:0 !important;border-bottom:1px solid #0e2a4a !important;border-radius:0 !important;box-shadow:none !important}html body #viewport table.fin.fin.fin.fin.fin tr>th:first-child,html body #viewport table.fin.fin.fin.fin.fin tr>td:first-child{border-right:1px solid #0e2a4a !important}html body #viewport table.fin.fin.fin.fin.fin td{border-bottom:1px solid #e3e8ee !important}html body #viewport .tbl-wrap.tbl-wrap.tbl-wrap{width:100% !important;max-width:100% !important}'
  + 'html body #viewport table.fin.fin.fin.fin.fin td{overflow-wrap:anywhere;word-break:normal;min-width:0}'
  + '}';
+CSS = CSS.slice(0, CSS.length - 1) + (window.BK_PDF_STYLE ? window.BK_PDF_STYLE('html body #viewport') : '') + '}';
 
 function sheetMeta(){
   var cur = safe(function(){ return currentSheet; }, ''), title = '', crumb = '', desc = '', fr = document.querySelector('#viewport .sheet-frame');
