@@ -1,11 +1,6 @@
-# Outstanding audit items (recorded 2026-12-06, branch claude/main-audit-fixes)
+# Outstanding audit items (updated 2026-12-07, `main` = `bd8fa0a`)
 
-Not complete. Status of the five suites run on this branch after 93f956d:
-
-- Passing: nav_keyboard_test (31/0), phone_layout_test (28/0), print_light_test (16/0), visual_polish_test (13/0).
-- Failing: table_standard_test (72 checks, 4 failures).
-- Unverified (timed out locally, not passing): table_fields_test, table_invariance_test.
-- Safari / WebKit: unverified (no WebKit in the test environment).
+Status: the only known failing section is 95 (`table_standard_test`, 72 checks, 4 failures, all "no column is crushed" at 390 px). It fails the same way on every `main` since 25607d5 and is tracked below; it is not new. `table_fields_test` (6/0) and `table_invariance_test` (8/0) were earlier recorded as unverified because of my own tool timeouts; they have since been run to completion and pass. Safari / WebKit remains unverified (no WebKit in the test environment).
 
 ## table_standard_test: "no column is crushed" at 390 px (acquisition and development, light and night)
 The same failure on main (25607d5, 13 crushed columns per deal); 93f956d fixed Depreciation Assumptions, 10 remain.

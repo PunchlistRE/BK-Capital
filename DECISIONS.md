@@ -23,6 +23,10 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 | D5 | No real AI provider and no deal figures leave the browser without separate approval | Confidentiality | `ROADMAP.md` |
 | D6 | Calculations are not changed to accommodate labeling | Preserve methodology | `ROADMAP.md` |
 
+| D7 | Cash Flow and Sources & Uses statements always show whole dollars; the type steps down to fit the widest figure (never thousands) | Owner request ("never thousands", 11 Nov); cf-whole integrated 12-07 | owner; PR #375 |
+| D8 | One shared PDF/print style (`src/143z`) built on the design tokens; a page that sets its own statement size (Property CF, 6.5 pt) is excluded from the shared type size | Consistent printed output without breaking Property CF's page count | owner approved 12-07; PR #376 |
+| D9 | PDF baselines were updated to the intended output rather than preserving the old page counts | Property CF is 8 pages (was 7); Credit Policy 2 pages (was 3) | owner, 12-07 |
+
 ## Design (details in `DESIGN_SYSTEM.md`)
 | # | Decision | Why | Source |
 |---|---|---|---|
@@ -45,4 +49,4 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 ## Open, undecided
 - The mobile table-standardization pass for 10 crushed columns (`audit/OUTSTANDING.md`).
 - Inputs and Overview sub-tabs: direction approved, the simplified Inputs preview not yet approved (`PROJECT_STATE.md`).
-- Whether to raise the CI per-section timeout for section 131.
+- Whether to raise the CI per-section timeout for section 131 (it passed on the latest runs; unconfirmed cause of the earlier timeout).
