@@ -29,7 +29,7 @@ Fail (known, tracked in `audit/OUTSTANDING.md`): `table_standard` 72 checks / 4 
 4. Reported earlier, not re-checked: large numbers in 131 px table boxes; KPI grid on phones; Property editor sub-tab wrapping on phones.
 5. PDF: Final Decision page (13) empty space; Debt and Cash Flow page-by-page review; Safari PDF; `pdf_regression` is not in the CI audit (run by hand after print changes); `audit/pdf_baseline/` stores page pictures for the first 6 pages of each output; phone report preview text is small.
 6. The commit that broke the phone Inputs table was never identified.
-7. `claude/valuation-wiring` is the one old branch left (nothing to extract; delete when the owner agrees): `docs/BRANCH_CLEANUP.md`.
+7. 261 merged/obsolete remote branches are listed in `docs/BRANCH_CLEANUP.md` but **not yet deleted** (the sandbox cannot delete branches): the owner runs `docs/delete_merged_branches.sh`. `claude/valuation-wiring` is kept (nothing to extract; delete when the owner agrees).
 
 ## Unfinished work
 - Overview and Inputs sub-tabs: approved direction (Overview: Summary / Projects / Shortcuts & Detail; Inputs: All + one tab per group with entered counts, generated from the analysis type, All identical to today). Simplified preview sent, **not yet approved**; previews first, one page at a time.
