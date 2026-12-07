@@ -157,7 +157,7 @@ html body #viewport .bk-wf3 table.rp-tbl{ table-layout:fixed; width:100% }
 html body #viewport .bk-wf3 table.rp-tbl td:first-child, html body #viewport .bk-wf3 table.rp-tbl th:first-child{ width:38%; white-space:normal }
 html body #viewport .bk-wf3 table.rp-tbl td, html body #viewport .bk-wf3 table.rp-tbl th{ padding-left:4px; padding-right:6px; font-size:11px }
 @media (max-width:900px){ html body #viewport .bk-wf3{ grid-template-columns:1fr } }
-html body #viewport table.bk-wf-cf td:first-child{ white-space:nowrap }
+html body #viewport table.bk-wf-cf td:first-child{ white-space:normal; overflow-wrap:anywhere }
 html body #viewport .bk-wf3 > table.rp-tbl{ width:100% !important; min-width:0 !important; table-layout:fixed !important }
 html body #viewport .bk-wf3 > table.rp-tbl td:first-child, html body #viewport .bk-wf3 > table.rp-tbl th:first-child{ width:40% !important }
 html body #viewport table.bk-wf-cf td, html body #viewport table.bk-wf-cf th{ padding-left:10px !important; padding-right:10px !important }
@@ -231,3 +231,9 @@ html body #viewport .bk-wideyrs .rp #rp-cashflow tbody tr:not(.sec):not(.sub):no
 html body #viewport .rp #rp-cashflow thead tr:nth-child(2) th:nth-last-child(-n+2), html body #viewport .rp #rp-su thead tr:nth-child(2) th:last-child{ background:var(--ae-head) !important; color:var(--ae-ink) !important; font-weight:700 !important; padding-top:5px !important; padding-bottom:5px !important }
 /* print: the figure type comes from the print fitter (sized to the widest figure), not from the on-screen size */
 @media print{ html body #viewport .bk-wideyrs .rp #rp-cashflow td, html body #viewport .bk-wideyrs .rp #rp-cashflow th, html body #viewport .bk-wideyrs .rp #rp-su td, html body #viewport .bk-wideyrs .rp #rp-su th{ font-size:inherit !important } }
+/* Waterfall Report structure tables: a text cell (label or hurdle description) wraps instead of running into the next column; figures (class r) stay on one line */
+html body #viewport .bk-wf3 table.rp-tbl td:not(.r), html body #viewport .bk-wf3 table.rp-tbl th:not(.r), html body #viewport .bk-wf3 table.rp-tbl td.tx{ white-space:normal; overflow-wrap:anywhere }
+/* Waterfall Report, Promote table: the tier name is short and the hurdle text ("10.00% IRR", "5.00% of profit") is long, so the hurdle column gets the room */
+html body #viewport .bk-wf3 > table.rp-tbl:nth-child(2) th:first-child, html body #viewport .bk-wf3 > table.rp-tbl:nth-child(2) td:first-child{ width:24% !important }
+html body #viewport .bk-wf3 > table.rp-tbl:nth-child(2) th:nth-child(2), html body #viewport .bk-wf3 > table.rp-tbl:nth-child(2) td:nth-child(2){ width:36% !important }
+html body #viewport .bk-wf3 > table.rp-tbl:nth-child(2) td:first-child, html body #viewport .bk-wf3 > table.rp-tbl:nth-child(2) th:first-child{ white-space:nowrap !important; overflow-wrap:normal !important; word-break:keep-all !important }
