@@ -1,22 +1,22 @@
 {
  "sheet-debt": {
-  "pages": 2,
+  "pages": 3,
   "size": [
    612,
    792
   ],
-  "words": 379,
-  "hash": "9acfb11641e13500",
+  "words": 561,
+  "hash": "75f4cebd81516c0b",
   "ink": 0
  },
  "investor-acq-7y": {
-  "pages": 9,
+  "pages": 13,
   "size": [
    612,
    792
   ],
-  "words": 3099,
-  "hash": "22ebcad77584729e",
+  "words": 3983,
+  "hash": "09d56cb782fc1a27",
   "ink": 9216
  },
  "investor-dev": {
@@ -25,8 +25,8 @@
    612,
    792
   ],
-  "words": 5617,
-  "hash": "2507fc63abb74401",
+  "words": 5626,
+  "hash": "3cecd31f9d59eb51",
   "ink": 9216
  },
  "waterfall-summary-acq": {
@@ -35,8 +35,8 @@
    612,
    792
   ],
-  "words": 493,
-  "hash": "b6a5f1d046dbe785",
+  "words": 519,
+  "hash": "7aa19169c29b63b2",
   "ink": 12
  },
  "sheet-depreciation": {
@@ -45,8 +45,8 @@
    612,
    792
   ],
-  "words": 657,
-  "hash": "2d87b23521664d82",
+  "words": 788,
+  "hash": "e473daf9423bd80f",
   "ink": 0
  },
  "sheet-credit-policy": {
@@ -55,18 +55,18 @@
    612,
    792
   ],
-  "words": 494,
-  "hash": "fb1c84aa7ea3a338",
+  "words": 512,
+  "hash": "8818d230494c0b9c",
   "ink": 0
  },
  "sheet-property-cf": {
-  "pages": 7,
+  "pages": 8,
   "size": [
    612,
    792
   ],
-  "words": 2797,
-  "hash": "8b39e8292356256a",
+  "words": 3040,
+  "hash": "6c4a5c0e9c775fdb",
   "ink": 0
  },
  "sheet-cash-flow-report": {
@@ -75,8 +75,8 @@
    612,
    792
   ],
-  "words": 605,
-  "hash": "0d724d6860bd0a55",
+  "words": 626,
+  "hash": "0df9b6fa88b1cd7d",
   "ink": 0
  },
  "sheet-sources-and-uses-report": {
@@ -85,18 +85,18 @@
    612,
    792
   ],
-  "words": 556,
-  "hash": "d440f170b0b46d2a",
+  "words": 578,
+  "hash": "5033ca42f114f4aa",
   "ink": 0
  },
  "sheet-waterfall-report": {
-  "pages": 3,
+  "pages": 2,
   "size": [
    612,
    792
   ],
-  "words": 1005,
-  "hash": "376c8208933f3035",
+  "words": 985,
+  "hash": "a5fa95ff5e1afdaa",
   "ink": 0
  },
  "sheet-valuation-report": {
@@ -105,8 +105,8 @@
    612,
    792
   ],
-  "words": 488,
-  "hash": "7e7169fba66ff385",
+  "words": 502,
+  "hash": "ed8f3f97adaddee7",
   "ink": 0
  }
 }

@@ -23973,7 +23973,7 @@ var st = document.createElement('style'); st.id = 'pl-flow-css'; st.textContent 
 var INK = 'var(--navy-900,#0e2a4a)', HEAD = 'var(--ds-accent,#12609f)', DIM = 'var(--ink-500,#566a80)', HAIR = 'var(--line-soft,#e6edf3)', BAND = 'var(--ds-band)';
 window.BK_PDF_TOKENS = { ink:INK, head:HEAD, dim:DIM, hair:HAIR, band:BAND };
 window.BK_PDF_STYLE = function(scope){
-  var X = ':not(#bk-pdf)', T = scope + ' table.fin' + X, C = scope + ' .tbl-wrap' + X, R = [];
+  var X = ':not(#bk-pdf)', T = scope + ' table.fin:not(.bk-pcf-t)' + X, C = scope + ' .tbl-wrap' + X, R = [];
   /* frames and fills go: the page is the frame */
   R.push(C + '{background:transparent !important;border:0 !important;box-shadow:none !important;width:100% !important;max-width:100% !important;overflow:visible !important}');
   R.push(scope + ' .main-col' + X + ',' + scope + ' .body-grid' + X + '{padding-left:0 !important;padding-right:0 !important;margin-left:0 !important;margin-right:0 !important}');
