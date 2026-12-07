@@ -1,5 +1,26 @@
 # AI handoff: BK Capital (Punchlist Capital underwriting platform)
 
+## FINAL HANDOFF, 2026-12-07 (read this section first; the rest of this file is the 2026-12-06 snapshot)
+
+**Start here:** `CLAUDE.md` (startup briefing) -> `PROJECT_STATE.md` -> `ARCHITECTURE.md` dependency map. Verify, do not trust: if a document and the code disagree, check which is right and fix the document.
+
+**State [VERIFIED 2026-12-07]**
+- `main` = `bd8fa0a` (merge of #376). No old work is stranded: every branch with unique work was integrated or reviewed (record: `docs/BRANCH_CLEANUP.md`). Remaining old branch: `claude/valuation-wiring` (nothing to extract).
+- Merged since the 12-06 snapshot: #373 docs, #374 Ask the Guide intents (test updated), #375 cf-whole + p1-1-nowrap + type-scale, #376 ds-reports + print-unify (shared PDF style 143z; PDF baselines updated with the owner's approval).
+- Full CI audit on `main`: @@CI@@
+- Known failing: only section 95 (`table_standard_test`, 4 assertions "no column is crushed" at 390 px; 10 columns listed in `audit/OUTSTANDING.md`). Deliberately deferred to one mobile table-standardization pass.
+- Not verified: Safari/WebKit; the Guide confirm-and-apply path; large numbers in 131 px boxes, KPI grid on phones, Property editor sub-tab wrapping (reported earlier, not re-checked).
+
+**Owner's working rules (full list in `CLAUDE.md` and `DECISIONS.md`):** edit `src/` not `index.html` and run `node build.js`; no unrelated changes; separate visual from calculation changes; never weaken a test; show previews before design changes; report real test counts; no merging or deploying without approval (the owner may say "merge"); never push to `main`; keep the owner's name and email private.
+
+**Needs the owner:** approve the Inputs tabs preview; decide about deleting `claude/valuation-wiring`; push the git tag `validation-baseline-2026-12` (on `eae16c7`; the sandbox cannot push tags); decide the CI section 131 timeout; approve a "polish" list.
+
+**Next priorities:** mobile table-standardization pass; Inputs tabs then Overview tabs (previews first); Guide confirm-and-apply tests; PDF review items and Safari verification.
+
+**Tooling limits:** `gh api` REST only (no GraphQL, no `gh pr`); no tag/refs API; no WebKit; foreground `sleep` blocked (use background loops with log files); some suites take 6-10 minutes (`guideask_test` 356 topics at 1.5 s each, `table_standard_test`, `table_fields_test`): run them in the background, never kill them early and call it a timeout.
+
+---
+
 > **This file is a dated snapshot with full evidence.** The living documents are `CLAUDE.md` (startup briefing), `PROJECT_STATE.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `DESIGN_SYSTEM.md` and `PROJECT_BIBLE.md`; a new session reads those, not this file, unless it needs the evidence.
 
 Written 2026-12-06 for the next AI (or engineer) taking over development. Read this first, then `ROADMAP.md`, `src/README.md` and `audit/README.md`.

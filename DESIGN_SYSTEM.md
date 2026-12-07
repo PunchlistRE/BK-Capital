@@ -31,6 +31,11 @@ Leave it as it was. The open project's card (toolbar, photo, name) sits above th
 - Drop-downs must show their longest label (phone form selects use 8 px side padding).
 - Print is always the light theme on US Letter with no ink in the 0.2 in margin ring (`print_light_test`).
 
+## Print and PDF
+- One shared style for sheet prints and the report pack: `src/143z-bk-pdf-style.js` (`BK_PDF_STYLE(scope)`), colors and sizes from the design tokens; plain headers with one rule, no cell fills, tables fill the page width, text wraps. Property CF keeps its own 6.5 pt statement type (excluded from the shared table size).
+- Cash Flow and Sources & Uses statements: whole dollars always; type steps down to the widest figure, scrolls sideways only below 7 px.
+- PDF output is checked by `audit/pdf_regression.js` (not part of the CI audit; run it by hand after any print change; baselines regenerate with `--update` and need the owner's approval).
+
 ## Color rules
 - New color literals fail `design_tokens_test` (ratchet in `audit/design_tokens_baseline.json`). Reuse tokens and existing colors; change a token's value rather than adding a color.
 - Contrast: symbols 3:1, strip text 4.5:1 (`verify_stage1_test`).
