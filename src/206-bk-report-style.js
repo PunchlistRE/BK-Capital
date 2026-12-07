@@ -7,6 +7,7 @@ function wrap(sheet){ var prev = RENDERERS[sheet]; if(typeof prev !== 'function'
 /* Cash Flow Report: the equity actually invested at close (Year 0) and what the levered IRR is calculated on */
 (function(){ var prev = RENDERERS['Cash Flow Report']; if(typeof prev !== 'function') return;
   RENDERERS['Cash Flow Report'] = function(){ var o = prev.apply(this, arguments); if(!o || typeof o.main !== 'string') return o;
+    if(o.main.indexOf('id="rp-cashflow-tenant"') >= 0) return o;   /* one tenant's cash flow: the property's equity line does not belong under it */
     try { var K = window.bkProFormaKit, D = K && K.build && K.build(); if(!D || !D.Y || !D.Y.length) return o;
       var M = function(v){ var a = Math.abs(v || 0), t = '$' + Math.round(a).toLocaleString('en-US'); return v < -0.5 ? '(' + t + ')' : t; }, close = -(Number(D.eq) || 0), yv = function(r, i){ return (r.cf || 0) + (i === 0 ? (Number(D.eq) || 0) : 0); }, tot = D.Y.reduce(function(t, r){ return t + (r.cf || 0); }, 0);   /* the kit's Year 1 carries the closing equity, shown here as Year 0 */
       var head = '<th class="r">Year 0</th>' + D.Y.map(function(r){ return '<th class="r">Year ' + r.y + '</th>'; }).join('') + '<th class="r">Total</th>';

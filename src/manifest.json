@@ -1365,6 +1365,16 @@
 "close": "</style>"
 },
 {
+"file": "253-bk-workspace.css",
+"open": "\n<style id=\"bk-workspace-css\">",
+"close": "</style>"
+},
+{
+"file": "254-bk-cf-detail.css",
+"open": "\n<style id=\"bk-cf-detail-css\">",
+"close": "</style>"
+},
+{
 "file": "249-bk-textalign.js",
 "open": "\n<script id=\"bk-textalign\">",
 "close": "</script>"

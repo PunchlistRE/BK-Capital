@@ -1,0 +1,55 @@
+/* CASH FLOW REPORT, LEVEL OF DETAIL. The controls and the by-tenant rows. By category (the report as it has always been) carries none of these classes, so it is styled exactly as before.
+   Tokens only: --ds-* colors, the control chrome from src/210, the sizes already in use. */
+#viewport .rp .rp-bar .cf-lab{ font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-500); font-weight:600; margin-right:2px; }
+#viewport .rp .rp-bar .cf-seg{ display:inline-flex; }
+#viewport .rp .rp-bar .cf-ctl{ display:inline-flex; align-items:center; gap:8px; }
+#viewport .rp .rp-bar.cf-lvl{ gap:8px 22px; padding-bottom:4px; }
+/* by-tenant rows: the group heading, then each tenant under it, set in from the parent line and tinted so the eye reads them as part of it */
+html body #viewport .rp .rp-tbl tr.cf-h td, html body #viewport .rp .rp-tbl tr.cf-t td{ background:color-mix(in srgb, var(--ds-accent) 7%, transparent); font-weight:400; color:var(--ink-700); }
+html body #viewport .rp .rp-tbl tr.cf-h td{ font-weight:500; color:var(--ink-900); }
+html body #viewport .rp .rp-tbl tr.cf-t td:first-child, html body #viewport .rp .rp-tbl tr.cf-h td:first-child{ box-shadow:inset 3px 0 0 color-mix(in srgb, var(--ds-accent) 45%, transparent); }
+html body #viewport .rp .rp-tbl tr.cf-h td:first-child{ padding-left:30px; }
+html body #viewport .rp .rp-tbl tr.cf-t td:first-child{ padding-left:34px; }
+html body #viewport .rp .rp-tbl tr.cf-t[data-in] td:first-child{ padding-left:52px; }
+/* the table sizes to its content here (the report's fixed layout gives the label column a fixed share and lets a long label run into the figures) */
+html body #viewport .rp #rp-cashflow[data-level]{ table-layout:auto; width:100%; }
+#rp-cashflow tr.cf-hide{ display:none; }
+/* the open/shut mark is drawn, not typed, so a copy or a CSV of the table carries labels only */
+#rp-cashflow td.cf-tg{ cursor:pointer; }
+#rp-cashflow td.cf-tg::before{ content:''; display:inline-block; width:0; height:0; margin-right:8px; vertical-align:middle; border:4px solid transparent; border-top-color:var(--ink-500); border-bottom:0; transition:transform .12s; }
+#rp-cashflow tr.cf-shut > td.cf-tg::before{ transform:rotate(-90deg); }
+#rp-cashflow .cf-btn:focus-visible{ outline:2px solid var(--ds-accent); outline-offset:2px; border-radius:2px; }
+#rp-cashflow .cf-src{ margin-left:8px; font-size:10px; font-weight:600; color:var(--ds-accent); background:var(--ds-accent-soft); border-radius:2px; padding:1px 6px; letter-spacing:.02em; white-space:nowrap; }
+@media (min-width:761px){
+  html body #viewport .rp #rp-cashflow[data-level] tbody td:first-child, html body #viewport .rp #rp-cashflow[data-level] thead th:first-child{ width:auto; min-width:260px; max-width:none; white-space:nowrap; }
+  html body #viewport .rp #rp-cashflow[data-level="ten"] tbody td:first-child, html body #viewport .rp #rp-cashflow[data-level="ten"] thead th:first-child{ min-width:360px; }
+}
+/* the ties note: a quiet strip above the table. Open it for the sum written out. */
+#viewport .rp .cf-tie{ margin:0 0 12px; border:1px solid var(--line); border-left:3px solid var(--ds-pos); border-radius:2px; color:var(--ink-700); line-height:1.5; }
+#viewport .rp .cf-tie.cf-tie-bad{ border-left-color:var(--ds-warn); }
+#viewport .rp .cf-tie > summary{ display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:9px 12px; cursor:pointer; list-style:none; }
+#viewport .rp .cf-tie > summary::-webkit-details-marker{ display:none; }
+#viewport .rp .cf-pill{ display:inline-block; font-size:10px; font-weight:700; letter-spacing:.04em; padding:2px 7px; border-radius:2px; text-transform:uppercase; background:var(--ds-pos-soft); color:var(--ds-pos); }
+#viewport .rp .cf-tie-bad .cf-pill{ background:var(--ds-warn-soft); color:var(--ds-warn); }
+#viewport .rp .cf-more{ margin-left:auto; color:var(--ds-accent); font-weight:600; font-size:12px; }
+#viewport .rp .cf-tie[open] .cf-more::after{ content:' (hide)'; }
+#viewport .rp .cf-tie-b{ padding:0 12px 12px; border-top:1px solid var(--line-soft); }
+#viewport .rp .cf-sum{ display:grid; grid-template-columns:auto auto; justify-content:start; gap:0; margin-top:8px; font-variant-numeric:tabular-nums; }
+#viewport .rp .cf-sl{ display:contents; }
+#viewport .rp .cf-sl > span{ padding:3px 0; white-space:nowrap; }
+#viewport .rp .cf-sl > span:first-child{ padding-right:24px; }
+#viewport .rp .cf-sl > span:last-child{ text-align:right; }
+#viewport .rp .cf-sl-t > span{ border-top:1px solid var(--ink-700); font-weight:700; }
+#viewport .rp .cf-tie-b p{ margin:8px 0 0; }
+@media (max-width:760px){
+  html body #viewport .rp #rp-cashflow[data-level] tbody td:first-child, html body #viewport .rp #rp-cashflow[data-level] thead th:first-child{ width:auto; white-space:nowrap; max-width:158px; min-width:158px; overflow:hidden; text-overflow:ellipsis; }
+  html body #viewport .rp .rp-tbl tr.cf-h td:first-child{ padding-left:22px; }
+  html body #viewport .rp .rp-tbl tr.cf-t td:first-child{ padding-left:22px; }
+  html body #viewport .rp .rp-tbl tr.cf-t[data-in] td:first-child{ padding-left:32px; }
+  #rp-cashflow .cf-src{ display:none; }
+  #viewport .rp .rp-bar .cf-ctl{ flex-wrap:wrap; }
+  #viewport .rp .cf-sum{ font-size:11px; }
+  #viewport .rp .cf-sl > span:first-child{ padding-right:12px; }
+  #viewport .rp .cf-sl > span{ white-space:normal; }
+}
+@media print{ #viewport .rp .cf-more{ display:none; } #viewport .rp .cf-tie > summary{ padding:6px 0; } }
