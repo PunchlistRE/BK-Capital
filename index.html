@@ -29682,6 +29682,8 @@ function splitKeep(t, groups){
     anchor.parentNode.insertBefore(c, anchor.nextSibling); anchor = c; });
   t.classList.add('bk-print-orig'); t.classList.remove('bk-print-clone');   /* a piece that is cut again is hidden like any original */
 }
+/* how many year columns one printed piece holds: a statement whose widest figure is 14+ characters (a ten-digit amount with its $ and commas) cannot print ten years across portrait Letter at a readable size, so it is cut into pieces that each repeat the labels */
+function yrsFor(t){ var w = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($\-]*[\d,.]+\)?$/.test(x) && x.length > w) w = x.length; }); return w >= 16 ? 4 : w >= 15 ? 5 : w >= 14 ? 7 : YEARS_PER_PAGE; }
 function splitYears(t, per){ per = per || YEARS_PER_PAGE;
   var hc = headCells(t), yr = []; hc.forEach(function(c, q){ if(/^\s*(?:Year|Yr)\s*\d+\s*$/i.test(c.textContent)) yr.push(q); });
   if(yr.length <= per || t.classList.contains('bk-print-clone')) return;
@@ -29694,8 +29696,10 @@ function fitTables(land){
   var px = land ? PAGE_PX.land : PAGE_PX.port;
   [].forEach.call(document.querySelectorAll('#viewport table.rp-tbl:not(.bk-print-orig), #viewport table.fin:not(.bk-print-orig)'), function(t){
     if(t.classList.contains('bk-pcf-t')) return;   /* a page that sets its own statement type size (Property CF) is not clamped here */
-    var cols = headCells(t).reduce(function(n, c){ return n + (c.colSpan || 1); }, 0); if(cols < 9) return;
-    var colW = (px - 190) / (cols - 1), fsPx = (colW - 6) / 6.6, cap = t.classList.contains('rp-tbl') ? 8.6 : 7, fs = Math.max(4.6, Math.min(cap, fsPx * (t.classList.contains('rp-tbl') ? 0.64 : 0.75)));
+    var cols = headCells(t).reduce(function(n, c){ return n + (c.colSpan || 1); }, 0);
+    var wid = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($\-]*[\d,.]+\)?%?$/.test(x) && x.length > wid) wid = x.length; });   /* the widest figure actually in the table (a ten-digit amount with its $, commas and brackets is 16 characters) */
+    if(cols < (wid >= 14 || t.classList.contains('bk-print-clone') ? 5 : 9)) return;
+    var colW = (px - 190) / (cols - 1), fsPx = (colW - 6) / Math.max(6.6, (wid + 1) * 0.62), cap = t.classList.contains('rp-tbl') ? (cols <= 6 ? 10 : 8.6) : 7, fs = Math.max(4.6, Math.min(cap, fsPx * (t.classList.contains('rp-tbl') ? 0.68 : 0.8)));
     t.classList.add('bk-print-fit'); t.style.setProperty('font-size', fs.toFixed(2) + 'pt', 'important'); });
 }
 /* any table still wider than the printable page (wide text tables, input grids, tables with a chip in every cell) is scaled to fit: its narrowest possible width is measured with wrapping allowed,
@@ -29750,7 +29754,7 @@ function prepare(){
   /* print-legacy (design-system phase 1): on screen a box in a table takes its width from the table standard; on paper it keeps the width its page declared
      (data-bk-pw holds that declaration), so printed pages are exactly as before. Phase 5 moves print onto the standard and removes this. */
   [].forEach.call(document.querySelectorAll('#viewport [data-bk-pw]'), function(el){ el.setAttribute('data-bk-pw-was', el.getAttribute('style') || ''); el.setAttribute('style', (el.getAttribute('style') || '') + ';' + el.getAttribute('data-bk-pw')); });
-  [].forEach.call(document.querySelectorAll('#viewport table.rp-tbl:not(#rp-year0), #viewport table.fin, #viewport table.pf-tbl'), function(t){ splitYears(t, t.classList.contains('rp-tbl') ? YEARS_PER_PAGE : (t.querySelector('.status-chip') || t.classList.contains('pf-tbl') ? 6 : 8));   /* a table with a status chip in every year cell needs wider columns */ });
+  [].forEach.call(document.querySelectorAll('#viewport table.rp-tbl, #viewport table.fin, #viewport table.pf-tbl'), function(t){ if(t.id === 'rp-year0' && yrsFor(t) === YEARS_PER_PAGE) return; splitYears(t, t.classList.contains('rp-tbl') ? yrsFor(t) : (t.querySelector('.status-chip') || t.classList.contains('pf-tbl') ? 6 : 8));   /* a table with a status chip in every year cell needs wider columns */ });
   var w = wide(), land = false; document.documentElement.classList.toggle('bk-print-wide', w >= 7); fitTables(land); fitWide(land);
   pageStyle = document.createElement('style'); pageStyle.id = 'bk-print-page'; pageStyle.textContent = '@page{size:letter ' + (land ? 'landscape' : 'portrait') + ';margin:12mm 11mm 18mm;' + (marginBoxes() ? footerBoxes(s.name) : '') + '}'; document.head.appendChild(pageStyle);
   document.querySelectorAll('input[type=text],input[type=number],input:not([type])').forEach(function(i){ if(i.value !== i.getAttribute('value')) i.setAttribute('value', i.value); });
@@ -34494,13 +34498,16 @@ function wrap(sheet){ var prev = RENDERERS[sheet]; if(typeof prev !== 'function'
         + '<div class="note" style="margin-top:6px">Year 0 is the equity paid at closing (price, closing costs and fees less the loan). The levered IRR (' + irr + ') is the XIRR of the dated monthly equity cash flows <b>including that Year 0 outflow on the closing date</b>; the years above are those months added up.</div></div>';
     } catch(e){}
     return o; }; })();
-/* when the widest figure (ten-million-dollar amounts on a long hold) cannot fit its year column, the statement is shown in thousands of dollars (a note says so) so every figure fits */
+/* the statement is always whole dollars; when the widest figure cannot fit its year column at the normal size, the type steps down (or the table scrolls) so every figure shows in full */
 function thousands(sheet){ var prev = RENDERERS[sheet]; if(typeof prev !== 'function') return;
   RENDERERS[sheet] = function(){ var o = prev.apply(this, arguments); if(!o || typeof o.main !== 'string') return o; var first = o.main.slice(0, o.main.indexOf('</table>') + 8), yrs = (first.match(/<th class="r">Year \d+<\/th>/g) || []).length, wid = 0; (o.main.match(/<td[^>]*class="[^"]*\br\b[^"]*"[^>]*>[($\-\d,)]+<\/td>/g) || []).forEach(function(t){ var x = t.replace(/<[^>]*>/g, ''); if(x.length > wid) wid = x.length; });
-    if(yrs > 10){ o.main = '<div class="bk-scrollyrs" style="--yrs:' + yrs + '">' + o.main + '</div>'; return o; }   /* more than ten years: whole dollars, the statement scrolls sideways */
-    if(!yrs || wid * 6.3 + 9 <= (1124 - 210) / (yrs + 2)) return o;   /* the widest figure fits its column: leave whole dollars */
-    o.main = '<div class="bk-wideyrs">' + o.main.replace(/(<td[^>]*class="[^"]*\br\b[^"]*"[^>]*>)(\(?-?\$?)([\d,]{5,})(\)?)(<\/td>)/g, function(m, a, pre, num, post, z){ var k = Math.round(Number(num.replace(/,/g, '')) / 1000); return a + pre + k.toLocaleString('en-US') + post + z; })
-      .replace(/>Dollars</, '>Dollars (thousands)<').replace(/(<div class="rp-s">)/, '$1<b>Figures in thousands of dollars.</b> ') + '</div>';
+    if(yrs > 10){ o.main = '<div class="bk-scrollyrs" style="--yrs:' + yrs + ';--colw:' + Math.max(100, Math.ceil((wid + 1) * 7.6 + 8)) + 'px">' + o.main + '</div>'; return o; }   /* more than ten years: whole dollars, the statement scrolls sideways */
+    if(!yrs) return o;
+    /* whole dollars always. The type steps down so the widest figure (up to ten digits, with its $ , and brackets) fits its year column; below 7px it keeps 7px and the statement scrolls sideways instead */
+    var avail = 1124 - 170, per = avail / (yrs + 2), fs = Math.floor(((per - 6) / ((wid + 1) * 0.6)) * 10) / 10;
+    if(fs >= 12.5) return o;
+    var scroll = fs < 7; fs = Math.max(7, fs);   /* 10 years or fewer fit down to 7px; only an extreme statement scrolls */
+    o.main = '<div class="bk-wideyrs' + (scroll ? ' bk-scrollyrs' : '') + '" style="--fs:' + fs + 'px;--yrs:' + yrs + '">' + o.main + '</div>';
     return o; }; }
 thousands('Cash Flow Report'); thousands('Sources and Uses Report');
 wrap('After-Tax Report'); wrap('Refinance Report');
@@ -39123,7 +39130,7 @@ html body #viewport .rp #rp-cashflow th:first-child, html body #viewport .rp #rp
 html body #viewport .rp #rp-cashflow td, html body #viewport .rp #rp-cashflow th, html body #viewport .rp #rp-su td, html body #viewport .rp #rp-su th{ padding-left:3px !important; padding-right:5px !important; font-size:11px }
 html body #viewport .rp #rp-cashflow td:first-child, html body #viewport .rp #rp-su td:first-child{ padding-left:10px !important; white-space:normal }
 html body #viewport .bk-wideyrs .rp #rp-cashflow th:first-child, html body #viewport .bk-wideyrs .rp #rp-cashflow td:first-child, html body #viewport .bk-wideyrs .rp #rp-su th:first-child, html body #viewport .bk-wideyrs .rp #rp-su td:first-child{ width:170px !important }
-html body #viewport .bk-wideyrs .rp #rp-cashflow td, html body #viewport .bk-wideyrs .rp #rp-cashflow th, html body #viewport .bk-wideyrs .rp #rp-su td, html body #viewport .bk-wideyrs .rp #rp-su th{ font-size:10px; padding-left:2px !important; padding-right:4px !important }
+html body #viewport .bk-wideyrs .rp #rp-cashflow td, html body #viewport .bk-wideyrs .rp #rp-cashflow th, html body #viewport .bk-wideyrs .rp #rp-su td, html body #viewport .bk-wideyrs .rp #rp-su th{ font-size:var(--fs,10px); padding-left:2px !important; padding-right:4px !important }
 html body #viewport .rp #rp-cashflow thead th, html body #viewport .rp #rp-su thead th{ white-space:normal }
 /* Home "Go to" shortcuts: one grid, equal-height cards, left-aligned title and a short description */
 html body #viewport .pl-acts{ display:flex !important; flex-wrap:wrap; gap:8px }
@@ -39168,7 +39175,7 @@ html:where(.bk-printing) body #viewport table.bk-mc th:nth-child(4), html:where(
 @media screen{ html body #viewport #rp-year0 th, html body #viewport #rp-year0 td{ padding-left:3px !important; padding-right:3px !important; font-size:11px !important } }
 /* holds over ten years: whole dollars at a readable width, the statement scrolls sideways with the label column held */
 html body #viewport .bk-scrollyrs{ overflow-x:auto; max-width:100% }
-html body #viewport .bk-scrollyrs table.rp-tbl{ table-layout:fixed; width:calc(210px + (var(--yrs) + 2) * 100px); min-width:100% }
+html body #viewport .bk-scrollyrs table.rp-tbl{ table-layout:fixed; width:calc(210px + (var(--yrs) + 2) * var(--colw, 100px)); min-width:100% }
 html body #viewport .bk-scrollyrs table.rp-tbl th:first-child, html body #viewport .bk-scrollyrs table.rp-tbl td:first-child{ position:sticky; left:0; z-index:1; background:var(--bk-card, #fff) }
 html body #viewport .bk-scrollyrs table#rp-year0{ table-layout:auto }
 /* in print nothing scrolls: the year pieces are already set to fit the page (src/167), so the box around them shows them whole */
@@ -39251,6 +39258,14 @@ html body #bk-kpibar .kb-s{ color:#CFE0F5 !important }
 
 /* a card's list ends without its own rule: the card's edge or the footer note under it is the one line (two lines 4 px apart under the last row before) */
 html body #viewport .metric-list > .metric-row:last-child{ border-bottom:0 !important; }
+/* the label column keeps its left padding when the figure columns are tightened, so the total-row accent bar never touches the text */
+html body #viewport .bk-wideyrs .rp #rp-cashflow th:first-child, html body #viewport .bk-wideyrs .rp #rp-cashflow td:first-child, html body #viewport .bk-wideyrs .rp #rp-su th:first-child, html body #viewport .bk-wideyrs .rp #rp-su td:first-child,
+html body #viewport .bk-scrollyrs .rp #rp-cashflow td:first-child, html body #viewport .bk-scrollyrs .rp #rp-cashflow th:first-child{ padding-left:14px !important }
+html body #viewport .bk-wideyrs .rp #rp-cashflow tbody tr:not(.sec):not(.sub):not(.tot) td:first-child, html body #viewport .bk-wideyrs .rp #rp-su tbody tr:not(.sec):not(.sub):not(.tot) td:first-child{ padding-left:22px !important }
+/* Total and Y1 % columns: header cells carry the same band as the Forecast headers, bold, so they stand out */
+html body #viewport .rp #rp-cashflow thead tr:nth-child(2) th:nth-last-child(-n+2), html body #viewport .rp #rp-su thead tr:nth-child(2) th:last-child{ background:var(--ae-head) !important; color:var(--ae-ink) !important; font-weight:700 !important; padding-top:5px !important; padding-bottom:5px !important }
+/* print: the figure type comes from the print fitter (sized to the widest figure), not from the on-screen size */
+@media print{ html body #viewport .bk-wideyrs .rp #rp-cashflow td, html body #viewport .bk-wideyrs .rp #rp-cashflow th, html body #viewport .bk-wideyrs .rp #rp-su td, html body #viewport .bk-wideyrs .rp #rp-su th{ font-size:inherit !important } }
 </style>
 <style id="bk-report-argus-css">/* Reports in the Argus layout (Reports > Cash Flow, Valuation, Tenant, Lease Schedule, Audit). Display only: the same rows, figures and order as before.
    Modelled on the Argus Enterprise Property Reports (Cash Flow, Detailed Lines) and Valuation Reports (Present Value, Valuation & Return Summary):
