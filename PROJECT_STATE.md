@@ -9,7 +9,7 @@ Last updated: 2026-12-07 against `main` = `bd8fa0a` (plus the docs PR that carri
 | Production | Vercel production deployment created for `bd8fa0a` at 02:25 UTC 12-07 (state verified below if filled) |
 | Open PRs | none except the docs PR that adds this file, if still open |
 | Build gate | `node build.js --check` and `--lint` pass |
-| Full CI audit on `main` | @@CI@@ |
+| Full CI audit on `main` | Latest completed runs: `5bc9ab6` failed only section 95 (known); `8a87e72` failed 95, 07 (input flow, passes 3/3 locally, treated as a flake) and 112 (Scenarios, fixed by this change). Run 47735464945 on `bd8fa0a` was still in progress at 03:15 UTC 12-07: **result not known**; the run on the merge commit of this docs change follows it. Check `gh api "repos/PunchlistRE/BK-Capital/actions/runs?branch=main&per_page=3"` and read any failing section before assuming it is the known 95. |
 
 ## Test status (local, on the final merged build, 2026-12-07)
 Pass: `print_years` 27/0, `print` 21/0, `print_light` 16/0, `print_parity` 11/0, `reports` 32/0, `summary` 73/0, `dev_reports` 16/0, `sources_uses` 25/0, `design_tokens` 6/0, `phone_layout` 28/0, `visual_polish` 13/0, `page_polish` 10/0, `table_fields` 6/0, `table_invariance` 8/0, `field_widths` 10/0, `verify_stage1` 36/0, `waterfall_summary` 19/0, `pdf_regression` 11 checked / 0 changed. Earlier on `main`: `guideask` 35/0, `guide_quick` 17/0, `guide_types` 6/0, `guide_card` 27/0, `guide_findings` 15/0, `guide_nav` 19/0, `nav_keyboard` 31/0, `editor` 23/0, `hub` 15/0.
