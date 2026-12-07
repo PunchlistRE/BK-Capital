@@ -145,8 +145,8 @@ function statement(D){
   function row(label, key, cls, opts){ opts = opts || {}; var vals = Y.map(function(r){ return typeof key === 'function' ? key(r) : r[key]; }), v1 = vals[0], vn = vals[n - 1], g = cagr(Math.abs(v1), Math.abs(vn), n - 1);
     var cell = function(v){ return '<td class="' + (v < 0 && !opts.plain ? 'neg' : '') + '">' + (opts.fmt ? opts.fmt(v) : F(v)) + '</td>'; };
     return '<tr class="' + (cls || '') + '"><td class="' + (cls ? '' : 'l') + '">' + label + '</td>' + vals.map(cell).join('') + '<td class="dim">' + (opts.noUnit ? '' : F(v1 / u)) + '</td><td class="dim">' + (opts.noPct ? '' : P(v1 / egi1)) + '</td><td class="dim">' + (opts.noG || g == null ? '' : P(g)) + '</td></tr>'; }
-  var sec = function(t){ return '<tr class="sec"><td colspan="' + (n + 4) + '">' + t + '</td></tr>'; };
-  var html = '<div class="tbl-wrap" style="overflow-x:auto"><table class="pf-tbl"><thead><tr>' + head + '</tr></thead><tbody>'
+  var sec = function(t){ return '<tr class="sec"><td>' + t + '</td><td colspan="' + (n + 3) + '"></td></tr>'; };
+  var html = '<div class="tbl-wrap" style="overflow-x:auto"><table class="pf-tbl pcf-st"><thead><tr>' + head + '</tr></thead><tbody>'
     + sec('Revenue') + row('Gross potential rent', 'gpr') + row('Vacancy', 'vac') + row('Bad debt and credit loss', 'bad') + (Y.some(function(r){ return r.ltl; }) ? row('Loss to lease and concessions', 'ltl') : '') + row('Other income', 'other')
     + row('Effective gross income', 'egi', 'sub')
     + sec('Operating expenses') + row('Real estate taxes', 'taxes') + row('Insurance', 'ins') + row('Operating costs (repairs, payroll, utilities, other)', 'ctrl') + row('Management fee', 'mgmt') + row('Total operating expenses', 'opex', 'sub')

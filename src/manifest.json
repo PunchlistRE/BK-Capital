@@ -1375,6 +1375,11 @@
 "close": "</style>"
 },
 {
+"file": "255-bk-pcf-style.css",
+"open": "\n<style id=\"bk-pcf-style-css\">",
+"close": "</style>"
+},
+{
 "file": "249-bk-textalign.js",
 "open": "\n<script id=\"bk-textalign\">",
 "close": "</script>"

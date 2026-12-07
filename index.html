@@ -24153,8 +24153,8 @@ function statement(D){
   function row(label, key, cls, opts){ opts = opts || {}; var vals = Y.map(function(r){ return typeof key === 'function' ? key(r) : r[key]; }), v1 = vals[0], vn = vals[n - 1], g = cagr(Math.abs(v1), Math.abs(vn), n - 1);
     var cell = function(v){ return '<td class="' + (v < 0 && !opts.plain ? 'neg' : '') + '">' + (opts.fmt ? opts.fmt(v) : F(v)) + '</td>'; };
     return '<tr class="' + (cls || '') + '"><td class="' + (cls ? '' : 'l') + '">' + label + '</td>' + vals.map(cell).join('') + '<td class="dim">' + (opts.noUnit ? '' : F(v1 / u)) + '</td><td class="dim">' + (opts.noPct ? '' : P(v1 / egi1)) + '</td><td class="dim">' + (opts.noG || g == null ? '' : P(g)) + '</td></tr>'; }
-  var sec = function(t){ return '<tr class="sec"><td colspan="' + (n + 4) + '">' + t + '</td></tr>'; };
-  var html = '<div class="tbl-wrap" style="overflow-x:auto"><table class="pf-tbl"><thead><tr>' + head + '</tr></thead><tbody>'
+  var sec = function(t){ return '<tr class="sec"><td>' + t + '</td><td colspan="' + (n + 3) + '"></td></tr>'; };
+  var html = '<div class="tbl-wrap" style="overflow-x:auto"><table class="pf-tbl pcf-st"><thead><tr>' + head + '</tr></thead><tbody>'
     + sec('Revenue') + row('Gross potential rent', 'gpr') + row('Vacancy', 'vac') + row('Bad debt and credit loss', 'bad') + (Y.some(function(r){ return r.ltl; }) ? row('Loss to lease and concessions', 'ltl') : '') + row('Other income', 'other')
     + row('Effective gross income', 'egi', 'sub')
     + sec('Operating expenses') + row('Real estate taxes', 'taxes') + row('Insurance', 'ins') + row('Operating costs (repairs, payroll, utilities, other)', 'ctrl') + row('Management fee', 'mgmt') + row('Total operating expenses', 'opex', 'sub')
@@ -40296,6 +40296,28 @@ html body #viewport .rp #rp-cashflow[data-level]{ table-layout:auto; width:100%;
   #viewport .rp .cf-sl > span{ white-space:normal; }
 }
 @media print{ #viewport .rp .cf-more{ display:none; } #viewport .rp .cf-tie > summary{ padding:6px 0; } }
+</style>
+<style id="bk-pcf-style-css">/* Property CF annual statement in the Cash Flow Report look (src/187): quiet band over the year headings, the label column ruled off from the figures,
+   bold slate section names, grey indented line items, a rule above each subtotal and above and below each total, negatives in the table ink (the parentheses already mark them).
+   Display only: same rows, figures and order. The markup keeps the pf-tbl class (print and the table audits key on it); pcf-st adds this look. */
+html body #viewport .pf-tbl.pcf-st{ background:transparent; font-size:12px; border-collapse:collapse; }
+html body #viewport .pf-tbl.pcf-st th, html body #viewport .pf-tbl.pcf-st td{ border:0 !important; padding:3px 7px; text-transform:none; letter-spacing:0; }
+html body #viewport .pf-tbl.pcf-st thead th{ background:transparent !important; color:var(--ae-ink); font-weight:500; font-size:12px; vertical-align:bottom; white-space:nowrap; }
+html body #viewport .pf-tbl.pcf-st thead th:not(:first-child){ background:var(--ae-head) !important; padding-top:6px; padding-bottom:6px; }
+html body #viewport .pf-tbl.pcf-st thead th:first-child{ font-weight:600; }
+html body #viewport .pf-tbl.pcf-st td{ background:transparent !important; color:var(--ae-ink); }
+html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ background:var(--surface,#fff) !important; border-right:1px solid var(--ae-ink) !important; padding-right:14px; }
+html body #viewport .pf-tbl.pcf-st td.neg, html body #viewport .pf-tbl.pcf-st tr.tot td.neg{ color:inherit !important; }
+html body #viewport .pf-tbl.pcf-st tr.sec td{ font-weight:700; padding-top:12px; color:var(--bk-navy-2,#2c4a6b); font-size:12px; }
+html body #viewport .pf-tbl.pcf-st tbody tr:not(.sec):not(.sub):not(.tot) td:first-child{ padding-left:22px; color:var(--ae-dim); }
+html body #viewport .pf-tbl.pcf-st tr.sub td, html body #viewport .pf-tbl.pcf-st tr.tot td{ color:var(--ae-ink); font-weight:600; }
+html body #viewport .pf-tbl.pcf-st tr.sub td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; }
+html body #viewport .pf-tbl.pcf-st tr.tot td{ font-weight:700; }
+html body #viewport .pf-tbl.pcf-st tr.tot td:not(:first-child){ border-top:1px solid var(--ae-ink) !important; border-bottom:1px solid var(--ae-ink) !important; }
+html body #viewport .pf-tbl.pcf-st td.dim{ color:var(--ae-dim); font-size:11px; }
+html body #viewport .pf-tbl.pcf-st td.dim:first-of-type{ padding-left:18px; }
+html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:230px; }
+@media (max-width:760px){ html body #viewport .pf-tbl.pcf-st th:first-child, html body #viewport .pf-tbl.pcf-st td:first-child{ min-width:168px; } }
 </style>
 <script id="bk-textalign">/* TEXT READS LEFT, FIGURES READ RIGHT. src/123 right-aligns every editable value so a column of figures lines up on its last digit; a name, a suite, an address or a tenant read that way look broken.
    This marks the inputs that hold words (data-bk-txt): a grid's name fields (class "w"), and any input bound to a registry field of kind text. One late carve-out at the same specificity sets them left.
