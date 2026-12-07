@@ -20,7 +20,7 @@ Fail (known, tracked in `audit/OUTSTANDING.md`): `table_standard` 72 checks / 4 
 - #373 `5bc9ab6` docs: handoff and project knowledge system.
 - #374 `8a87e72` Ask the Guide intents (how-to, diagnosis, definitions) with the test updated. The full audit on it then showed section 112 (Scenarios) failing for the same reason (a how-do-I question now answers as "How to: <topic>"): fixed in the final handoff PR (`scenarios_test` 45/0). Section 07 (input flow) failed once in CI and passed 3 of 3 locally (17/0): treated as a timing flake, watch it.
 - #375 `9c2081f` cf-whole (whole-dollar Cash Flow and S&U), p1-1-nowrap (Waterfall Report wrapping), type-scale.
-- #376 `bd8fa0a` ds-reports and print-unify (shared PDF style `src/143z`), PDF baselines updated, Property CF keeps its 6.5 pt type.
+- #376 `bd8fa0a` ds-reports and print-unify (shared PDF style `src/143z`), PDF baselines updated. The full audit on it failed section 137 (`pcf_print_test`: 0.8-3.7 pt past the right margin and a near-blank page on Property CF): fixed afterwards by excluding the Property CF sheet from the shared style (Property CF back to 7 pages, baseline restored; `pcf_print_test` 88/0).
 
 ## Known bugs / open items
 1. 10 crushed columns at 390 px in other tables (`audit/OUTSTANDING.md`); plan: one mobile table-standardization pass.
