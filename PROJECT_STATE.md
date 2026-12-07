@@ -18,7 +18,7 @@ Fail (known, tracked in `audit/OUTSTANDING.md`): `table_standard` 72 checks / 4 
 ## Recently merged (this and the previous session)
 - #370 `f16699c` main audit fixes, Home card above list, form alignment. #371 `5c109bd` sidebar sizing/status colors. #372 `d8c0af0` Inputs stacked cards on a phone.
 - #373 `5bc9ab6` docs: handoff and project knowledge system.
-- #374 `8a87e72` Ask the Guide intents (how-to, diagnosis, definitions) with the test updated.
+- #374 `8a87e72` Ask the Guide intents (how-to, diagnosis, definitions) with the test updated. The full audit on it then showed section 112 (Scenarios) failing for the same reason (a how-do-I question now answers as "How to: <topic>"): fixed in the final handoff PR (`scenarios_test` 45/0). Section 07 (input flow) failed once in CI and passed 3 of 3 locally (17/0): treated as a timing flake, watch it.
 - #375 `9c2081f` cf-whole (whole-dollar Cash Flow and S&U), p1-1-nowrap (Waterfall Report wrapping), type-scale.
 - #376 `bd8fa0a` ds-reports and print-unify (shared PDF style `src/143z`), PDF baselines updated, Property CF keeps its 6.5 pt type.
 
