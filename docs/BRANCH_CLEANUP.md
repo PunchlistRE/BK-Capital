@@ -1,6 +1,8 @@
 # Remote branch record (2026-12-07, `main` = `bd8fa0a`)
 
-Final state of the branch cleanup. Every branch was reviewed against `main`; work that was worth keeping is in `main`. Deleted branches are listed with their last tip SHA so any of them can be restored (`git push origin <sha>:refs/heads/<branch>`; GitHub keeps the commits).
+**Status: not yet deleted.** The agent sandbox cannot delete remote branches (the proxy blocks `git push --delete` and the refs API). Run `docs/delete_merged_branches.sh` on a machine with push rights; it removes the "Safe to delete" branches below and keeps `claude/valuation-wiring`. Branches created later in this work (`claude/integrate-cf-whole`, `claude/integrate-pdf`, `claude/final-handoff`, `claude/guide-ask-fix`, `claude/branch-cleanup-script`) are merged into `main` and are in the script too.
+
+Final state of the branch review. Every branch was reviewed against `main`; work that was worth keeping is in `main`. Branches are listed with their last tip SHA so any of them can be restored (`git push origin <sha>:refs/heads/<branch>`; GitHub keeps the commits).
 
 ## Branches that held work not in `main`, and what happened
 | Branch | Outcome |
@@ -12,9 +14,9 @@ Final state of the branch cleanup. Every branch was reviewed against `main`; wor
 | `claude/ds-reports` | Merged, PR #376 `bd8fa0a`: sheet PDFs and prints on one shared style (`src/143z`). The Property CF sheet is excluded from the shared style (it keeps its own 6.5 pt layout; section 137 caught the first version). PDF baselines updated with the owner's approval. |
 | `claude/print-unify` | Merged, PR #376: the piecemeal print table rules in `src/167` were removed in favour of 143z. |
 | `claude/valuation-wiring` | **Kept (not deleted).** No common ancestor with `main`; every one of its 1,812 function and window definitions already exists on `main`, and its registry still marks Business Valuation `live:false` (older state). Nothing to extract. Tip `9aec2f1179688cccd2c9b85a4b4f66c034a6f405`. Delete it when the owner agrees. |
-| `claude/rentroll-validation` | Nothing unique (`git cherry`). Deleted. |
+| `claude/rentroll-validation` | Nothing unique (`git cherry`). Safe to delete. |
 
-## Deleted branches (tip SHA, reason)
+## Safe to delete (tip SHA, reason)
 | Branch | Tip | Reason |
 |---|---|---|
 | `claude/actuals` | `63d9974235b7` | squash-merged: PR 156 head = tip |
