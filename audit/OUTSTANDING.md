@@ -1,23 +1,6 @@
-# Outstanding audit items (updated 2026-12-07, `main` = `bd8fa0a`)
+# Outstanding audit items (updated 2026-12-12)
 
-Status: the only known failing section is 95 (`table_standard_test`, 72 checks, 4 failures, all "no column is crushed" at 390 px). It fails the same way on every `main` since 25607d5 and is tracked below; it is not new. `table_fields_test` (6/0) and `table_invariance_test` (8/0) were earlier recorded as unverified because of my own tool timeouts; they have since been run to completion and pass. Safari / WebKit remains unverified (no WebKit in the test environment).
+Status: section 95 (`table_standard_test`) was the only known failing section (72 checks, 4 failures, "no column is crushed" at 390 px). It is fixed on the working branch: 72 checks, 0 failures (see the first section). Not yet on `main`; until it merges, `main`'s nightly still shows the 4 failures. `table_ratchet_test` has 3 failures that are identical on `main` and with the fix (the screen-rule and `!important` ratchet), and remain open.
 
-## table_standard_test: "no column is crushed" at 390 px (acquisition and development, light and night)
-The same failure on main (25607d5, 13 crushed columns per deal); 93f956d fixed Depreciation Assumptions, 10 remain.
-Deferred to a dedicated mobile table-standardization pass. Do not fix one column at a time.
-
-Acquisition deal:
-- Depreciation / Allocation Without Cost Segregation: "(Residential)" needs 67, has 61
-- Debt / Sizing Constraints - Which One: "Maximum" 52/48, "Sized" 30/8
-- Returns / Key Economics at Exit: "Closing" 40/37
-- Sponsor CF / Project Economics - unaffected: "Acquisition" 60/26
-- Reverse Solve / Solve A: "REQUIRED" 55/47
-- IC Memo / Break-Even and Stress Cushions: "stabilized" 51/4
-
-Development deal:
-- Depreciation / Allocation Without Cost Segregation: "(Residential)" 67/61
-- Debt / Construction Facility Sizing: "Upfront" 41/8, "Loan-to-Stabilized-Value" 134/111, "CONSTRUCTION" 90/14, "Capitalized" 60/53
-- Sponsor CF / Development-Deal Sponsor Fees: "Management" 70/35
-- Sponsor CF / Sponsor Economics - on the current deal (entry truncated in the test output)
-
-The test prints only the first entries; widen `agg.crushed.slice(0, 5)` to see all.
+## table_standard_test: "no column is crushed" at 390 px: FIXED on the working branch (2026-12-12)
+Root cause (one rule, not ten columns): in the phone stacked-row layout (`table.fin.bk-m-stack`) the label cell has `flex:1 1 0; min-width:0`, so a label with a status chip or a full-width value cell beside it was squeezed to 0 to 48 px and its words broke letter by letter; a note cell with no class also took the first line ahead of the label. Fix in `src/250-bk-mobile-polish.css` (phone only, appended `@media (max-width:760px)` block): the label's minimum is its longest word, and note / description cells wrap to their own line beneath the value. Ten tables affected on each deck: Depreciation allocation, Debt sizing constraints, Debt construction facility sizing, Returns key economics at exit, Sponsor CF project economics and fees, Reverse Solve, IC Memo break-even. Result: `table_standard` 72/0 (was 72/4); `phone_layout` 28/0, `visual_polish` 13/0, `table_invariance` 8/0, `table_fields` 10/0, `inputs_index` 21/0, `guide_states` 35/0. No figures, labels or calculations changed.

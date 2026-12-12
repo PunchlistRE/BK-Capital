@@ -28,7 +28,7 @@ Local commits, not pushed, not merged (the owner has not approved the Guide chan
 
 ## Test status (local, on the final merged build, 2026-12-07)
 Pass: `print_years` 27/0, `print` 21/0, `print_light` 16/0, `print_parity` 11/0, `reports` 32/0, `summary` 73/0, `dev_reports` 16/0, `sources_uses` 25/0, `design_tokens` 6/0, `phone_layout` 28/0, `visual_polish` 13/0, `page_polish` 10/0, `table_fields` 6/0, `table_invariance` 8/0, `field_widths` 10/0, `verify_stage1` 36/0, `waterfall_summary` 19/0, `pdf_regression` 11 checked / 0 changed, `pcf_print` 88/0, `scenarios` 45/0 (these on the final build `fcd80e4`). Earlier on `main`: `guideask` 35/0, `guide_quick` 17/0, `guide_types` 6/0, `guide_card` 27/0, `guide_findings` 15/0, `guide_nav` 19/0, `nav_keyboard` 31/0, `editor` 23/0, `hub` 15/0.
-Fail (known, tracked in `audit/OUTSTANDING.md`): `table_standard` 72 checks / 4 failures, all "no column is crushed" at 390 px.
+`table_standard` was 72 checks / 4 failures ("no column is crushed" at 390 px); fixed on the working branch (12 Dec): 72/0. `table_ratchet` 3 failures are identical on `main` and open (`audit/OUTSTANDING.md`).
 
 ## Recently merged (this and the previous session)
 - #370 `f16699c` main audit fixes, Home card above list, form alignment. #371 `5c109bd` sidebar sizing/status colors. #372 `d8c0af0` Inputs stacked cards on a phone.
@@ -38,7 +38,7 @@ Fail (known, tracked in `audit/OUTSTANDING.md`): `table_standard` 72 checks / 4 
 - #376 `bd8fa0a` ds-reports and print-unify (shared PDF style `src/143z`), PDF baselines updated. The full audit on it failed section 137 (`pcf_print_test`: 0.8-3.7 pt past the right margin and a near-blank page on Property CF): fixed afterwards by excluding the Property CF sheet from the shared style (Property CF back to 7 pages, baseline restored; `pcf_print_test` 88/0).
 
 ## Known bugs / open items
-1. 10 crushed columns at 390 px in other tables (`audit/OUTSTANDING.md`); plan: one mobile table-standardization pass.
+1. `table_ratchet_test`: 3 failures, identical on `main` (screen rules keyed on column-count classes, status-label styling outside src/209, `!important` count); `audit/OUTSTANDING.md`.
 2. CI section 131 hit its 1500 s limit once; unconfirmed cause (runner load).
 3. Safari/WebKit unverified.
 4. Reported earlier, not re-checked: large numbers in 131 px table boxes; KPI grid on phones; Property editor sub-tab wrapping on phones.

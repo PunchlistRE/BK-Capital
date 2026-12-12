@@ -113,3 +113,10 @@
   /* a four-column input table (Field, Value, Basis / Timing, Status): the Basis / Timing note sits on its own line under the value, so it no longer squeezes the field label into a column narrower than one word ("Reimbursement", "Depreciable") */
   html body #viewport .sheet-frame table.fin.bk-grid4.bk-m-stack.bk-m-stack tr:has(td.v) > td[data-bk-align="text"]:nth-child(3){ order:4; flex:1 0 100%; width:100% !important; max-width:100%; padding:6px 0 0 !important; font-size:12px; line-height:1.3; color:var(--muted,#566a80); }
 }
+
+@media (max-width:760px){
+  /* a stacked row whose table has a note or description cell beside a label and a value (Debt sizing constraints, Returns key economics, Sponsor project economics, and the like): the note took the first line with the label and the chip, squeezing the label to a few pixels so its words broke letter by letter. The note now sits on its own line beneath the value, the way the label / chip / field pattern above already places the other cells. */
+  /* the label's zero flex basis let it sit on the same line as a full-width value cell and shrink to nothing (Returns key economics: the label broke letter by letter). Its minimum is now its longest word, so the full-width value wraps beneath it. */
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr > td:first-child{ min-width:min-content; }
+  html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr > td:not(:first-child):not(.v):not(.bk-col-chip):not(.bk-uom){ order:4; flex:1 0 100%; text-align:left !important; font-size:12px; color:var(--ink-500,#566577); padding:2px 0 0 !important; }
+}
