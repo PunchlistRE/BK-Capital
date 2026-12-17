@@ -5,6 +5,20 @@
 .bk-ox-g{ margin-bottom:var(--ds-s4); }
 .bk-ox-g h3{ margin:0 0 var(--ds-s2); font-size:var(--ds-t-l); }
 .bk-ox-g h3 small{ font-weight:400; margin-left:var(--ds-s2); }
-.bk-ox-i{ display:flex; justify-content:space-between; align-items:center; gap:var(--ds-s3); padding:var(--ds-s2) 0; border-top:1px solid var(--ds-bar); }
+.bk-ox-i{ display:flex; justify-content:space-between; align-items:center; gap:var(--ds-s3); padding:var(--ds-s2) 0; border-top:1px solid var(--ds-bar); cursor:pointer; }
 .bk-ox-i > div{ flex:1; min-width:0; }
 .bk-ox-i small{ display:block; }
+
+/* the job tabs, the package header, whole-row opening (the Open buttons are gone) */
+.bk-ox-tabs{ display:flex; flex-wrap:wrap; gap:var(--ds-s2) var(--ds-s5); border-bottom:1px solid var(--ds-bar); margin-bottom:var(--ds-s3); }
+.bk-ox-tabs a{ padding:var(--ds-s2) 0; margin-bottom:-1px; font-weight:600; text-decoration:none; border-bottom:2px solid transparent; opacity:.72; }
+.bk-ox-tabs a.on{ opacity:1; border-bottom-color:currentColor; }
+.bk-ox-hd{ display:flex; justify-content:space-between; align-items:center; gap:var(--ds-s4); margin-bottom:var(--ds-s2); }
+.bk-ox-hd .bk-ox-lead{ margin:0; max-width:640px; }
+.bk-ox-compile{ white-space:nowrap; }
+.bk-ox-n{ width:1.6em; text-align:right; opacity:.6; font-variant-numeric:tabular-nums; flex:none; }
+.bk-ox-go{ flex:none; font-size:1.4em; opacity:.5; }
+.bk-ox-i:hover{ background:rgba(127,127,127,.08); }
+.bk-ox-i:focus-visible{ outline:2px solid currentColor; outline-offset:-2px; }
+.bk-ox-ft{ margin:var(--ds-s3) 0 0; opacity:.7; }
+@media (max-width:640px){ .bk-ox-hd{ flex-direction:column; align-items:flex-start; } .bk-ox-compile{ width:100%; } }

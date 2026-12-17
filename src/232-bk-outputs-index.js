@@ -81,13 +81,38 @@ window.bkOutputWords = function(sheet){ var w = ''; OUT.forEach(function(g){ g.i
 window.bkOutputAnswers = function(sheet){ var a = ''; OUT.forEach(function(g){ g.items.forEach(function(it){ if(it[0] === sheet) a = it[1]; }); }); return a; };
 window.bkOutputGo = function(sheet){ if(typeof showSheet === 'function') showSheet(sheet); try { window.scrollTo(0, 0); } catch(e){} };
 
-function page(){ var ix = window.bkOutputsIndex(), n = ix.reduce(function(t, g){ return t + g.items.length; }, 0);
+/* PACKAGES: the directory opens on the job, not the catalogue. Each package is the set of reports one audience is sent, in the order they are sent, drawn from the same entries below (nothing is a separate copy);
+   "Compile this package" builds exactly that set with the report pack (src/195, scope pkg:<id>). A report that does not apply to this deal is left out of its package, as it is left out of the list. Internal review is for
+   working, not sending, so it has no compile button. */
+var PKG = [
+  { id:'investor', label:'Investor', q:'What an investor is sent: how the property performs, what it returns and how the cash is split.', compile:true, sheets:['Cash Flow Report', 'Sources and Uses Report', 'Valuation Report', 'After-Tax Report', 'Waterfall Report', 'Investors'] },
+  { id:'lender', label:'Lender', q:'What a lender asks for: the loan, how safely it is covered, and what secures it.', compile:true, sheets:['Cash Flow Report', 'Debt', 'Debt Schedule', 'Covenant Monitor', 'Sources and Uses Report', 'Property Valuation Report', 'Rent Roll Report'] },
+  { id:'committee', label:'Investment committee', q:'What the committee reads: the case for the deal, its value and returns, and how it holds up.', compile:true, sheets:['IC Memo', 'Valuation Report', 'Returns', 'Sensitivity', 'Probability-Weighted', 'Sources and Uses Report'] },
+  { id:'internal', label:'Internal review', q:'For working the deal: the operating statements and the tools that test the price.', compile:false, sheets:['Property CF', 'Operating Underwrite', 'Budget vs Actual', 'Rent Roll Report', 'Debt Capacity', 'Reverse Solve', 'Deal Optimizer'] }
+];
+window.BK_OUTPUT_PACKAGES = PKG;
+function pkgItems(p){ return p.sheets.filter(shown).map(function(sh){ return { sheet:sh, label:label(sh), answers:window.bkOutputAnswers(sh) }; }); }
+window.bkOutputPackages = function(){ return PKG.map(function(p){ return { id:p.id, label:p.label, q:p.q, compile:p.compile, items:pkgItems(p) }; }).filter(function(p){ return p.items.length > 1; }); };
+window.bkOutputPackage = function(id){ var p = window.bkOutputPackages().filter(function(x){ return x.id === id; })[0]; return p ? { id:p.id, label:p.label, sheets:p.items.map(function(i){ return i.sheet; }) } : null; };
+var tab = null;   /* the open tab: a package id, or 'all'; the first package the first time */
+window.bkOxPick = function(id){ tab = id; if(typeof showSheet === 'function') showSheet('Outputs Index'); };
+window.bkOutputRowKey = function(e, sheet){ if(e.target !== e.currentTarget) return; if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); window.bkOutputGo(sheet); } };
+function row(it, n){ var q = esc(it.sheet).replace(/'/g, "\\'");
+  return '<div class="bk-ox-i" data-bk-out="' + esc(it.sheet) + '" role="link" tabindex="0" aria-label="Open ' + esc(it.label) + '" onclick="bkOutputGo(\'' + q + '\')" onkeydown="bkOutputRowKey(event,\'' + q + '\')">'
+    + (n ? '<span class="bk-ox-n">' + n + '</span>' : '') + '<div><b>' + esc(it.label) + '</b><small>' + esc(it.answers) + '</small></div><span class="bk-ox-go" aria-hidden="true">&#8250;</span></div>'; }
+function page(){ var ix = window.bkOutputsIndex(), n = ix.reduce(function(t, g){ return t + g.items.length; }, 0), pk = window.bkOutputPackages();
+  if(tab !== 'all' && !pk.some(function(p){ return p.id === tab; })) tab = pk.length ? pk[0].id : 'all';
   var s = bkLoad() || {}, an = safe(function(){ return window.BKReg.of(s); }, null), dev = /develop/i.test(String(s.dealType || '')), kind = (an && an.name ? an.name : dev ? 'Development' : 'Acquisition');
   var scope = dev ? 'This is a development deal: its construction and lease-up outputs are listed under Development.' : 'Development outputs (budget, schedule, lease-up, draws, residual land) apply to development deals and are not listed for this one.';
-  var h = '<div class="bk-ox"><p class="bk-ox-lead">Every output this deal produces, by the question it answers. Each opens where it already lives; nothing here is a separate copy. <b>' + esc(kind) + '</b>: ' + n + ' outputs apply. ' + esc(scope) + '</p>';
-  h += '<div class="bk-ox-jump">' + ix.map(function(g){ return '<a href="#ox-' + g.id + '" onclick="document.getElementById(\'ox-' + g.id + '\').scrollIntoView();return false">' + esc(g.label) + '</a>'; }).join('') + '</div>';
-  ix.forEach(function(g){ h += '<section class="bk-ox-g" id="ox-' + g.id + '"><h3>' + esc(g.label) + ' <small>' + esc(g.q) + '</small></h3>' + g.items.map(function(it){
-    return '<div class="bk-ox-i" data-bk-out="' + esc(it.sheet) + '"><div><b>' + esc(it.label) + '</b><small>' + esc(it.answers) + '</small></div><button type="button" class="bk-btn" onclick="bkOutputGo(\'' + esc(it.sheet).replace(/'/g, "\\'") + '\')">Open</button></div>'; }).join('') + '</section>'; });
-  return { title:'Output directory', crumbs:'Reports', desc:'Every report and analysis this deal produces, by the question it answers.', meta:{}, sidebar:'', main:h + '</div>' }; }
+  var tabs = pk.map(function(p){ return { id:p.id, label:p.label }; }).concat([{ id:'all', label:'All reports' }]);
+  var h = '<div class="bk-ox"><div class="bk-ox-tabs" role="tablist">' + tabs.map(function(t){ return '<a href="#" role="tab" aria-selected="' + (t.id === tab) + '" class="' + (t.id === tab ? 'on' : '') + '" onclick="bkOxPick(\'' + t.id + '\');return false">' + esc(t.label) + '</a>'; }).join('') + '</div>';
+  var P = pk.filter(function(p){ return p.id === tab; })[0];
+  if(P){ h += '<div class="bk-ox-hd"><p class="bk-ox-lead">' + esc(P.q) + '</p>' + (P.compile ? '<button type="button" class="bk-btn pri bk-ox-compile" onclick="bkPackOpen(\'pkg:' + P.id + '\')">Compile this package &middot; ' + P.items.length + ' reports</button>' : '') + '</div>';
+    h += P.items.map(function(it, i){ return row(it, i + 1); }).join('') + '<p class="bk-ox-ft">A row opens that report. Every other output this deal produces is under All reports.</p>'; }
+  else {
+    h += '<div class="bk-ox-hd"><p class="bk-ox-lead">Every output this deal produces, by the question it answers. Each opens where it already lives; nothing here is a separate copy. <b>' + esc(kind) + '</b>: ' + n + ' outputs apply. ' + esc(scope) + '</p><button type="button" class="bk-btn pri bk-ox-compile" onclick="bkPackOpen(\'full\')">Compile full property report</button></div>';
+    h += '<div class="bk-ox-jump">' + ix.map(function(g){ return '<a href="#ox-' + g.id + '" onclick="document.getElementById(\'ox-' + g.id + '\').scrollIntoView();return false">' + esc(g.label) + '</a>'; }).join('') + '</div>';
+    ix.forEach(function(g){ h += '<section class="bk-ox-g" id="ox-' + g.id + '"><h3>' + esc(g.label) + ' <small>' + esc(g.q) + '</small></h3>' + g.items.map(function(it){ return row(it, 0); }).join('') + '</section>'; }); }
+  return { title:'Output directory', crumbs:'Reports', desc:'Choose the job and get the reports for it, or see every output this deal produces.', meta:{}, sidebar:'', main:h + '</div>' }; }
 if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('Outputs Index', page); else RENDERERS['Outputs Index'] = page;
 })();

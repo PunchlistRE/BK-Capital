@@ -45,6 +45,10 @@ function tabPages(t){
 function plan(scope, here){
   var secs = [], tabs = NAV_TABS.filter(function(t){ return !(window.bkNavTabHidden && window.bkNavTabHidden(t, '')); });
   if(scope === 'page') return [{ kind:'page', id:'p-' + here, sheet:here, max:1, cont:8 }];
+  /* a package from the Output directory (src/232): cover, contents, then its reports in the order the directory lists them; the same page summaries as the full report */
+  if(typeof scope === 'string' && scope.indexOf('pkg:') === 0){ var pk = safe(function(){ return window.bkOutputPackage(scope.slice(4)); }, null); if(!pk) return [];
+    secs.push({ kind:'cover', id:'cover' }, { kind:'toc', id:'toc', max:3 });
+    pk.sheets.forEach(function(sh){ if(window.bkPackHas(sh)) secs.push({ kind:'page', id:'p-' + sh, sheet:sh, tab:tabOfSheet(sh), group:(groupOfSheet(sh) || {}).label, max:1, cont:8 }); }); return secs; }
   if(scope === 'tab'){ var t = tabOfSheet(here); if(!t) return [{ kind:'page', id:'p-' + here, sheet:here, max:1, cont:8 }];
     var pg = tabPages(t); secs.push({ kind:'tab', id:'t-' + t.id, tab:t, pages:pg, max:1 });
     pg.forEach(function(p){ secs.push({ kind:'page', id:'p-' + p.sheet, sheet:p.sheet, tab:t, group:p.group, max:1, cont:8 }); }); return secs; }
@@ -125,7 +129,7 @@ function coverHtml(info, photo){
   return '<div class="pk-cover"><div class="lg">' + logo + '<div><b>Punchlist Capital</b><span>Real Estate Investments</span></div></div>'
     + (photo ? '<div class="ph"><img alt="" src="' + esc(photo) + '"></div>' : '<div style="height:1.2in"></div>') + '<h1>' + esc(info.name) + '</h1><div class="sub">' + esc(s.location || '') + '</div>'
     + '<div class="kv">' + kv.map(function(x){ return '<div><i>' + esc(x[0]) + '</i><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'
-    + '<div class="note">Full property report. Every figure is taken from the page it comes from in the underwriting model, in the ' + esc(info.kase) + ' case; nothing is recalculated for this document. Beta: check the figures against your own model before relying on them.</div></div>';
+    + '<div class="note">' + esc(docName) + '. Every figure is taken from the page it comes from in the underwriting model, in the ' + esc(info.kase) + ' case; nothing is recalculated for this document. Beta: check the figures against your own model before relying on them.</div></div>';
 }
 
 /* lay the sections on letter pages: blocks are kept whole when they fit, split by rows (headers repeated) when they do not */
@@ -235,12 +239,12 @@ function tocNode(secs){
   secs.forEach(function(s){ if(s.kind === 'tab') rows.push('<tr class="t"><td>' + esc(s.tab.label) + ' — tab summary</td><td class="n" data-pg="' + s.id + '"></td></tr>');
     else if(s.kind === 'page'){ var v = window.bkNavHostOf && window.bkNavHostOf(s.sheet) !== s.sheet; rows.push('<tr class="' + (v ? 'v' : 'p') + '"><td>' + esc(s.exec ? 'Executive summary' : label(s.sheet)) + '</td><td class="n" data-pg="' + s.id + '"></td></tr>'); } });
   var w = document.createElement('div'); w.className = 'pk-page';
-  w.innerHTML = '<div class="pk-sec"><div class="pk-crumb">Full property report</div><h2>Contents</h2></div><table class="pk-toc"><tbody>' + rows.join('') + '</tbody></table>';
+  w.innerHTML = '<div class="pk-sec"><div class="pk-crumb">' + esc(docName) + '</div><h2>Contents</h2></div><table class="pk-toc"><tbody>' + rows.join('') + '</tbody></table>';
   return w;
 }
 
 /* ---------- opening it ---------- */
-var busy = false;
+var busy = false, docName = 'Full property report';   /* what the cover note and contents call this document; the package label for a package */
 function modal(msg){ if(typeof window.bkModal === 'function') window.bkModal('<h3 style="margin:0 0 8px">PDF summary</h3><p>' + msg + '</p>'); else alert(msg); }
 function progress(){ var e = document.getElementById('pl-pack-prog'); if(e) return e;
   e = document.createElement('div'); e.id = 'pl-pack-prog'; e.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(8,26,48,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Inter,system-ui,sans-serif';
@@ -256,6 +260,7 @@ window.bkPackOpen = function(scope){
   /* the waterfall pages' PDF summary is the one-page waterfall summary (src/145), not the long monthly page */
   if(scope === 'page' && (here === 'Equity Waterfall' || here === 'Waterfall (M)' || here === 'Waterfall Report') && typeof window.bkWaterfallSummaryOpen === 'function'){ window.bkWaterfallSummaryOpen(); return; }
   if(scope === 'page' && !window.bkPackHas(here)){ modal('This page has no PDF summary.'); return; }
+  docName = String(scope).indexOf('pkg:') === 0 ? (safe(function(){ return window.bkOutputPackage(String(scope).slice(4)).label; }, 'Report') + ' package') : 'Full property report';
   busy = true; var canceled = false, secs = plan(scope, here), info = dealInfo(), data = {}, byId = {};
   window.bkPackClose(); var prog = progress(), pt = document.getElementById('pl-pack-prog-t'); document.getElementById('pl-pack-cancel').onclick = function(){ canceled = true; };
   var work = secs.filter(function(x){ return x.kind === 'page'; }), scroll = window.scrollY || 0;
@@ -291,7 +296,7 @@ window.bkPackOpen = function(scope){
     if(!keep.some(function(x){ return x.kind === 'page'; })){ busy = false; window.bkPackClose(); modal('There is nothing to summarize on ' + (scope === 'page' ? 'this page' : 'these pages') + ' yet. Enter the deal’s figures first.'); return; }
     pt.textContent = 'Laying out the pages…';
     var css = [].map.call(document.querySelectorAll('style'), function(x){ return x.textContent; }).join('\n'), links = [].map.call(document.querySelectorAll('link[rel=stylesheet]'), function(l){ return '<link rel="stylesheet" href="' + esc(l.href) + '">'; }).join('');
-    var title = (scope === 'full' ? 'Full property report' : scope === 'tab' ? 'Tab summary' : 'PDF summary'), name = info.name;
+    var title = (scope === 'full' ? 'Full property report' : scope === 'tab' ? 'Tab summary' : String(scope).indexOf('pkg:') === 0 ? (safe(function(){ return window.bkOutputPackage(String(scope).slice(4)).label; }, 'Report') + ' package') : 'PDF summary'), name = info.name;
     var html = '<!doctype html><html lang="en" data-theme="light" class="bk-auth-ok"><head><meta charset="utf-8"><title>' + esc(name + ' — ' + title) + '</title>' + links + '<style>' + css + '</style><style>' + (window.BK_PRINT_RULES || '') + PACK_CSS + (window.BK_PDF_STYLE ? window.BK_PDF_STYLE('html body .pg-body #viewport') : '') + '</style></head><body><div id="pk-stage"><div id="viewport"><div class="sheet-frame active"><div class="main-col" id="pk-stage-in"></div></div></div></div><div id="pk-out"></div></body></html>';
     var o = document.createElement('div'); o.id = 'pl-pack'; o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#081a30;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif';
     var seg = function(k, t, off){ return '<button type="button" ' + (off ? 'disabled style="opacity:.4" ' : '') + 'onclick="bkPackOpen(\'' + k + '\')" style="border-radius:999px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;padding:6px 13px;border:1px solid rgba(255,255,255,.4);background:' + (scope === k ? '#fff' : 'transparent') + ';color:' + (scope === k ? '#0e2a4a' : '#fff') + '">' + t + '</button>'; };
@@ -317,7 +322,7 @@ var prev = window.showSheet;
 if(typeof prev === 'function'){ window.showSheet = function(sheet){ var r = prev.apply(this, arguments); try { cta(); } catch(e){} return r; }; try { showSheet = window.showSheet; } catch(e){} }
 function cta(){
   var c = cur(), t = tabOfSheet(c); document.querySelectorAll('#viewport .bk-pack-cta').forEach(function(e){ e.remove(); });
-  if(!t || t.id !== 'reports') return; var tb = document.querySelector('#viewport .title-block'); if(!tb) return;
+  if(!t || t.id !== 'reports' || c === 'Outputs Index') return; var tb = document.querySelector('#viewport .title-block'); if(!tb) return;
   tb.insertAdjacentHTML('afterend', '<div class="bk-pack-cta no-print" style="display:flex;justify-content:flex-end;padding:0 22px 10px"><button type="button" class="bk-btn" onclick="bkPackOpen(\'full\')" title="Cover, contents, executive summary, then every tab and page in the order of the menus">Compile full property report</button></div>');
 }
 var css = document.createElement('style'); css.id = 'bk-pack-css'; css.textContent = '@media print{.bk-pack-cta,#pl-pack,#pl-pack-prog,.bk-prev-x{display:none !important}}'
