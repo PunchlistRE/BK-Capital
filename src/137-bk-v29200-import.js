@@ -83,7 +83,7 @@ function textRuns(src, fonts){
         if(src[i] === '('){ var s1 = readString(); arr.push({ t:s1, w:lastW }); } else if(src[i] === '<'){ var s2 = readHex(); arr.push({ t:s2, w:lastW }); }
         else { var m = /^[-+]?\d*\.?\d+/.exec(src.slice(i, i + 24)); if(m){ arr.push(parseFloat(m[0])); i += m[0].length; } else i++; } }
       i++; ops.push({ a:arr }); continue; }
-    if(ch === '/'){ var m2 = /^\/[^\s\/\[\]()<>]*/.exec(src.slice(i, i + 80)); i += m2[0].length; ops.push({ nm:m2[0].slice(1) }); continue; }
+    if(ch === '/'){ var m2 = /^\/[^\s/[\]()<>]*/.exec(src.slice(i, i + 80)); i += m2[0].length; ops.push({ nm:m2[0].slice(1) }); continue; }
     var m3 = /^[-+]?\d*\.?\d+/.exec(src.slice(i, i + 24));
     if(m3 && m3[0] !== '' && /[\d]/.test(m3[0])){ ops.push({ n:parseFloat(m3[0]) }); i += m3[0].length; continue; }
     var m4 = /^[A-Za-z*'"]+/.exec(src.slice(i, i + 12)); if(!m4){ i++; continue; } var op = m4[0]; i += op.length;
@@ -115,7 +115,7 @@ async function pdfSheet(buf, name){
   async function fontCMap(fnum){ var f = objs[fnum]; if(!f) return null; var t = /\/ToUnicode\s+(\d+)\s+\d+\s+R/.exec(f.dict), cm = null;
     if(t){ var sb = await streamOf(t[1]); if(sb) cm = parseCMap(asText(sb)); }
     var w = null, d = f.dict, df = /\/DescendantFonts\s*\[\s*(\d+)\s+\d+\s+R/.exec(d);
-    if(df && objs[df[1]]){ var dd = objs[df[1]].dict, dw = /\/DW\s+(\d+)/.exec(dd), wm = /\/W\s*(\[[\s\S]*?\]\s*\]|\[[^\[\]]*\]|\d+\s+\d+\s+R)/.exec(dd), wt = wm ? (/^\d+\s+\d+\s+R$/.test(wm[1]) ? await arrText(wm[1]) : wm[1]) : '', tab = {}, dwv = dw ? +dw[1] : 1000;
+    if(df && objs[df[1]]){ var dd = objs[df[1]].dict, dw = /\/DW\s+(\d+)/.exec(dd), wm = /\/W\s*(\[[\s\S]*?\]\s*\]|\[[^[\]]*\]|\d+\s+\d+\s+R)/.exec(dd), wt = wm ? (/^\d+\s+\d+\s+R$/.test(wm[1]) ? await arrText(wm[1]) : wm[1]) : '', tab = {}, dwv = dw ? +dw[1] : 1000;
       var tk = wt.replace(/^\s*\[/, '').match(/\[|\]|-?\d*\.?\d+/g) || [], q = 0;
       while(q < tk.length){ var c1 = +tk[q++]; if(tk[q] === '['){ q++; var cc = c1; while(q < tk.length && tk[q] !== ']') tab[cc++] = +tk[q++]; q++; } else { var c2 = +tk[q++], ww = +tk[q++]; for(var cx = c1; cx <= c2 && cx - c1 < 70000; cx++) tab[cx] = ww; } }
       w = function(code){ return tab[code] != null ? tab[code] : dwv; }; }
@@ -123,7 +123,7 @@ async function pdfSheet(buf, name){
       if(fc && wa){ var wt2 = /^\d+\s+\d+\s+R$/.test(wa[1]) ? await arrText(wa[1]) : wa[1], arr = (wt2.match(/-?\d*\.?\d+/g) || []).map(Number), f0 = +fc[1], mw = /\/MissingWidth\s+(\d+)/.exec(d); w = function(code){ var v = arr[code - f0]; return v != null ? v : (mw ? +mw[1] : 500); }; } }
     if(!cm && !w) return null; return { map:cm ? cm.map : null, len:cm ? cm.len : 1, w:w }; }
   async function fontsOf(resText){ var out = {}, fm = /\/Font\s*(<<([\s\S]*?)>>|(\d+)\s+\d+\s+R)/.exec(resText || ''); if(!fm) return out;
-    var inner = fm[2] != null ? fm[2] : (objs[fm[3]] ? objs[fm[3]].dict : ''), pr = /\/([^\s\/<>\[\]()]+)\s+(\d+)\s+\d+\s+R/g, e;
+    var inner = fm[2] != null ? fm[2] : (objs[fm[3]] ? objs[fm[3]].dict : ''), pr = /\/([^\s/<>[\]()]+)\s+(\d+)\s+\d+\s+R/g, e;
     while((e = pr.exec(inner))){ var cm = await fontCMap(e[2]); if(cm) out[e[1]] = cm; } return out; }
   var pages = [], hex = 0, any = 0, pageNums = Object.keys(objs).filter(function(k){ return /\/Type\s*\/Page\b(?!s)/.test(objs[k].dict); }).sort(function(a, b){ return a - b; }), seenStreams = {}, allFonts = {};
   for(var pn = 0; pn < pageNums.length; pn++){ var pd = objs[pageNums[pn]].dict, res = ''; var rm = /\/Resources\s*(\d+)\s+\d+\s+R/.exec(pd); res = rm ? (objs[rm[1]] ? objs[rm[1]].dict : '') : pd;

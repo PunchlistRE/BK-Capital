@@ -112,9 +112,6 @@ register('Debt Capacity', function(){
 });
 
 /* ---------------------------------------------------------------- IC Memo */
-function listEditor(list, label, placeholder){
-  var items = (ic().list || []);
-}
 function ic(){ return bkLoad()._ic || {}; }
 register('IC Memo', function(){
   var s = bkLoad(), g = window.bkDealGate(), I = ic(), c = g.cushions, cap = g.capacity, ret = g.ret, w = g.waterfall;

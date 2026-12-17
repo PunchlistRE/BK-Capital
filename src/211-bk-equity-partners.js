@@ -16,7 +16,7 @@ function parseD(t){ var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(String(t ||
 var FIELDS = { gpEntity:1, lpEntity:1, epPlan:1, epTargetIRR:1 };
 window.bkEPSet = function(key, field, value){
   if(!FIELDS[field]) return; var arr = bkPortfolioLoad(), v = String(value == null ? '' : value).trim();
-  if(field === 'epTargetIRR'){ var n = parseFloat(v.replace(/[^0-9.\-]/g, '')); v = isFinite(n) ? (n > 1 ? n / 100 : n) : null; }
+  if(field === 'epTargetIRR'){ var n = parseFloat(v.replace(/[^0-9.-]/g, '')); v = isFinite(n) ? (n > 1 ? n / 100 : n) : null; }
   arr.forEach(function(s){ if(bkPortfolioKey(s) === key) s[field] = v; }); bkPortfolioSave(arr);
   var cur = safe(function(){ return bkLoad(); }, null); if(cur && bkPortfolioKey(cur) === key){ cur[field] = v; bkSave(cur); }   /* the active deal keeps it too, so saving it again does not lose it */
   if(typeof showSheet === 'function') showSheet('Equity Partners'); };

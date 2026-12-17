@@ -31,13 +31,13 @@ function run(opts){
       var rt = rates[k - 1], hm2 = ems[k - 1], b2 = 0, fl = [], ap2 = 0, lpC = w.lp ? w.lp.contrib : NaN, cum = rows.reduce(function(t, r){ return t + r.lpDist; }, 0);
       for(var i2 = 0; i2 < n; i2++){ var q = rows[i2], inf = -q.lpCon, cl2 = TM.closing(q.con, i2) * lpS, a2 = (b2 + cl2) * TM.f(rt, i2) + (inf - cl2), ib = num(q['ib' + k]) || 0, ap = a2 - ib; fl.push(-inf + ap); ap2 += ap; b2 = ib; }
       var irr2 = xirr(fl, -eq0 * lpS), mult = lpC > 0 ? cum / lpC : NaN, irrSat = (num(last['ib' + k]) || 0) <= TOL_USD, emSat = !(hm2 > 0) || (isFinite(mult) && mult >= hm2 - 1e-6), reachedRule = rule === 'all' ? irrSat && emSat : irrSat || emSat;
-      var irrOk = irrSat ? (isFinite(irr2) && Math.abs(irr2 - rt) <= TOL_IRR) : (!isFinite(irr2) ? ap2 <= TOL_USD : irr2 < rt + 1e-9), emOk = true;
+      var irrOk = irrSat ? (isFinite(irr2) && Math.abs(irr2 - rt) <= TOL_IRR) : (!isFinite(irr2) ? ap2 <= TOL_USD : irr2 < rt + 1e-9);
       Object.assign(h, { name:'Tier ' + k + (k === 1 ? ' · first hurdle' : ' hurdle'), rate:rt, em:hm2, target:rt, measured:irr2, multiple:mult, unit:'both', cleared:cleared, irrMet:irrSat, emMet:emSat });
       h.status = irrOk && cleared === reachedRule ? 'pass' : 'fail';
       h.detail = 'IRR test ' + (irrSat ? 'met' : 'not met') + ' (replayed ' + P2(irr2) + ' vs ' + P2(rt) + '); multiple test ' + (emSat ? 'met' : 'not met') + ' (LP ' + (isFinite(mult) ? mult.toFixed(3) : '—') + 'x vs ' + hm2.toFixed(2) + 'x). ' + (rule === 'all' ? 'Both are required' : 'Either is enough') + ', so the tier is ' + (reachedRule ? 'reached' : 'open') + '; the waterfall shows it ' + (cleared ? 'reached' : 'open (' + M(h.balance) + ' still owed)') + (h.status === 'pass' ? '.' : ': they disagree.');
     } else if(!em){
       var rate = rates[k - 1], b = 0, flows = [], applied = 0, contrib = 0;
-      for(var i = 0; i < n; i++){ var r = rows[i], inflow = lpMode ? (-r.lpCon) : r.con, cl = TM.closing(r.con, i) * (lpMode ? lpS : 1), a = (b + cl) * TM.f(rate, i) + (inflow - cl), bk = num(r['b' + k]) || 0, ap = a - bk; flows.push(-inflow + ap); applied += ap; contrib += inflow; b = bk; }
+      for(var i = 0; i < n; i++){ var r = rows[i], inflow = lpMode ? (-r.lpCon) : r.con, cl = TM.closing(r.con, i) * (lpMode ? lpS : 1), a = (b + cl) * TM.f(rate, i) + (inflow - cl), bk = num(r['b' + k]) || 0; ap = a - bk; flows.push(-inflow + ap); applied += ap; contrib += inflow; b = bk; }
       var irr = xirr(flows, -eq0 * (lpMode ? lpS : 1));
       Object.assign(h, { rate:rate, measured:irr, target:rate, unit:'irr', applied:applied, contributed:contrib, cleared:cleared });
       if(!isFinite(rate) || rate <= 0){ h.status = 'na'; h.detail = 'This hurdle has no rate.'; }

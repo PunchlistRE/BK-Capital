@@ -59,13 +59,6 @@ function wrapTable(caption, headHtml, bodyHtml){
   return '<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>'+caption+'</caption>'
        + '<thead>'+headHtml+'</thead><tbody>'+bodyHtml+'</tbody></table></div>';
 }
-function sandbox(fn){
-  var real = bkLoad(); var scratch = Object.assign({}, real);
-  var ol = window.bkLoad, os = window.bkSave;
-  window.bkLoad = function(){ return scratch; };
-  window.bkSave = function(d){ Object.assign(scratch, d); return d; };
-  try { return fn(); } finally { window.bkLoad = ol; window.bkSave = os; }
-}
 function extend(sheet, tag, fn){
   if(typeof RENDERERS==='undefined' || typeof RENDERERS[sheet] !== 'function') return false;
   var prev = RENDERERS[sheet];

@@ -95,7 +95,6 @@ function build(){
 
 /* ------------------------------------------------------------ pages (inner HTML; the report wraps them) */
 function tbl(head, rows, cls){ return '<table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + head.map(function(h, i){ return '<th' + (i ? '' : ' class="l"') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>'; }
-function trl(cells, cls){ return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cells.map(function(c, i){ return '<td class="' + (i === cells.length - 1 ? '' : 'l') + '">' + c + '</td>'; }).join('') + '</tr>'; }
 function tr(cells, cls){ return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cells.map(function(c, i){ return '<td' + (i ? '' : ' class="l"') + '>' + c + '</td>'; }).join('') + '</tr>'; }
 
 function returnsPage(D){

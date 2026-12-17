@@ -10,7 +10,6 @@ var SD0 = { exitCap:0.005, rentGrowth:0.01, rentLevel:0.03, vacancy:0.015, opexL
 var LABEL = { exitCap:'Exit cap rate', rentGrowth:'Rent growth', rentLevel:'Starting rent level', vacancy:'Vacancy', opexLevel:'Operating expense level', opexGrowth:'Opex growth', rate:'Debt coupon' };
 var UNIT = { exitCap:'pp', rentGrowth:'pp', rentLevel:'rel', vacancy:'pp', opexLevel:'rel', opexGrowth:'pp', rate:'pp' };
 var MC = { sig:'', runs:null, running:false, done:0, total:0 };
-function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function $(v){ var x = Number(v); if(!isFinite(x)) return 'n/a'; var b = Math.abs(x).toLocaleString('en-US', {maximumFractionDigits:0}); return x < 0 ? '($' + b + ')' : '$' + b; }
 function P(v, d){ return (v == null || !isFinite(v)) ? 'n/a' : (v * 100).toFixed(d == null ? 1 : d) + '%'; }
 function X(v){ return (v == null || !isFinite(v)) ? 'n/a' : v.toFixed(2) + 'x'; }

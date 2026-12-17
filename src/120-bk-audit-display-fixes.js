@@ -57,7 +57,7 @@ wrap('Residual Land', function(o){
 
 /* ---- display pass: key rows + status words as pills (idempotent; writes only on change) ---- */
 var STATUS_HEAD = /^(status|lineage|test|state|result|note)$/i;
-var STATUS_WORD = /^[A-Z][A-Z0-9 \/&+\-]{1,26}$/;
+var STATUS_WORD = /^[A-Z][A-Z0-9 /&+-]{1,26}$/;
 function chipClass(w){
   if(/^(PASS|OK|MET|TIE|TIES|LIVE|ON|SELECTED|CONCLUDED|ACTIVE|ENGINE|VERIFIED)$/.test(w)) return 'pass';
   if(/^(WARN|REVIEW|STALE|WATCH|MARGINAL|RAMP|NOT MET|BINDING|NOT REACHABLE)$/.test(w)) return 'warn';

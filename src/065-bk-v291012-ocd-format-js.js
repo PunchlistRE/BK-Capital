@@ -21,7 +21,7 @@
       return n < 0 ? '('+body+')' : body;
     }
     if(pct){
-      var body=nfmt(n,2)+'%';
+      body=nfmt(n,2)+'%';
       return n < 0 ? '('+body+')' : body;
     }
     return null;
@@ -30,7 +30,7 @@
     t=String(t||'').trim();
     if(!t || t==='-' || t==='-') return null;
     var neg=/^\(.*\)$/.test(t) || /^-/.test(t);
-    var cleaned=t.replace(/[,$%()]/g,'').replace(/^\-/,'').trim();
+    var cleaned=t.replace(/[,$%()]/g,'').replace(/^-/,'').trim();
     if(!/^\d+(\.\d+)?$/.test(cleaned)) return null;
     var n=Number(cleaned);
     return isFinite(n) ? (neg ? -n : n) : null;

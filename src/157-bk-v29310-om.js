@@ -153,10 +153,10 @@ function findCapRates(txt){
 function isLoopNet(pages){ var t = (pages || []).join('\n'); return /Listing ID:\s*\d{5,}/.test(t) && /Property Facts/.test(t) && /\bfor Sale\b/i.test(t); }
 function parseLoopNet(txt){
   var pg = function(re){ for(var i = 0; i < txt.length; i++){ var m = re.exec(txt[i]); if(m) return { m:m, page:i + 1 }; } return null; };
-  var N = function(s){ var v = parseFloat(String(s == null ? '' : s).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : null; };
+  var N = function(s){ var v = parseFloat(String(s == null ? '' : s).replace(/[^0-9.-]/g, '')); return isFinite(v) ? v : null; };
   var all = txt.join('\n'), o = { layout:'loopnet', sources:{}, items:[], flags:[], listing:{} }, src = o.sources, h;
   /* header: street, "City, ST ZIP  Request Details", "$price ($per/unit)", "Multifamily for Sale  7 Units  100% Average Occupancy  4.05% Cap Rate" */
-  if((h = pg(/^[ \t]*(\d[^\n]*?)[ \t]*\n[ \t]*([A-Za-z][A-Za-z .'\-]*?),\s*([A-Z]{2})\s+(\d{5})\b[ \t]*Request Details/m))){ o.street = h.m[1].replace(/\s+/g, ' ').trim(); o.name = o.street; o.city = h.m[2].trim(); o.state = h.m[3]; o.zip = h.m[4]; src.name = h.page; }
+  if((h = pg(/^[ \t]*(\d[^\n]*?)[ \t]*\n[ \t]*([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\s+(\d{5})\b[ \t]*Request Details/m))){ o.street = h.m[1].replace(/\s+/g, ' ').trim(); o.name = o.street; o.city = h.m[2].trim(); o.state = h.m[3]; o.zip = h.m[4]; src.name = h.page; }
   if((h = pg(/\$\s?([\d,]{5,})\s*\(\s*\$\s?([\d,]+)\s*\/\s*unit\s*\)/i))){ o.price = N(h.m[1]); src.price = h.page; o.priceMethod = 'listing price at the top of the page'; o.listing.pricePerUnit = N(h.m[2]); o.priceCandidates = [{ kind:'asking', value:o.price, page:h.page, label:'Listing price' }]; }
   else o.priceCandidates = [];
   o.priceConflict = null;
@@ -164,8 +164,8 @@ function parseLoopNet(txt){
     o.propertyType = /multi/i.test(h.m[1]) ? 'Multifamily' : h.m[1].trim(); if(um){ o.units = N(um[1]); src.units = h.page; } if(om_){ o.listing.occupancy = N(om_[1]) / 100; src.occupancy = h.page; } if(cm){ o.capPrinted = true; o.capRates = { cur:N(cm[1]) / 100, pf:null, pages:{ cur:h.page } }; o.curCap = o.capRates.cur; } }
   /* Property Facts: "Key: value" pairs, two to a line, separated by two or more spaces */
   var facts = {}, fp = pg(/Property Facts\s*\n([\s\S]*?)(?:\n\s*(?:Amenities|Unit Mix|Financial Summary|Attachments|Map)\b|$)/);
-  if(fp){ src.facts = fp.page; fp.m[1].split(/\n/).forEach(function(l){ l.trim().split(/\s{2,}/).forEach(function(c){ var kv = /^([A-Za-z][A-Za-z\/. ]*?):\s*(.+)$/.exec(c.trim()); if(kv) facts[kv[1].trim().toLowerCase()] = kv[2].trim(); }); }); }
-  var sfOf = function(s){ var m = /([\d,\.]+)\s*(SF|AC)\b/i.exec(s || ''); if(!m) return null; var v = N(m[1]); return /AC/i.test(m[2]) ? Math.round(v * 43560) : v; };
+  if(fp){ src.facts = fp.page; fp.m[1].split(/\n/).forEach(function(l){ l.trim().split(/\s{2,}/).forEach(function(c){ var kv = /^([A-Za-z][A-Za-z/. ]*?):\s*(.+)$/.exec(c.trim()); if(kv) facts[kv[1].trim().toLowerCase()] = kv[2].trim(); }); }); }
+  var sfOf = function(s){ var m = /([\d,.]+)\s*(SF|AC)\b/i.exec(s || ''); if(!m) return null; var v = N(m[1]); return /AC/i.test(m[2]) ? Math.round(v * 43560) : v; };
   if(facts['building size']){ o.sf = sfOf(facts['building size']); src.sf = fp.page; }
   if(facts['year built']){ o.yearBuilt = N(facts['year built']); src.yearBuilt = fp.page; }
   if(facts['no. stories']){ o.stories = N(facts['no. stories']); src.stories = fp.page; }
@@ -178,7 +178,7 @@ function parseLoopNet(txt){
   if(mp){ src.unitMix = mp.page; mp.m[1].split(/\n/).forEach(function(l){ var m = /^\s*(.+?)\s+(\d{1,3})\s+\$\s?([\d,]+)\s+([\d,]+)\s*$/.exec(l); if(m) mix.push({ type:m[1].trim(), units:N(m[2]), cur:N(m[3]), high:null, pf:N(m[3]), sf:N(m[4]) }); }); }
   /* no table: the unit counts the description states ("three (3) Commercial units, four (4) 2-Bedroom/1-Bathroom units"), with no rents */
   var exAll = /Executive Summary\s*([\s\S]*?)\n\s*Property Facts/.exec(all), descAll = exAll ? exAll[1].replace(/\s+/g, ' ') : '';
-  if(!mix.length){ var ex = pg(/\(\d{1,3}\)\s+[A-Za-z0-9]/); var body = descAll || all.replace(/\s+/g, ' '), re = /\((\d{1,3})\)\s+([A-Za-z0-9][A-Za-z0-9\-\/ ]*?)\s+units?\b/gi, mm;
+  if(!mix.length){ var ex = pg(/\(\d{1,3}\)\s+[A-Za-z0-9]/); var body = descAll || all.replace(/\s+/g, ' '), re = /\((\d{1,3})\)\s+([A-Za-z0-9][A-Za-z0-9\-/ ]*?)\s+units?\b/gi, mm;
     while((mm = re.exec(body))) mix.push({ type:mm[2].replace(/\s+/g, ' ').trim(), units:N(mm[1]), cur:null, high:null, pf:null, sf:null, fromText:true });
     if(mix.length){ src.unitMix = ex ? ex.page : 1; o.listing.mixFromText = true; } }
   o.unitMix = mix; o.avgCur = null; o.avgPf = null;
@@ -188,7 +188,7 @@ function parseLoopNet(txt){
   var fm = pg(/Financial Summary\s*\(([^)]*)\)/);
   if(fm){ o.listing.finPeriod = fm.m[1].trim(); src.income = fm.page;
     var from = all.indexOf(fm.m[0]), seg = all.slice(from + fm.m[0].length).split(/\n\s*(?:Attachments|Links|Map)\b/)[0], I = { addl:[], exp:[], aligned:[], twoFigure:[], notStated:[] }, rows = [];
-    seg.split(/\n/).forEach(function(l){ var m = /^\s*([A-Za-z][A-Za-z &\/\-]*?)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s*$/.exec(l); if(m) rows.push({ label:m[1].trim(), v:/--/.test(m[2]) ? null : N(m[2]) }); });
+    seg.split(/\n/).forEach(function(l){ var m = /^\s*([A-Za-z][A-Za-z &/-]*?)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s*$/.exec(l); if(m) rows.push({ label:m[1].trim(), v:/--/.test(m[2]) ? null : N(m[2]) }); });
     var phase = 'inc';
     rows.forEach(function(r){ var L = r.label;
       if(/^gross rental income/i.test(L)){ if(r.v != null) I.gsr = { cur:r.v }; }
@@ -320,8 +320,8 @@ function looseIE(txt, o){
   var money = function(l){ var c = cells(l), pure = c.filter(function(x){ return PURE.test(x) && !/%$/.test(x); }); if(pure.length) return pure.map(num);
     var m = /(\(?-?\$\s?\d[\d,]*(?:\.\d+)?\)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?)\s*$/.exec(l.trim()); return m ? [num(m[1])] : []; };
   var lab = function(l){ var c = cells(l), last = -1; c.forEach(function(x, q){ if(PURE.test(x) && !/%$/.test(x)) last = q; });
-    if(last >= 0){ for(var q = last - 1; q >= 0; q--) if(/[A-Za-z]{2}/.test(c[q])) return c[q].replace(/[\s:|\-]+$/, '').trim(); return ''; }
-    var m = /(\(?-?\$\s?\d[\d,]*(?:\.\d+)?\)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?)\s*$/.exec(l.trim()); return m ? l.trim().slice(0, m.index).replace(/[\s:|\-]+$/, '').trim() : l.trim(); };
+    if(last >= 0){ for(var q = last - 1; q >= 0; q--) if(/[A-Za-z]{2}/.test(c[q])) return c[q].replace(/[\s:|-]+$/, '').trim(); return ''; }
+    var m = /(\(?-?\$\s?\d[\d,]*(?:\.\d+)?\)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?)\s*$/.exec(l.trim()); return m ? l.trim().slice(0, m.index).replace(/[\s:|-]+$/, '').trim() : l.trim(); };
   for(var pi = 0; pi < txt.length; pi++){
     var L = txt[pi].split(/\n/), noiAt = -1, totAt = -1, noi = null, tot = null;
     L.forEach(function(l, q){ var s = l.trim(), mv = money(s);
@@ -360,7 +360,7 @@ function parseListIndex(pages){
   var rows = []; starts.forEach(function(st, k){ var end = k + 1 < starts.length ? starts[k + 1] : lines.length, rec = lines.slice(st, end).map(function(l){ return l.s; }).join('\n'), first = lines[st].s;
     var name = first.slice(0, first.search(/Price:/)).trim(); if(!name) return;
     var pr = /Price:\s*(\$[\d,]+)/.exec(rec), sz = /(Bldg\.\s*)?Size:\s*([\d,]+)(?:\s*-\s*([\d,]+))?\s*SF/i.exec(rec), cp = /Cap Rate:\s*([\d.]+)\s*%/.exec(rec), np = /Number of Properties:\s*(\d+)/.exec(rec), ty = /Property Type:\s*([A-Za-z][A-Za-z\- ]*?)(?:\s{2,}|\n|$)/.exec(rec);
-    var after = rec.split(/\n/)[1] || '', cs = /^\s*([A-Za-z][A-Za-z .'\-]*?),\s*([A-Z]{2})\b/.exec(after) || /\n\s*([A-Za-z][A-Za-z .'\-]*?),\s*([A-Z]{2})\b/.exec(rec), N = function(s){ return parseFloat(String(s).replace(/,/g, '')); };
+    var after = rec.split(/\n/)[1] || '', cs = /^\s*([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\b/.exec(after) || /\n\s*([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\b/.exec(rec), N = function(s){ return parseFloat(String(s).replace(/,/g, '')); };
     rows.push({ name:name, city:cs ? cs[1].trim() : null, state:cs ? cs[2] : null, price:pr ? N(pr[1].slice(1)) : null, priceText:pr ? pr[1] : ((/Price:\s*([A-Za-z][A-Za-z ]*?)(?:\s{2,}|\n|$)/.exec(rec) || [])[1] || null), sizeLabel:sz ? (sz[1] ? 'Building size' : 'Size') : null, sizeLow:sz ? N(sz[2]) : null, sizeHigh:sz && sz[3] ? N(sz[3]) : null,
       properties:np ? +np[1] : null, capPrinted:cp ? Math.round(+cp[1] * 100) / 10000 : null, type:ty ? ty[1].trim() : null, page:lines[st].page }); });
   var hc = /\b(\d{1,3})\s+Properties\b/.exec(all);
@@ -657,7 +657,7 @@ function readOMPdfjs(file){
       var score = function(i){ var t = lows[i] || '', s = 0; if(/OPERATING\s+(INCOME|EXPENSES?)|NET\s+OPERATING|INCOME\s*(?:&|AND)\s*EXPENSE|\bNOI\b/i.test(t)) s += 5; if(/UNIT\s*MIX|RENT\s*ROLL/i.test(t)) s += 2; if(/OFFERING|ASKING|LIST(?:ING)?\s+PRICE|EXECUTIVE\s+SUMMARY|PROPERTY\s+(?:SUMMARY|OVERVIEW)|INVESTMENT\s+(?:SUMMARY|HIGHLIGHTS)/i.test(t)) s += 2; if(/\$\s?\d[\d,]{4,}/.test(t)) s += 1; return s; };
       var tieDiff = function(){ var o = parseOM(texts); if(!NEEDMIN(o)) return null; var r = safe(function(){ return buildDeal(Object.assign({}, o, { price:o.price || 1, units:o.units || 1 }), 'cur', 'tie'); }, null); return r && r.tie != null && r.want != null ? Math.abs(r.tie - r.want) : null; };
       var tied = function(){ var d = tieDiff(); if(d == null) return false; var o = parseOM(texts), want = o.ie && o.ie.noi ? o.ie.noi.cur : 0; return d <= Math.max(5, want * 0.002); };
-      var pickRel = [], ok = function(){ return NEED(parseOM(texts)) && tied(); }, unread = function(){ return pending.filter(function(i){ return !hi[i]; }); };
+      var pickRel = [], ok = function(){ return NEED(parseOM(texts)) && tied(); };
       /* step 1: read each page's heading (the top strip, cheap), step 2: read in full only the pages whose headings say summary, unit mix or income and expense */
       var rest = pending.slice(), scan = rest.length > 3 ? (setMsg('Scanning ' + rest.length + ' pages...'), Promise.all(rest.map(function(i){ return imgFor(i).then(topStrip).then(function(b){ return getWorker().then(function(w){ return w.addJob('recognize', b); }); }).then(function(r){ lows[i] = r.data.text; }).catch(function(){ lows[i] = ''; }); }))) : Promise.resolve();
       return scan.then(function(){ info.t.scan = Date.now() - info.t.start;
@@ -877,7 +877,7 @@ var buildDeal0 = buildDeal;
 buildDeal = function(om, basis, fn){ var b = buildDeal0(om, basis, fn), ov = S.ov || {}, ks = Object.keys(ov).filter(function(k){ return OVK[k]; }); if(!b || !b.deal || !ks.length) return b;
   var d = b.deal; b.orig = {}; ks.forEach(function(k){ b.orig[k] = d[k]; d[k] = ov[k].mode === 'reject' ? 0 : ov[k].v; });
   if(b.tie != null) b.tie = safe(function(){ return window.bkRunWith(d, function(){ return bkCalc().noi; }); }, b.tie); b.reviewed = ks.length; return b; };
-function ovParse(k, raw){ var t = String(raw == null ? '' : raw).trim(), n = parseFloat(t.replace(/[^0-9.\-]/g, '')); if(!isFinite(n)) return null; if(OVK[k] === '%') return n > 1 ? n / 100 : n; return n; }
+function ovParse(k, raw){ var t = String(raw == null ? '' : raw).trim(), n = parseFloat(t.replace(/[^0-9.-]/g, '')); if(!isFinite(n)) return null; if(OVK[k] === '%') return n > 1 ? n / 100 : n; return n; }
 window.bkOMEdit = function(k){ S.editing = OVK[k] ? k : null; showSheet('Import OM'); setTimeout(function(){ var e = document.getElementById('bk-omr-in'); if(e){ e.focus(); e.select(); } }, 60); };
 window.bkOMOv = function(k, mode, raw){ if(!OVK[k]) return; S.ov = S.ov || {}; S.editing = null; S.learnMsg = '';
   if(mode === 'undo'){ if(S.listingOnly && LEARN_PROP[k] && S.om && S.ov[k] && 'was' in S.ov[k]) S.om[LEARN_PROP[k]] = S.ov[k].was; delete S.ov[k]; showSheet('Import OM'); return; }
@@ -961,7 +961,7 @@ function parseDevPF(parsed){
   function nums(r, i){ var o = []; for(var k = i + 1; k < r.length; k++){ if(typeof r[k] === 'number') o.push(r[k]); else if(typeof r[k] === 'string' && r[k].trim() && o.length) break; } return o; }
   var sec = '';
   R.forEach(function(r, ri){ if(!r) return; var l = lab(r); if(!l) { if(sec === 'land'){ var n = r.filter(function(c){ return typeof c === 'number'; }); if(n.length >= 2){ out.land = n[1]; out.totalProject = n[2]; sec = ''; } } return; }
-    var s = l.s, n = nums(r, l.i);
+    var s = l.s; n = nums(r, l.i);
     if(/^construction costs?$/i.test(s) && n.length) out.construction = n[0];
     else if(/^land cost\/unit$/i.test(s)) sec = 'land';
     else if(/^gross building size$/i.test(s) && n.length) out.gsf = n[0];

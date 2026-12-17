@@ -61,7 +61,6 @@ var DEAL_KEYS = [
 /* Connection configuration and the user's auth session are NEVER touched by
    the lifecycle. Quarantining a Supabase session would log the user out on
    upgrade, which is a regression, not a safeguard. */
-var NEVER_TOUCH = ['bkcapital.supabase.cfg.v01','bkcapital.supabase.auth.v01'];
 
 function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }

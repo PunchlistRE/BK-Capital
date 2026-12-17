@@ -12,7 +12,6 @@ function pos(v){ v = fin(v); return v !== null && v !== 0 ? v : null; }
 var BZ = function(k){ return function(c){ var r = c.biz; return r && r.ok && r[k] !== null && r[k] !== undefined && isFinite(r[k]) ? r[k] : null; }; };
 var PF = function(k){ return function(c){ var r = c.pf; return r && r.ok && r[k] !== null && r[k] !== undefined && isFinite(r[k]) ? r[k] : null; }; };
 function M(id, label, fmt, get, o){ return Object.assign({ id:id, label:label, fmt:fmt, get:get }, o || {}); }
-function P(id, label, fmt){ return M(id, label, fmt, function(){ return null; }, { planned:true }); }
 /* the engines, each run at most once for a summary */
 function ctx(s){ var c = { s:s }, memo = {};
   var lazy = function(k, f){ Object.defineProperty(c, k, { get:function(){ if(!(k in memo)) memo[k] = safe(f, null); return memo[k]; } }); };

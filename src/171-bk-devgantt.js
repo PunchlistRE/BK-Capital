@@ -58,7 +58,7 @@ window.bkDevGanttSchedule = function(s, ov){
   T.forEach(function(t){ t.cp.forEach(function(p){ byId[p.id].succ.push({ id:t.id, lag:p.lag }); }); });
   /* forward pass, in dependency order (a cycle is reported and its tasks keep their manual starts) */
   var state = {}, order = [], cycle = false;
-  (function visit(){ var tmp = {}; function dfs(t){ if(state[t.id] === 2) return; if(state[t.id] === 1){ cycle = true; return; } state[t.id] = 1; t.cp.forEach(function(p){ dfs(byId[p.id]); }); state[t.id] = 2; order.push(t); } T.forEach(dfs); })();
+  (function visit(){  function dfs(t){ if(state[t.id] === 2) return; if(state[t.id] === 1){ cycle = true; return; } state[t.id] = 1; t.cp.forEach(function(p){ dfs(byId[p.id]); }); state[t.id] = 2; order.push(t); } T.forEach(dfs); })();
   if(cycle) warnings.push('The dependencies form a loop, so the schedule cannot be ordered. Remove one of them.');
   order.forEach(function(t){ var es = t.start || 1; if(!cycle) t.cp.forEach(function(p){ var q = byId[p.id]; if(q.EF !== undefined) es = Math.max(es, q.EF + 1 + p.lag); }); t.ES = Math.max(1, es); t.EF = t.ES + t.dur - 1; });
   T.forEach(function(t){ if(t.ES === undefined){ t.ES = t.start || 1; t.EF = t.ES + t.dur - 1; } });
@@ -368,8 +368,8 @@ function ganttSheet(M, o){
   var yr = function(m){ return monthStart(s, m).getFullYear(); }, yearRuns = [], last = null;
   for(var m = 1; m <= N; m++){ var y = yr(m); if(last && last.y === y) last.n++; else { last = { y:y, n:1 }; yearRuns.push(last); } }
   var vline = function(m){ return m === sc.co ? 'border-right:2px solid ' + GX.ms : m === sc.stab ? 'border-right:2px dashed ' + GX.ms : ''; };
-  var yi = {}; var yk = 0; yearRuns.forEach(function(r){ r.alt = (yk++ % 2) === 1; });
-  var colAlt = function(m){ var k = 0, acc = 0; for(var i = 0; i < yearRuns.length; i++){ acc += yearRuns[i].n; if(m <= acc) return yearRuns[i].alt; } return false; };
+   var yk = 0; yearRuns.forEach(function(r){ r.alt = (yk++ % 2) === 1; });
+  var colAlt = function(m){ var acc = 0; for(var i = 0; i < yearRuns.length; i++){ acc += yearRuns[i].n; if(m <= acc) return yearRuns[i].alt; } return false; };
   var th = 'background:' + GX.head + ';color:' + GX.ink + ';font-weight:600;border:1px solid ' + GX.line + ';padding:3px 6px;font-size:11px;white-space:nowrap';
   /* the work breakdown: summary rows (indented tasks, a fold box, a WBS number) appear when the schedule has a summary task, and the percent-complete column once a percent has been entered (it is entered in the task table below); otherwise the sheet is as it was */
   var RU = M.roll || { by:{}, any:false, total:{}, weigh:function(){ return { pct:null }; } }, hasWbs = !!M.hasWbs, showPct = !!RU.any, fold = foldGet(s), taskW = hasWbs ? 300 : 256, WB = '#e4e8ef';
@@ -535,7 +535,7 @@ var prev = RENDERERS['Dev Schedule'];
 RENDERERS['Dev Schedule'] = function(){
   var o = typeof prev === 'function' ? prev.apply(this, arguments) : { main:'' }, s = bkLoad(); if(!o || typeof o.main !== 'string' || !isDev(s)) return o;
   try {
-    var M = window.bkDevGanttModel(s), x = M.x, on = M.on, sc = M.sc, tasks = sc.tasks, warnings = M.warnings, rows = M.rows, html;
+    var M = window.bkDevGanttModel(s), x = M.x, on = M.on, sc = M.sc, tasks = sc.tasks, warnings = M.warnings, rows = M.rows;
     var head = '<div class="ae-form" style="margin:0 0 8px"><label style="font-weight:600">Schedule</label> <select onchange="bkDevGanttMode(this.value)"><option value="phases"' + (on ? '' : ' selected') + '>Phase durations (pre-development, construction, lease-up)</option><option value="tasks"' + (on ? ' selected' : '') + '>Task schedule (overlaps, dependencies, critical path)</option></select></div>';
     var chartBox = '<div class="tbl-wrap" style="margin-top:16px"><div style="padding:10px 12px"><b>Gantt chart, by month</b>' + head
       + ((!on && !(num(x.preMo) + num(x.conMo) + num(x.luMo) > 0)) ? '' : tilesHtml(M)) + '<div class="bk-gs-bar"><button type="button" class="bk-btn primary" onclick="bkDevScheduleReport()">Schedule summary (PDF)</button><span style="font-size:11px;opacity:.8">A full printable summary: key dates, the Gantt chart, the task schedule, the funding timeline and what a delay costs.</span></div>@@WBS@@'

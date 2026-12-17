@@ -22,7 +22,7 @@
   function negZero(e){
     var t=txt(e), m=t.match(/^(?:\(\$?0(?:\.0+)?%?\)|-\$0(?:\.0+)?|-0(?:\.0+)?%?)$/);
     if(!m) return;
-    setT(e, t.replace(/[()\-]/g,''));
+    setT(e, t.replace(/[()-]/g,''));
   }
   function run(){
     var vp=document.getElementById('viewport'); if(!vp) return;

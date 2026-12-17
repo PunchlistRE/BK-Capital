@@ -31,7 +31,6 @@ function money(n){
 }
 function money0(n){ var x=Number(n); return (!isFinite(x)||x===0) ? '-' : money(x); }
 function pct(n,dp){ var x=Number(n); if(!isFinite(x)) return '-'; return (x*100).toFixed(dp===undefined?2:dp)+'%'; }
-function mult(n){ var x=Number(n); if(!isFinite(x)) return '-'; return x.toFixed(2)+'x'; }
 function intf(n){ var x=Number(n); if(!isFinite(x)) return '-'; return Math.round(x).toLocaleString('en-US'); }
 function chip(cls,txt){ return '<span class="status-chip '+(cls||'')+'">'+esc(txt)+'</span>'; }
 function note(sym,html){ return '<div class="note-flag" style="margin-top:10px;"><span>'+sym+'</span><div>'+html+'</div></div>'; }

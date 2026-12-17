@@ -4,7 +4,6 @@
 (function(){
   if(window.__bkMobileNav) return; window.__bkMobileNav = true;
   var CORE = ['inputs','editor','operations','debt','returns'];   /* the five working sheets; every other section opens from More */
-  var ICON = {inputs:'\u25A4', editor:'\u2302', operations:'\u224B', debt:'$', returns:'\u2197', more:'\u22EF'};
   function frame(){ return document.querySelector('#viewport .sheet-frame.active') || document.querySelector('#viewport .sheet-frame'); }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function label(el){ var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('.sw,.cur,.n'), function(x){ x.remove(); }); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }

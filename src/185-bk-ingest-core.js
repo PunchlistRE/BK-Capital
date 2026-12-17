@@ -76,7 +76,7 @@ I.parseNumber = function(raw, opts){
   var usd = false; if(/^(?:US)?\$\s*/i.test(t)){ usd = true; t = t.replace(/^(?:US)?\$\s*/i, ''); } else if(/\s*(?:USD|dollars?)$/i.test(t)){ usd = true; t = t.replace(/\s*(?:USD|dollars?)$/i, ''); }
   if(/^[-−]/.test(t)){ neg = true; t = t.replace(/^[-−]\s*/, ''); }
   var m = /^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)\s*([A-Za-z%][A-Za-z.%\s]*)?$/.exec(t);
-  if(!m) return out(false, null, '', /\d\s*[-–—\/]\s*\d/.test(t) ? 'range-or-date' : 'residue');
+  if(!m) return out(false, null, '', /\d\s*[-–—/]\s*\d/.test(t) ? 'range-or-date' : 'residue');
   var v = parseFloat(m[1].replace(/,/g, '')), suf = (m[2] || '').trim(), unit = usd ? 'usd' : '';
   if(suf){ var scale = /^([KkMmBb])$/.exec(suf);
     if(scale){ v *= { k:1e3, m:1e6, b:1e9 }[scale[1].toLowerCase()]; }

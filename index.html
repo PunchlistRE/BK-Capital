@@ -1759,7 +1759,6 @@ var DEAL_KEYS = [
 /* Connection configuration and the user's auth session are NEVER touched by
    the lifecycle. Quarantining a Supabase session would log the user out on
    upgrade, which is a regression, not a safeguard. */
-var NEVER_TOUCH = ['bkcapital.supabase.cfg.v01','bkcapital.supabase.auth.v01'];
 
 function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
@@ -5744,7 +5743,6 @@ table.fin tr.section td, table.fin tr.subtotal td, table.fin tr.grandtotal td{li
 var BK_SUPABASE_URL      = 'https://klgamvfjhgpxwhnrztrx.supabase.co';
 var BK_SUPABASE_ANON_KEY = 'sb_publishable_Z5BCISii2xOw5XErlQ4JvA_pr39Nlrt';
 
-var BK_SUPABASE_CFG_STORE = 'bkcapital.supabase.cfg.v01';
 var BK_ENGINE_VERSION     = 'V32.2';
 
 /* V30: the project URL and publishable key are fixed in the build. The former
@@ -6718,7 +6716,7 @@ window.bkBasisSetValue = function(key, raw){
   var def = FIELDS[key]; if(!def) return;
   var s = bkLoad(), ctx = ctxOf(s);
   var basis = selectedBasis(key, s);
-  var num = Number(String(raw).replace(/[^0-9.\-]/g, ''));
+  var num = Number(String(raw).replace(/[^0-9.-]/g, ''));
   if(!isFinite(num)) return;
   if(BASES[basis].kind === 'pct') num = num / 100;      // typed as 2.76 -> 0.0276
   var annual = annualFromShown(basis, num, ctx);
@@ -7355,7 +7353,6 @@ try{implement(document);}catch(e){}
   const _debtRenderer=sheetDebt; window.sheetDebt=function(){const o=_debtRenderer(),s=bkEnsureV04(),d=bkDebt(),termMo=Math.max(1,Math.round(Number(s.debtTerm||s.holdYears)*12)),holdMo=Math.round(Number(s.holdYears)*12),balloon=d.lifecycle?d.lifecycle.balloon:d.debtAtSale;const needsRefi=termMo<holdMo;
     o.main+=`<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>Maturity / Balloon Risk Analysis</caption><thead><tr><th class="rowlabel-h">Metric</th><th>Value</th><th>Units / Status</th></tr></thead><tbody><tr><td class="rowlabel">Loan Term</td><td>${Number(s.debtTerm||0).toFixed(1)}</td><td>years</td></tr><tr><td class="rowlabel">Hold Period</td><td>${Number(s.holdYears||0).toFixed(1)}</td><td>years</td></tr><tr><td class="rowlabel">Balloon at Contractual Maturity</td><td>${bkFmt(balloon)}</td><td>$</td></tr><tr><td class="rowlabel">Refinance Required Before Exit</td><td>${needsRefi?'YES':'NO'}</td><td>${needsRefi?(Number(s.refiAtMaturity)?'Modeled':'UNMODELED RISK'):'Matures at/after exit'}</td></tr><tr><td class="rowlabel">Rate Cap Cost</td><td>${bkFmt(Number(s.rateCapCost||0))}</td><td>$</td></tr></tbody></table></div>`;return o;};
 
-  function runCase(name){const s=bkLoad(),ov=scenarioOverrides(s,name);return bkRunScenario(ov);}
   function safeRun(ov){try{return bkRunScenario(ov)}catch(e){return{irr:NaN,moic:NaN}}}
   RENDERERS['Sensitivity']=function(){const s=bkLoad(),baseCap=Number(s.exitCap)||.07,baseGrowth=(function(){/* residential deals grow on rentGrowth, all-commercial deals on commercialRentGrowth; a genuine 0% is a value, not a blank */let c={};try{c=bkCalc()}catch(e){}const k=(Number(c.gpr)>0||!(Number(c.commercial)+Number(c.recovery)>0))?'rentGrowth':'commercialRentGrowth';const v=Number(s[k]);return isFinite(v)?v:.025;})(),baseRate=(String(s.debtRateType||'Fixed')==='Floating'?Number(s.debtIndexRate||0):Number(s.acqRate||0));
     const cases=['Downside','Base','Upside'].map(n=>{const ov=scenarioOverrides(s,n),r=safeRun(ov);return{name:n,ov,r};});
@@ -7430,7 +7427,6 @@ try{implement(document);}catch(e){}
 /* V29.9.5 - regression hardening discovered by full browser regression. No property operating formula changes. */
 (function(){
   // Floating debt: a purchased rate cap is an INDEX strike. Legacy debtCap remains an optional all-in coupon cap.
-  const _rate=bkDebtRateForMonth;
   const bkIdx95=(s,m)=>{const y=Math.min(10,Math.max(1,Math.ceil(m/12))),v=s['debtIndexY'+y];return (v===null||v===undefined||v==='')?Math.max(0,Number(s.debtIndexRate)||0):Math.max(0,Number(v)||0);};
   window.bkDebtRateForMonth=function(s,m){
     if(String(s.debtRateType||'Fixed')!=='Floating') return Math.max(0,Number(s.acqRate)||0);
@@ -7586,7 +7582,6 @@ function eligible(row,f){
   return !!(row&&row.source&&row.app&&row.source.scope==='PROPERTY'&&row.match&&row.match.confidence==='HIGH'&&fieldKey(f.field)&&f.status==='VARIANCE'&&f.writeEligible===true);
 }
 function approvedValue(f){return f.field==='SF'?Number(f.source):String(f.source||'');}
-function decisionKey(q,row,f){return [q.dealId||'',row.source&&row.source.sourceRef||'',row.sourceIndex,f.field].join('|');}
 function apply(sourceIndex,fieldName){
   const pkg=loadPkg(); if(!pkg||typeof bkBuildTenantReconciliation!=='function')return;
   const q=bkBuildTenantReconciliation(pkg), row=q.rows.find(r=>r.sourceIndex===sourceIndex&&r.source);
@@ -8651,7 +8646,6 @@ function colToIndex(ref){
   for(var i=0;i<s.length;i++) n = n*26 + (s.charCodeAt(i) - 64);
   return n - 1;
 }
-function rowOf(ref){ var m = /(\d+)$/.exec(ref); return m ? parseInt(m[1],10) - 1 : 0; }
 
 function sharedStrings(doc){
   if(!doc) return [];
@@ -9412,7 +9406,7 @@ reg('Source Lineage', sheetSourceLineage, 'qa');
       return n < 0 ? '('+body+')' : body;
     }
     if(pct){
-      var body=nfmt(n,2)+'%';
+      body=nfmt(n,2)+'%';
       return n < 0 ? '('+body+')' : body;
     }
     return null;
@@ -9421,7 +9415,7 @@ reg('Source Lineage', sheetSourceLineage, 'qa');
     t=String(t||'').trim();
     if(!t || t==='-' || t==='-') return null;
     var neg=/^\(.*\)$/.test(t) || /^-/.test(t);
-    var cleaned=t.replace(/[,$%()]/g,'').replace(/^\-/,'').trim();
+    var cleaned=t.replace(/[,$%()]/g,'').replace(/^-/,'').trim();
     if(!/^\d+(\.\d+)?$/.test(cleaned)) return null;
     var n=Number(cleaned);
     return isFinite(n) ? (neg ? -n : n) : null;
@@ -12223,7 +12217,6 @@ function money(n){
   return neg ? '($'+body+')' : '$'+body;
 }
 function pct(n,dp){ var x=Number(n); if(!isFinite(x)) return '-'; return (x*100).toFixed(dp===undefined?2:dp)+'%'; }
-function mult(n){ var x=Number(n); if(!isFinite(x)) return '-'; return x.toFixed(2)+'x'; }
 function intf(n){ var x=Number(n); if(!isFinite(x)) return '-'; return Math.round(x).toLocaleString('en-US'); }
 function chip(cls,txt){ return '<span class="status-chip '+(cls||'')+'">'+esc(txt)+'</span>'; }
 function note(sym,html){ return '<div class="note-flag" style="margin-top:10px;"><span>'+sym+'</span><div>'+html+'</div></div>'; }
@@ -12636,7 +12629,6 @@ function money(n){
 }
 function money0(n){ var x=Number(n); return (!isFinite(x)||x===0) ? '-' : money(x); }
 function pct(n,dp){ var x=Number(n); if(!isFinite(x)) return '-'; return (x*100).toFixed(dp===undefined?2:dp)+'%'; }
-function mult(n){ var x=Number(n); if(!isFinite(x)) return '-'; return x.toFixed(2)+'x'; }
 function intf(n){ var x=Number(n); if(!isFinite(x)) return '-'; return Math.round(x).toLocaleString('en-US'); }
 function chip(cls,txt){ return '<span class="status-chip '+(cls||'')+'">'+esc(txt)+'</span>'; }
 function note(sym,html){ return '<div class="note-flag" style="margin-top:10px;"><span>'+sym+'</span><div>'+html+'</div></div>'; }
@@ -13537,7 +13529,7 @@ window.bkCovenantMonthlyT12 = function(){
   // acquisition is stabilized from month 1. Sale is the final modelled month.
   var stabMo = 1;
   try { if(String(s.dealType||'').toLowerCase()==='development' && typeof bkDevV09==='function'){
-          var dv = bkDevV09(); if(dv && dv.isDev) stabMo = Math.max(1, Number(dv.stab)||1); } } catch(e){}
+          dv = bkDevV09(); if(dv && dv.isDev) stabMo = Math.max(1, Number(dv.stab)||1); } } catch(e){}
   var saleMo = n;
 
   var rows = [], watch = 0, tested = 0;
@@ -13562,7 +13554,7 @@ window.bkCovenantMonthlyT12 = function(){
     rows.push({ m:m, t12noi:t12noi, t12ds:t12ds, bal:bal, dscr:dscr, dy:dy, lev:lev,
                 inPeriod:inPeriod, state:state, history:have });
   }
-  var inP = rows.filter(function(r){ return r.inPeriod; });
+  inP = rows.filter(function(r){ return r.inPeriod; });
   var minD = inP.length ? Math.min.apply(null, inP.map(function(r){ return isFinite(r.dscr)?r.dscr:Infinity; })) : NaN;
   var minY = inP.length ? Math.min.apply(null, inP.map(function(r){ return isFinite(r.dy)?r.dy:Infinity; })) : NaN;
   var maxL = rows.length ? Math.max.apply(null, rows.map(function(r){ return isFinite(r.lev)?r.lev:0; })) : NaN;
@@ -13882,13 +13874,6 @@ function txt(t){ return '<td class="rowlabel" data-bk-align="text" style="font-w
 function wrapTable(caption, headHtml, bodyHtml){
   return '<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>'+caption+'</caption>'
        + '<thead>'+headHtml+'</thead><tbody>'+bodyHtml+'</tbody></table></div>';
-}
-function sandbox(fn){
-  var real = bkLoad(); var scratch = Object.assign({}, real);
-  var ol = window.bkLoad, os = window.bkSave;
-  window.bkLoad = function(){ return scratch; };
-  window.bkSave = function(d){ Object.assign(scratch, d); return d; };
-  try { return fn(); } finally { window.bkLoad = ol; window.bkSave = os; }
 }
 function extend(sheet, tag, fn){
   if(typeof RENDERERS==='undefined' || typeof RENDERERS[sheet] !== 'function') return false;
@@ -15390,7 +15375,6 @@ function chip(cls,t){ return '<span class="status-chip '+(cls||'')+'">'+esc(t)+'
 function note(sym,html){ return '<div class="note-flag" style="margin-top:10px;"><span>'+sym+'</span><div>'+html+'</div></div>'; }
 function lbl(t){ return '<td class="rowlabel" data-bk-align="text">'+t+'</td>'; }
 function val(t){ return '<td class="v">'+t+'</td>'; }
-function txt(t){ return '<td class="rowlabel" data-bk-align="text" style="font-weight:400">'+t+'</td>'; }
 function wrapTable(caption, headHtml, bodyHtml){
   return '<div class="tbl-wrap" style="margin-top:16px"><table class="fin"><caption>'+caption+'</caption>'
        + '<thead>'+headHtml+'</thead><tbody>'+bodyHtml+'</tbody></table></div>';
@@ -16408,7 +16392,7 @@ window.bkIsEditing=function(node){
     var txt=(td.textContent||'').trim();
     if(!/^[-+]?\(?[\d,]+(?:\.\d+)?\)?$/.test(txt)) return;
     if(txt.indexOf('$')>=0) return;
-    var neg=/^-|^\(/.test(txt); var raw=txt.replace(/[(),+\-]/g,''); var n=Number(raw.replace(/,/g,'')); if(!isFinite(n)) return;
+    var neg=/^-|^\(/.test(txt); var raw=txt.replace(/[(),+-]/g,''); var n=Number(raw.replace(/,/g,'')); if(!isFinite(n)) return;
     var decimals=(Math.abs(n)<100 && n!==Math.round(n))?2:0;
     var out='$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
     td.textContent=neg?'('+out+')':out;
@@ -16787,7 +16771,7 @@ go();
   function negZero(e){
     var t=txt(e), m=t.match(/^(?:\(\$?0(?:\.0+)?%?\)|-\$0(?:\.0+)?|-0(?:\.0+)?%?)$/);
     if(!m) return;
-    setT(e, t.replace(/[()\-]/g,''));
+    setT(e, t.replace(/[()-]/g,''));
   }
   function run(){
     var vp=document.getElementById('viewport'); if(!vp) return;
@@ -16895,7 +16879,7 @@ go();
           }
           var extra=num(f.equityTotal)-num(f.eqTarget);
           if(isFinite(extra) && extra>0.5){
-            var cap=num(s.maxEquityCommitment);
+            cap=num(s.maxEquityCommitment);
             if(isFinite(cap) && cap>0 && num(f.equityTotal)>cap+0.5) add('FAIL','Capitalization','Initial funding equity is $'+Math.round(extra).toLocaleString()+' above the planned equity; initial funding equity of $'+Math.round(num(f.equityTotal)).toLocaleString()+' exceeds the maximum equity commitment of $'+Math.round(cap).toLocaleString()+'.');
             else add('WARN','Capitalization','Initial funding equity is $'+Math.round(extra).toLocaleString()+' above the planned equity funding (the construction loan commitment is fully drawn).');
           }
@@ -17479,7 +17463,7 @@ html body #viewport table.fin.bk-opstmt.bk-opstmt tbody tr.gap > td{ height:6px 
     return 'neutral';
   }
   var FLOOR={amount:96,rate:72,unit:28,status:96,period:84,input:128,choice:128,short:64,actions:48}, CEIL={amount:170,rate:130,unit:90,status:220,period:150,input:180,choice:320,short:360,actions:320};
-  var FIG=/^(?=.*\d)[\s(−$\-]*[\d$(][\d,.$%x()−\- ]*(bps|yrs?|x|%|mo)?\)?$/i, PERIOD=/year|yr\b|month|^20\d\d|^q[1-4]\b|^m\d|total|forecast|^close$|^stab|^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i;   /* a month heading (Jan 2027) is a period too */
+  var FIG=/^(?=.*\d)[\s(−$-]*[\d$(][\d,.$%x()−\- ]*(bps|yrs?|x|%|mo)?\)?$/i, PERIOD=/year|yr\b|month|^20\d\d|^q[1-4]\b|^m\d|total|forecast|^close$|^stab|^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i;   /* a month heading (Jan 2027) is a period too */
   var cv=null; function tw(el,txt){ if(!cv) cv=document.createElement('canvas').getContext('2d'); var cs=getComputedStyle(el); cv.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
     var m=0; String(txt).split('\n').forEach(function(l){ m=Math.max(m,cv.measureText(l.trim()).width); }); return m+(parseFloat(cs.letterSpacing)||0)*String(txt).length; }
   /* a cell's own text, line by line: a block inside it (a description under a name) starts a new line, so two lines never read as one long word */
@@ -18257,7 +18241,6 @@ try{
         Acquisition: per-unit table 3 gains a rate-cap premium use and a post-closing equity use ONLY when those amounts exist; otherwise byte-identical. ---- */
 (function(){
   var M = CR.money, pct = function(v){ var n=Number(v); return isFinite(n)?(n*100).toFixed(2)+'%':'-'; }, intf = function(v){ return Math.round(Number(v)||0).toLocaleString('en-US'); };
-  function sum(arr,k){ return (arr||[]).reduce(function(a,m){ return a+(Number(m[k])||0); },0); }
   function r5(label, amt, total, units, gsf, cls){
     return '<tr'+(cls?' class="'+cls+'"':'')+'>'+CR.lbl(label)+CR.val(M(amt))+CR.val(units?M(amt/units):'-')+CR.val(gsf?M(amt/gsf):'-')+CR.val(total?pct(amt/total):'-')+'</tr>';
   }
@@ -18327,7 +18310,6 @@ try{
     var retEq = F.returnsEquityDraws, eqVsRet = equity - retEq;
     /* every status chip below reads the shared tie of the same name (src/184), so this page and the ALL INPUTS TIE indicator can never disagree */
     var ceN = (typeof bkCapName === 'function' ? bkCapName('closingEquity', true) : 'Closing equity'), tieOk = function(id){ var t = (F.ties||[]).filter(function(q){ return q.id===id; })[0]; return t ? !!t.ok : true; };
-    function two(list,total,cap){ return CR.table(cap,'<tr><th class="rowlabel-h" colspan="2">'+(cap.indexOf('Uses')===0||/Uses/.test(cap)?'Uses':'Sources')+'</th></tr>', list.map(function(u){ return '<tr>'+CR.lbl(u[0])+CR.val(M(u[1]))+'</tr>'; }).join('')); }
     var main = '<div class="tbl-wrap"><table class="fin"><caption>Sources &amp; Uses - Active Deal (Development)</caption><thead><tr><th class="rowlabel-h" colspan="2">Uses</th></tr></thead><tbody>'
       + uses.map(function(u){ return '<tr>'+CR.lbl(u[0])+CR.val(M(u[1]))+'</tr>'; }).join('')
       + '<tr class="grandtotal">'+CR.lbl('TOTAL USES')+CR.val(M(totalUses))+'</tr></tbody></table></div>'
@@ -18784,7 +18766,7 @@ wrap('Residual Land', function(o){
 
 /* ---- display pass: key rows + status words as pills (idempotent; writes only on change) ---- */
 var STATUS_HEAD = /^(status|lineage|test|state|result|note)$/i;
-var STATUS_WORD = /^[A-Z][A-Z0-9 \/&+\-]{1,26}$/;
+var STATUS_WORD = /^[A-Z][A-Z0-9 /&+-]{1,26}$/;
 function chipClass(w){
   if(/^(PASS|OK|MET|TIE|TIES|LIVE|ON|SELECTED|CONCLUDED|ACTIVE|ENGINE|VERIFIED)$/.test(w)) return 'pass';
   if(/^(WARN|REVIEW|STALE|WATCH|MARGINAL|RAMP|NOT MET|BINDING|NOT REACHABLE)$/.test(w)) return 'warn';
@@ -19771,8 +19753,6 @@ function decorateUnderwrite(frame){
   var DUG = [['Setup', '#2f6fb5', /^(Identity|Ownership|Program)\b/], ['Income & costs', '#2e7d5b', /^(Source Economics|Operating Assumptions)/], ['Exit', '#a8641c', /^(Exit & Hold|Growth & Sale)/],
     ['Financing', '#2e6e6e', /^(Acquisition Debt|Permanent|Construction Facility|Debt Maturity|Audit-Fixed|What Each Debt)/], ['Partnership', '#7a4a8c', /^(JV Structure|Sponsor Economics)/],
     ['Development', '#b0592a', /^Development\b/], ['Tax & rules', '#6a7480', /^(After-Tax|Underwriting Cases|Underwriting Conventions)/]];
-  var SHORT = [[/^Operating Assumptions/, 'Operating'], [/^Source Economics/, 'Source economics'], [/^Growth & Sale/, 'Growth & sale'], [/^Permanent/, 'Permanent debt'], [/^Construction Facility/, 'Construction loan'], [/^Debt Maturity/, 'Maturity & refi'],
-    [/^Audit-Fixed/, 'Risk inputs'], [/^What Each Debt/, 'Constraint basis'], [/^JV Structure/, 'JV & fees'], [/^Underwriting Cases/, 'Cases'], [/^Underwriting Conventions/, 'Conventions'], [/^Exit & Hold/, 'Exit & hold']];
   /* THE TAB BAR: one row of seven group tabs, sticky under the header. A tab opens its panels directly below; nothing is navigated away from. A red count marks a group with required
      inputs missing; a group that does not apply to this kind of deal reads N/A. "Show all" puts every panel on the page again (and a printed page always carries every panel). */
   var groups = DUG.map(function(g){ return { name:g[0], color:g[1], rx:g[2], panels:[], miss:0, na:0 }; });
@@ -19999,11 +19979,8 @@ function noGpSplits(frame){ if(!hasDeal()) return; var s; try { s = bkLoad(); } 
     chip.closest('td').innerHTML = '<span class="status-chip na" title="With no GP share there is no catch-up">N/A</span>'; tr.classList.add('bk-na', 'bk-nogp-row'); tr.classList.remove('bk-req-missing', 'bk-attn'); }); }
 /* RIBBON: the command bar under the group tabs. It only carries existing commands (open a sheet, new analysis, import, clear, print, key, guide, sidebar); nothing new is calculated. */
 var RB = { doc:'M6 3h9l4 4v14H6z M15 3v4h4 M9 12h7 M9 16h7', grid:'M4 5h16v14H4z M4 10h16 M4 15h16 M10 5v14', chart:'M4 20V4 M4 20h16 M8 16v-5 M12 16V8 M16 16v-8', bank:'M3 9l9-5 9 5 M5 9v9 M10 9v9 M14 9v9 M19 9v9 M3 20h18', key:'M8 14a4 4 0 1 1 3-6.5L21 17v3h-3v-2h-2v-2h-2l-1.5-1.5', plus:'M12 5v14 M5 12h14', up:'M12 16V5 M7 10l5-5 5 5 M5 19h14', trash:'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13', print:'M7 9V3h10v6 M7 17H4v-7h16v7h-3 M7 14h10v7H7z', book:'M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5z M19 4h-6 M19 4v14h-6', side:'M4 5h16v14H4z M9 5v14', swatch:'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', people:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20v-2a5 5 0 0 1 10 0v2 M16 6a3 3 0 0 1 0 6 M21 20v-2a5 5 0 0 0-3-4.5', cal:'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4', calc:'M6 3h12v18H6z M9 7h6 M9 12h2 M13 12h2 M9 16h2 M13 16h2' };
-var RB_OF = { overview:'grid', inputs:'doc', editor:'grid', reports:'doc', propops:'chart', dev:'cal', debt:'bank', returns:'chart', biz:'calc', credit:'bank', tools:'calc', portfolio:'people', qa:'doc' };
-var RB_SHEET = {"Home":"home","Property":"pin","Market":"trend","Revenues":"dollar","Expenses":"receipt","Tenants":"idcard","Investment":"case","Valuation":"tag","Cash Flow Report":"cashflow","Valuation Report":"doc","Tenant Report":"clip","Lease Schedule":"cal","Audit Report":"magnify","Deal Underwrite":"sliders","Deal Documents":"folder","Rent Roll":"list","Source Ingestion":"funnel","Import Deal":"download","Import OM":"docin","Import Rent Roll":"tablein","Depreciation":"decline","Market Benchmarks":"bench","Operating Underwrite":"calc","Property CF":"bars","Development":"crane","Dev Schedule":"gantt","Dev Lease-Up":"key","Dev Draws":"stairs","Residual Land":"hill","Debt":"bank","Debt Schedule":"sched","Covenant Monitor":"gauge","Refi / Recap":"refresh","Financing Lab":"flask","Financing Compare":"balance","Returns":"rise","Equity Waterfall":"wfall","After-Tax":"percent","Probability-Weighted":"bell","Pre-Offer Bid":"flag","Business Model":"layers","Business Valuation":"pie","Sell vs Hold":"swap","IC Memo":"memo","Debt Capacity":"battery","Credit Policy":"shield","Deal Remedies":"wrench","Model Checks":"checkc","Sensitivity":"tornado","Reverse Solve":"undo","Portfolio":"brief2","Investors":"people","Investor Schedules":"cal","Liquidity":"drop","Portfolio Dashboard":"dash","Data Export":"upload","Waterfall (M)":"steps","Sponsor CF":"person","Lease Cohort CF":"wave","Portfolio M":"dash","Deal Vectors (M)":"vector","Ledger (M)":"book","Property DB":"dbcyl","Portfolio CF":"gantt","Equity Partners":"person","Investor Summary":"partners","Capital Calls":"intobox","Capital Allocation":"pie","Portfolio Rollup":"brief2","Benchmarks":"bench","Sources & Uses":"srcuse","QA":"bug","Version History":"clock","SYS_DealDB":"dbcyl","SYS_CF":"cashflow","SYS_RentRoll":"list","SYS_Snapshots":"camera","SYS_Golden":"star","SYS_PrintState":"print","SYS_Curves":"wave"};
 var RB2 = {"home":"M3 11l9-8 9 8 M5 10v10h5v-6h4v6h5V10","pin":"M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z M12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z","trend":"M3 17l6-6 4 4 8-8 M15 7h6v6","dollar":"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v10 M14.5 9.5c0-1-1-1.5-2.5-1.5S9.5 8.7 9.5 9.8s1 1.4 2.5 1.7 2.5.7 2.5 1.8-1 1.7-2.5 1.7-2.5-.6-2.5-1.5","receipt":"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6","case":"M4 8h16v12H4z M9 8V5h6v3 M4 13h16","tag":"M3 12l9-9h8v8l-9 9z M16 8h.01","cashflow":"M3 8h15 M14 4l4 4-4 4 M21 16H6 M10 12l-4 4 4 4","idcard":"M3 6h18v12H3z M7 12a2 2 0 1 0 0-.01 M12 10h6 M12 14h6","magnify":"M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M15 15l5 5","sliders":"M4 7h10 M18 7h2 M14 5v4 M4 17h2 M10 17h10 M6 15v4 M4 12h16","folder":"M3 6h6l2 2h10v11H3z","list":"M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01","funnel":"M3 5h18l-7 8v6l-4 2v-8z","download":"M12 4v11 M7 10l5 5 5-5 M5 20h14","docin":"M6 3h9l4 4v14H6z M12 10v7 M9 14l3 3 3-3","tablein":"M3 4h18v6H3z M3 14h12v6H3z M18 13v7 M15 17l3 3 3-3","decline":"M3 5v14h18 M6 8l4 4 3-2 5 7","bench":"M4 20h16 M6 20v-6 M11 20v-10 M16 20v-4 M4 8h16","calc":"M6 3h12v18H6z M9 7h6 M9 12h2 M13 12h2 M9 16h2 M13 16h2","steps":"M4 20h16 M6 20v-6h4v-4h4V6h4","crane":"M4 21h16 M7 21V6h8 M7 10h8 M15 6l5 4 M15 10v6 M13 16h4v3h-4z","gantt":"M4 4v16 M8 6h8 M10 11h10 M14 16h6","key":"M8 14a4 4 0 1 1 3-6.5L21 17v3h-3v-2h-2v-2h-2l-1.5-1.5","stairs":"M3 20h5v-5h5v-5h5V5h3","hill":"M3 19l6-10 4 6 3-4 5 8z","bank":"M3 9l9-5 9 5 M5 9v9 M10 9v9 M14 9v9 M19 9v9 M3 20h18","sched":"M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4 M8 14h3 M13 14h3 M8 17h3","gauge":"M4 17a8 8 0 1 1 16 0 M12 17l4-5 M4 17h16","refresh":"M20 11a8 8 0 0 0-14-4 M6 3v4h4 M4 13a8 8 0 0 0 14 4 M18 21v-4h-4","flask":"M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3","balance":"M12 4v16 M5 8h14 M5 8l-3 7h6z M19 8l-3 7h6z M8 20h8","rise":"M3 20h18 M5 16l5-5 3 3 6-7","wfall":"M4 5h5v5h5v5h6","percent":"M6 18L18 6 M7 8a1.5 1.5 0 1 0 0-.01 M17 16a1.5 1.5 0 1 0 0-.01","bell":"M3 18c3 0 4-12 9-12s6 12 9 12 M3 18h18","flag":"M5 21V4 M5 5h12l-2 4 2 4H5","layers":"M12 4l9 5-9 5-9-5z M3 14l9 5 9-5","pie":"M12 3v9h9 M20 15a9 9 0 1 1-8-12","swap":"M4 8h14 M14 4l4 4-4 4 M20 16H6 M10 12l-4 4 4 4","memo":"M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5","battery":"M4 8h15v8H4z M19 10h2v4h-2z M7 11v2 M10 11v2 M13 11v2","shield":"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z","wrench":"M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 1-2-2z","checkc":"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8 12l3 3 5-6","tornado":"M12 3v18 M5 6h7 M12 10h7 M8 14h4 M12 18h5","undo":"M9 7H4V2 M4 7a9 9 0 1 1-1 7","brief2":"M3 7h18v13H3z M8 7V4h8v3","people":"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20v-2a5 5 0 0 1 10 0v2 M16 6a3 3 0 0 1 0 6 M21 20v-2a5 5 0 0 0-3-4.5","cal":"M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4","drop":"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z","dash":"M3 4h8v8H3z M13 4h8v5h-8z M13 11h8v9h-8z M3 14h8v6H3z","upload":"M12 15V4 M7 9l5-5 5 5 M5 20h14","person":"M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M5 20c0-4 3-6 7-6s7 2 7 6","bars":"M3 20h18 M6 20v-8 M10 20V6 M14 20v-10 M18 20V9","vector":"M4 20L10 6l4 8 2-4 4 10","book":"M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5z M19 4h-6 M19 4v14h-6","dbcyl":"M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3z M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6 M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3","partners":"M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M16 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M2 20c0-3 2.5-5 6-5 M22 20c0-3-2.5-5-6-5 M8 20c0-3 1.5-5 4-5s4 2 4 5","clip":"M8 4h8v3H8z M6 5h12v16H6z M9 12h6 M9 16h6","intobox":"M12 3v10 M8 9l4 4 4-4 M4 15v5h16v-5","srcuse":"M7 4v16 M3 8l4-4 4 4 M17 20V4 M13 16l4 4 4-4","bug":"M8 8h8v8a4 4 0 0 1-8 0z M9 4l-2-2 M15 4l2-2 M4 12h4 M16 12h4","clock":"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2","camera":"M4 8h4l2-3h4l2 3h4v11H4z M12 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6z","star":"M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9z","print":"M7 9V3h10v6 M7 17H4v-7h16v7h-3 M7 14h10v7H7z","wave":"M3 16c3-8 6-8 9 0s6 8 9 0","grid":"M4 5h16v14H4z M4 10h16 M4 15h16 M10 5v14","doc":"M6 3h9l4 4v14H6z M15 3v4h4 M9 12h7 M9 16h7"};
 function rbIcon(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (RB2[k] || RB[k] || RB.doc) + '"/></svg>'; }
-function rbBtn(icon, label, attrs, on){ return '<button type="button" class="rb-b' + (on ? ' on' : '') + '" ' + attrs + '>' + rbIcon(icon) + '<span>' + esc(label) + '</span></button>'; }
 function tabHeight(frame){ var n = frame && frame.querySelector('.tabnav'); if(n) document.documentElement.style.setProperty('--bk-tabh', Math.round(n.getBoundingClientRect().height) + 'px'); }
 window.addEventListener('resize', function(){ tabHeight(document.querySelector('.sheet-frame.active')); });
 function ribbon(frame, sheet){
@@ -20967,9 +20944,6 @@ register('Debt Capacity', function(){
 });
 
 /* ---------------------------------------------------------------- IC Memo */
-function listEditor(list, label, placeholder){
-  var items = (ic().list || []);
-}
 function ic(){ return bkLoad()._ic || {}; }
 register('IC Memo', function(){
   var s = bkLoad(), g = window.bkDealGate(), I = ic(), c = g.cushions, cap = g.capacity, ret = g.ret, w = g.waterfall;
@@ -21725,7 +21699,6 @@ var render = function(){
   main += t('3. Refinance Timing - Every Possible Year', '<th class="rowlabel-h">Year</th><th>NOI</th><th>Value</th><th>Existing balance</th><th>Maximum new loan</th><th>Net cash-out</th><th title="NOI after reserves over the new loan\'s debt service">Post-refi lender DSCR</th><th>Binding</th><th>Equity IRR</th><th>vs. hold</th>', trows,
     R.peak ? '<div class="note-flag" style="margin-top:12px"><span>&#9432;</span><div>Peak net cash-out: <b>' + $(R.peak.netCashOut) + '</b> in year ' + R.peak.year + '. The most cash-out is not always the best year: refinancing earlier raises IRR; later raises the amount.</div></div>' : '');
   if(S){
-    var f = function(a, b, fm){ return '<tr><td class="rowlabel">' + a + '</td><td>' + fm(b) + '</td><td>' + fm(a === '' ? 0 : 0) + '</td></tr>'; };
     var cmp = [['Common equity IRR', P(B.irr), P(S.irr), ((S.irr - B.irr) * 10000 >= 0 ? '+' : '') + Math.round((S.irr - B.irr) * 10000) + ' bps'], ['Equity multiple', X(B.moic), X(S.moic), (S.moic - B.moic >= 0 ? '+' : '') + (S.moic - B.moic).toFixed(2) + 'x'],
       ['Net profit', $(B.profit), $(S.profit), $(S.profit - B.profit)], ['Cash returned before exit', $(B.cashBeforeExit), $(S.cashBeforeExit), $(S.cashBeforeExit - B.cashBeforeExit)], ['Loan payoff at exit (incl. penalty)', $(B.payoffAtExit), $(S.payoffAtExit), $(S.payoffAtExit - B.payoffAtExit)]]
       .map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join('');
@@ -22305,7 +22278,7 @@ function textRuns(src, fonts){
         if(src[i] === '('){ var s1 = readString(); arr.push({ t:s1, w:lastW }); } else if(src[i] === '<'){ var s2 = readHex(); arr.push({ t:s2, w:lastW }); }
         else { var m = /^[-+]?\d*\.?\d+/.exec(src.slice(i, i + 24)); if(m){ arr.push(parseFloat(m[0])); i += m[0].length; } else i++; } }
       i++; ops.push({ a:arr }); continue; }
-    if(ch === '/'){ var m2 = /^\/[^\s\/\[\]()<>]*/.exec(src.slice(i, i + 80)); i += m2[0].length; ops.push({ nm:m2[0].slice(1) }); continue; }
+    if(ch === '/'){ var m2 = /^\/[^\s/[\]()<>]*/.exec(src.slice(i, i + 80)); i += m2[0].length; ops.push({ nm:m2[0].slice(1) }); continue; }
     var m3 = /^[-+]?\d*\.?\d+/.exec(src.slice(i, i + 24));
     if(m3 && m3[0] !== '' && /[\d]/.test(m3[0])){ ops.push({ n:parseFloat(m3[0]) }); i += m3[0].length; continue; }
     var m4 = /^[A-Za-z*'"]+/.exec(src.slice(i, i + 12)); if(!m4){ i++; continue; } var op = m4[0]; i += op.length;
@@ -22337,7 +22310,7 @@ async function pdfSheet(buf, name){
   async function fontCMap(fnum){ var f = objs[fnum]; if(!f) return null; var t = /\/ToUnicode\s+(\d+)\s+\d+\s+R/.exec(f.dict), cm = null;
     if(t){ var sb = await streamOf(t[1]); if(sb) cm = parseCMap(asText(sb)); }
     var w = null, d = f.dict, df = /\/DescendantFonts\s*\[\s*(\d+)\s+\d+\s+R/.exec(d);
-    if(df && objs[df[1]]){ var dd = objs[df[1]].dict, dw = /\/DW\s+(\d+)/.exec(dd), wm = /\/W\s*(\[[\s\S]*?\]\s*\]|\[[^\[\]]*\]|\d+\s+\d+\s+R)/.exec(dd), wt = wm ? (/^\d+\s+\d+\s+R$/.test(wm[1]) ? await arrText(wm[1]) : wm[1]) : '', tab = {}, dwv = dw ? +dw[1] : 1000;
+    if(df && objs[df[1]]){ var dd = objs[df[1]].dict, dw = /\/DW\s+(\d+)/.exec(dd), wm = /\/W\s*(\[[\s\S]*?\]\s*\]|\[[^[\]]*\]|\d+\s+\d+\s+R)/.exec(dd), wt = wm ? (/^\d+\s+\d+\s+R$/.test(wm[1]) ? await arrText(wm[1]) : wm[1]) : '', tab = {}, dwv = dw ? +dw[1] : 1000;
       var tk = wt.replace(/^\s*\[/, '').match(/\[|\]|-?\d*\.?\d+/g) || [], q = 0;
       while(q < tk.length){ var c1 = +tk[q++]; if(tk[q] === '['){ q++; var cc = c1; while(q < tk.length && tk[q] !== ']') tab[cc++] = +tk[q++]; q++; } else { var c2 = +tk[q++], ww = +tk[q++]; for(var cx = c1; cx <= c2 && cx - c1 < 70000; cx++) tab[cx] = ww; } }
       w = function(code){ return tab[code] != null ? tab[code] : dwv; }; }
@@ -22345,7 +22318,7 @@ async function pdfSheet(buf, name){
       if(fc && wa){ var wt2 = /^\d+\s+\d+\s+R$/.test(wa[1]) ? await arrText(wa[1]) : wa[1], arr = (wt2.match(/-?\d*\.?\d+/g) || []).map(Number), f0 = +fc[1], mw = /\/MissingWidth\s+(\d+)/.exec(d); w = function(code){ var v = arr[code - f0]; return v != null ? v : (mw ? +mw[1] : 500); }; } }
     if(!cm && !w) return null; return { map:cm ? cm.map : null, len:cm ? cm.len : 1, w:w }; }
   async function fontsOf(resText){ var out = {}, fm = /\/Font\s*(<<([\s\S]*?)>>|(\d+)\s+\d+\s+R)/.exec(resText || ''); if(!fm) return out;
-    var inner = fm[2] != null ? fm[2] : (objs[fm[3]] ? objs[fm[3]].dict : ''), pr = /\/([^\s\/<>\[\]()]+)\s+(\d+)\s+\d+\s+R/g, e;
+    var inner = fm[2] != null ? fm[2] : (objs[fm[3]] ? objs[fm[3]].dict : ''), pr = /\/([^\s/<>[\]()]+)\s+(\d+)\s+\d+\s+R/g, e;
     while((e = pr.exec(inner))){ var cm = await fontCMap(e[2]); if(cm) out[e[1]] = cm; } return out; }
   var pages = [], hex = 0, any = 0, pageNums = Object.keys(objs).filter(function(k){ return /\/Type\s*\/Page\b(?!s)/.test(objs[k].dict); }).sort(function(a, b){ return a - b; }), seenStreams = {}, allFonts = {};
   for(var pn = 0; pn < pageNums.length; pn++){ var pd = objs[pageNums[pn]].dict, res = ''; var rm = /\/Resources\s*(\d+)\s+\d+\s+R/.exec(pd); res = rm ? (objs[rm[1]] ? objs[rm[1]].dict : '') : pd;
@@ -22544,7 +22517,6 @@ var SD0 = { exitCap:0.005, rentGrowth:0.01, rentLevel:0.03, vacancy:0.015, opexL
 var LABEL = { exitCap:'Exit cap rate', rentGrowth:'Rent growth', rentLevel:'Starting rent level', vacancy:'Vacancy', opexLevel:'Operating expense level', opexGrowth:'Opex growth', rate:'Debt coupon' };
 var UNIT = { exitCap:'pp', rentGrowth:'pp', rentLevel:'rel', vacancy:'pp', opexLevel:'rel', opexGrowth:'pp', rate:'pp' };
 var MC = { sig:'', runs:null, running:false, done:0, total:0 };
-function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function $(v){ var x = Number(v); if(!isFinite(x)) return 'n/a'; var b = Math.abs(x).toLocaleString('en-US', {maximumFractionDigits:0}); return x < 0 ? '($' + b + ')' : '$' + b; }
 function P(v, d){ return (v == null || !isFinite(v)) ? 'n/a' : (v * 100).toFixed(d == null ? 1 : d) + '%'; }
 function X(v){ return (v == null || !isFinite(v)) ? 'n/a' : v.toFixed(2) + 'x'; }
@@ -23185,7 +23157,6 @@ var hasCommercial = function(s){ return Number(s.commercialArea) > 0 || Number(s
 var hasLpGp = function(s){ var n = function(v){ return v !== '' && v != null; }; return Number(s.gpShare) > 0 && n(s.pref); };
 function q(k, req, o){ return Object.assign({ k:k, req:req || 'optional' }, o || {}); }
 function S(id, title, why, sheet, fields, o){ return Object.assign({ id:id, title:title, why:why, sheet:sheet, fields:fields || [] }, o || {}); }
-var isDevSug = function(v, why){ return function(){ return { v:v, why:why }; }; };
 
 /* shared step blocks (the same objects are used, so the two analyses that share a step cannot drift apart) */
 var INCOME = S('income', 'Rents and other income', 'Income is what everything else rests on. Use the rent the units earn today; add the upside later, on purpose. If the building has shops or offices, enter their suites, area, rent, recoveries and vacancy here too; tenant by tenant detail is on the Tenants page.', 'Deal Underwrite',
@@ -23324,7 +23295,6 @@ function pos(v){ v = fin(v); return v !== null && v !== 0 ? v : null; }
 var BZ = function(k){ return function(c){ var r = c.biz; return r && r.ok && r[k] !== null && r[k] !== undefined && isFinite(r[k]) ? r[k] : null; }; };
 var PF = function(k){ return function(c){ var r = c.pf; return r && r.ok && r[k] !== null && r[k] !== undefined && isFinite(r[k]) ? r[k] : null; }; };
 function M(id, label, fmt, get, o){ return Object.assign({ id:id, label:label, fmt:fmt, get:get }, o || {}); }
-function P(id, label, fmt){ return M(id, label, fmt, function(){ return null; }, { planned:true }); }
 /* the engines, each run at most once for a summary */
 function ctx(s){ var c = { s:s }, memo = {};
   var lazy = function(k, f){ Object.defineProperty(c, k, { get:function(){ if(!(k in memo)) memo[k] = safe(f, null); return memo[k]; } }); };
@@ -24099,7 +24069,7 @@ function chartCash(D, hh){
     if(lab) g += '<text x="' + (bx + w / 2) + '" y="' + (Hh - 8) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">' + yl(r.y) + '</text>'; pts.push([bx + w / 2, Yp(r.cum)]); });
   g += '<polyline points="' + pts.map(function(p){ return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="' + COL.gold + '" stroke-width="2.5"/>';
   pts.forEach(function(p){ g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="' + COL.gold + '" stroke="#fff" stroke-width="1.5"/>'; });
-  var pb = null; for(var k = 0; k < D.Y.length; k++){ if(D.Y[k].cum >= 0){ pb = k; break; } }
+  var pb = null; for(k = 0; k < D.Y.length; k++){ if(D.Y[k].cum >= 0){ pb = k; break; } }
   if(pb != null) g += '<text x="' + (pts[pb][0] - 34) + '" y="' + (pts[pb][1] - 14) + '" text-anchor="end" font-size="10" font-weight="700" fill="' + COL.ok + '">money back</text>';
   return svgOpen(W, Hh, 'Equity cash flow by year with running total') + g + '</svg>';
 }
@@ -24248,7 +24218,6 @@ function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(
 function draftInfo(){ var r = safe(function(){ return bkDealReadiness(); }, null); return r && (r.state === 'DRAFT' || r.state === 'BLOCKED') ? { state:r.state, miss:(r.missing || []).concat(r.blockers || []).map(function(m){ return (m && (m.label || m)) || ''; }).filter(Boolean) } : null; }
 function draftGate(g){ var d = draftInfo(); return d ? Object.assign({}, g, { verdict:'Not assessed', status:'Inputs incomplete', draft:d }) : g; }
 function draftNote(){ var d = draftInfo(); return d ? '<b style="color:#B23A2C">Draft: inputs missing' + (d.miss.length ? ' (' + esc(d.miss.slice(0, 3).join(', ')) + (d.miss.length > 3 ? ', ...' : '') + ')' : '') + '. Returns and the credit gate are not meaningful until entered.</b> ' : ''; }
-function num(v){ v = Number(v); return isFinite(v) ? v : null; }
 function logoMark(){ var el = document.querySelector('.brand-mark .glyph svg'); return el ? el.outerHTML.replace(/class="[^"]*"/, 'class="mk"') : ''; }
 
 function sensitivity(){
@@ -24381,7 +24350,7 @@ var ONLY = null;   /* 'wf': build only the one-page waterfall summary */
 function waterfallPages(D, n, N, one, sep){
   var w = safe(function(){ return window.bkInCase(function(){ return bkWaterfallV07(); }); }, null); if(!w || !w.rows || !w.rows.length) return [];
   var s = w.s || D.s, x = w.x, R = w.rows, gs = Number(s.gpShare) || 0, lpS = 1 - gs, irrBasis = !(typeof window.bkWfBasis === 'function' && /^(EM|BOTH)$/.test(window.bkWfBasis(s))), bothBasis = typeof window.bkWfBasis === 'function' && window.bkWfBasis(s) === 'BOTH', bothWord = String(s.hurdleBoth) === 'either' ? ' or ' : ' and ';
-  var lpMode = safe(function(){ return bkConventions(s).cvHurdleBasis === 'lp'; }, false), mr = function(a){ return Math.pow(1 + (Number(a) || 0), 1 / 12) - 1; };
+  var lpMode = safe(function(){ return bkConventions(s).cvHurdleBasis === 'lp'; }, false);
   var rate = [Number(s.pref) || 0, Number(s.hurdle2) || 0, Number(s.hurdle3) || 0], TM = window.bkWfTiming(x), yOf = function(i){ var r = x.rows[i]; return r && r.y ? r.y : Math.ceil((i + 1) / 12); };
   var lpOnly = Number(s.prefLPOnly) === 1, cuRate = (s.gpCatchupRate === undefined || s.gpCatchupRate === null || s.gpCatchupRate === '') ? 1 : Math.min(1, Math.max(0, Number(s.gpCatchupRate))), t2S = Number(s.t2LP) || 0;
   var H = 0; R.forEach(function(r, i){ H = Math.max(H, yOf(i)); });
@@ -24511,7 +24480,7 @@ function buildDev(){
   var base = K.build(); if(!base) return null;
   var m = base.m, fund = safe(function(){ return bkDevFundingV10(); }, null), tk = safe(function(){ return bkDevTakeoutV11(); }, null), gate = draftGate(safe(function(){ return bkDealGate(); }, null) || { rows:[], exceptions:[] });
   if(!fund || !tk || !m || !m.rows) return null;
-  var H = Number(s.holdYears) || Math.ceil(m.rows.length / 12), Y = [], cum = 0, i, k;
+  var H = Number(s.holdYears) || Math.ceil(m.rows.length / 12), Y = [], cum = 0, i;
   for(i = 1; i <= H; i++){ var R = m.rows.filter(function(r){ return r.y === i; }), S = function(key){ return sum(R.map(function(r){ return r[key] || 0; })); };
     var cf = S('cf'), eqin = -sum(R.map(function(r){ return Math.min(0, r.cf); })), op = sum(R.map(function(r){ return (r.noi || 0) - (r.reserve || 0) - (r.ds || 0) - (r.assetFee || 0); }));
     cum += cf; Y.push({ y:i, noi:S('noi'), egi:S('egi'), ds:-S('ds'), fee:-S('assetFee'), res:-S('reserve'), cfads:op, eqin:eqin, events:cf - op + eqin, other:cf - S('noi') + S('ds') + S('assetFee'), cf:cf, cum:cum }); }
@@ -25247,7 +25216,6 @@ window.bkDocsSyncNote = function(){ return note === 'setup' ? '<div class="note-
 (function(){
 'use strict';
 if(typeof RENDERERS === 'undefined') return;
-function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function set(k, v){ var s = bkLoad(); s[k] = v; bkSave(s); if(typeof showSheet === 'function') showSheet(typeof currentSheet !== 'undefined' ? currentSheet : 'Operating Underwrite'); }
 window.bkSetRentGrowthY1 = function(t){ var n = Number(t); set('rentGrowthY1', isFinite(n) && n > 0 ? n / 100 : 0); };
 window.bkSetExitNoiBasis = function(v){ set('exitNoiBasis', v === 'before' ? 'before' : ''); };
@@ -25512,9 +25480,7 @@ function goingInNote(s){ try { var c = bkCalc(), p = Number(s.purchasePrice) || 
   return '% (going-in cap ' + (g * 100).toFixed(2) + '%, year-1 NOI / price' + (d == null ? '' : '; exit is ' + (d >= 0 ? '+' : '-') + Math.abs(d) + ' bps ' + (d >= 0 ? 'above' : 'below')) + ')'; } catch(x){ return '%'; } }
 function pVac(s){ return form('General Vacancy', 'V', [R('Residential Vacancy (stabilized)', inp('vacancy', 'pct', { s:s }), '% of potential rent'), R('Commercial / Retail Vacancy', inp('commercialVacancy', 'pct', { s:s }), '% of retail rent'), NOTE('Residential occupancy is one minus the vacancy above. For a development, lease-up is set on Tenants > Space Absorption.')]); }
 function pCredit(s){ return form('Credit Loss', 'C', [R('Bad Debt / Credit Loss', inp('badDebtPct', 'pct', { s:s }), '% of rent'), R('Charged On', sel('cvBadDebtBasis', [['afterVacancy', 'Rent after vacancy'], ['gross', 'Gross potential rent'], ['legacy', 'Original split (statement gross, monthly)']], { s:s, def:safe(function(){ return bkConventions(s).cvBadDebtBasis; }, 'afterVacancy') }))]); }
-function pLease(s){ return form('Market Leasing', 'L', [R('Concessions - Stabilized', inp('concessionPct', 'pct', { s:s }), '% of potential rent'), R('Concessions - Lease-Up', inp('concessionLeaseUpPct', 'pct', { s:s }), '% of potential rent'), R('Lease-Up Period', inp('leaseupMonths', 'int', { s:s }), 'months at the lease-up concession rate'), R('Loss to Lease', inp('lossToLeasePct', 'pct', { s:s }), '% of potential rent'),
-    NOTE('Concessions and loss to lease reduce rent before vacancy and bad debt. Leave a rate blank (0) for none.')]); }
-function pRent(s){ var st = rollStats(s), hasRes = !!st && st.resUnits > 0, hasCom = !!st && st.commSuites > 0, psf = function(m, sf){ return sf > 0 ? money(m * 12 / sf) : '-'; };
+function pRent(s){ var st = rollStats(s), hasRes = !!st && st.resUnits > 0, hasCom = !!st && st.commSuites > 0;
   var res = form('Residential Market Rent', 'R', [R('Average Rent Used in the Model', ro(money(s.avgRent)), '$ / unit / month (set on Revenues)'), R('In-Place Rent (rent roll)', ro(hasRes ? money(st.resInPlace / st.resUnits) : '-'), 'average per residential unit'), R('Market Rent (rent roll)', ro(hasRes ? money(st.resMarket / st.resUnits) : '-'), 'average per residential unit'),
     R('Loss to Lease Implied by the Roll', ro(hasRes && st.resMarket ? pct(1 - st.resInPlace / st.resMarket, 1) : '-'), '% of market rent'), NOTE(hasRes ? '' : 'There is no residential unit rent roll. Import one under Tenants to see in-place against market rent.')]);
   /* commercial: the base rent the model uses is the one the revenue engine uses (the tenant schedule when it is on, else the rent roll's commercial rows, else area times the flat retail rent); the other figures sit beside it */
@@ -25667,7 +25633,6 @@ function pLease(s){
             return '<tr><td>' + esc(k[1]) + '</td><td class="num">' + money(num(s[k[0]])) + '</td><td><input type="text" class="num" id="ae-lsh-' + k[0] + '-' + i + '" value="' + esc(has(v) ? fmtIn(v, 'pct') : '') + '" placeholder="' + esc(anyS ? '0' : inPool ? +(area * 100).toFixed(2) + '' : '0') + '" autocomplete="off" onchange="bkLeaseShare(' + i + ',\'' + k[0] + '\',this.value)"></td></tr>'; }).join('');
           return '<div class="ae-panel"><div class="ae-ph"><i>R</i>Recovery Shares (optional)</div><table class="ae-grid"><thead><tr><th>Expense</th><th>Year 1</th><th>Tenant Pays (%)</th></tr></thead><tbody>' + rowsS + '</tbody></table><div class="ae-form"><div class="note">' + (anyS ? 'This tenant pays only the shares entered here; blank lines are not recovered from it.' : 'Blank: the tenant pays its area share (' + pct(area, 2) + ') of the recoverable expenses ticked under Market Leasing. Enter the shares stated in the lease to override, line by line.') + ' Water and sewer are in Utilities: a tenant paying only water takes a Utilities share sized to the water bill.</div></div></div>'; })()
       + '<div class="ae-panel"><div class="ae-ph"><i>S</i>Rent Steps (optional)</div><table class="ae-grid"><thead><tr><th>From</th><th>Rent ($ / SF / year)</th><th></th></tr></thead><tbody>' + (steps || '<tr><td class="c ro" colspan="3">No steps. The in-place rent grows by the annual bump on each lease anniversary.</td></tr>') + '</tbody></table><div class="ae-row">' + btn('Add a rent step', 'bkLeaseStepAdd(' + i + ')') + '</div></div>'; }
-  function mi(path, kind, label, unit, blank){ return R(label, inp(path, kind, { s:s, blank:blank }), unit); }
   /* Market Leasing inputs show the value the engine is actually using. When nothing is saved that is the default, labelled
      as such; clearing a box goes back to the default rather than saving 0. */
   function md(path, kind, label, unit){
@@ -25747,7 +25712,7 @@ var BCOL = window.BK_CLASS_COLORS || { hard:'#2f6db5', cont:'#e08a2c', soft:'#2a
 window.bkBudgetSpendSvg = function(plan, o){ o = o || {}; if(!plan || !plan.rows || !plan.rows.length) return '';
   var byCls = { hard:{}, cont:{}, soft:{}, ffe:{} }, last = 0; plan.rows.forEach(function(r){ Object.keys(r.monthly).forEach(function(m){ byCls[r.cls][m] = (byCls[r.cls][m] || 0) + r.monthly[m]; last = Math.max(last, Number(m)); }); });
   var N = Math.max(last, o.months || 0, 6), mx = 0, tot = {}; for(var m = 1; m <= N; m++){ var v = 0; ['hard', 'cont', 'soft', 'ffe'].forEach(function(c){ v += byCls[c][m] || 0; }); tot[m] = v; mx = Math.max(mx, v); }
-  if(!(mx > 0)) return ''; var W = o.W || 760, H = 150, L = 8, R = 8, T = 16, B = 22, pw = (W - L - R) / N, bw = Math.max(2, pw * .72), cum = 0, all = 0; for(var q = 1; q <= N; q++) all += tot[q];
+  if(!(mx > 0)) return ''; var W = o.W || 760, H = 150, L = 8, R = 8, T = 16, B = 22, pw = (W - L - R) / N, bw = Math.max(2, pw * .72), all = 0; for(var q = 1; q <= N; q++) all += tot[q];
   var g = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Development cash spent by month" style="display:block;max-width:100%;height:auto;font-family:inherit">';
   g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="#b9bfca"/>';
   for(var k = 1; k <= N; k++){ var x0 = L + (k - 1) * pw + (pw - bw) / 2, y = H - B, tip = 'Month ' + k + ': ' + money(tot[k]);
@@ -25836,8 +25801,8 @@ var PANELS = {
   Revenues: { res:pRes, com:pCom, oth:pOth, misc:pMisc }, Expenses: { op:pOp, nonop:pNonop, cap:pCap, grp:pGrp }, Tenants: { roll:pRoll, lease:pLease, abs:pAbs, coh:pCoh }, Investment: { acq:pAcq, fin:pFin, dev:pDev, bud:pBudget, cont:pContingency, res:pReserves, reno:pReno, jv:pJv, fees:pFees }, Valuation: { exit:pExit, sum:pSum } };
 var EXTRA = { Revenues:revSummary, Expenses:expSummary };
 var HINTS = { bud:'The development budget: a rate per SF by category, or every cost line in dollars with its own timing. One budget feeds the hard and soft cost totals, the Gantt, the monthly draws, Sources & Uses and the returns.', desc:'Who the deal is. The Deal ID is fixed once the deal exists.', loc:'Where it is and how large the site is.', area:'Areas drive every amount you enter per unit or per GSF.', analysis:'When the analysis starts, how long it runs, and which case you are looking at.', tpl:'Save a deal\'s rates and structure and start the next one from it.',
-  infl:'Rates by year. A blank year uses the Default; upside and downside cases shift the Default.', vac:'Vacancy and credit loss reduce income before expenses.', credit:'Credit loss is charged on rent; choose what it is charged on.', lease:'Concessions and loss to lease reduce rent before vacancy.', rent:'Market rent against what the rent roll says is in place.',
-  res:'Residential rent is units times the average rent, unless a rent roll is loaded.', com:'Retail base rent and NNN recoveries per square foot.', oth:'Income per unit per year.', misc:'Flat income lines such as a roof antenna, parking or storage.',
+  infl:'Rates by year. A blank year uses the Default; upside and downside cases shift the Default.', vac:'Vacancy and credit loss reduce income before expenses.', credit:'Credit loss is charged on rent; choose what it is charged on.', rent:'Market rent against what the rent roll says is in place.',
+  com:'Retail base rent and NNN recoveries per square foot.', oth:'Income per unit per year.', misc:'Flat income lines such as a roof antenna, parking or storage.',
   op:'Each line has its own basis and frequency; amounts are stored as annual totals. Inflation comes from the Market tab.', nonop:'Below NOI: replacement reserves and the asset management fee.', cap:'Dated one-off capital items below NOI. They reduce cash flow and returns, not NOI.', grp:'Operating expenses grouped as lenders and investors read them.',
   roll:'Unit-level income. A loaded rent roll replaces the average-rent calculation.', lease:'Each commercial tenant on its own lease: rent, bumps, expiry, recoveries, and what happens when it rolls.', abs:'How fast space leases up after completion.', coh:'Lease expirations by year.',
   acq:'What it costs to get into the deal.', fin:'The loan, how it is sized, and what that leaves for equity.', dev:'Budget, schedule and cost ladder for a development.', cont:'The contingency in the budget: what is allocated, what change orders have used, and the forecast at completion.', res:'Cash set aside at closing or completion that pays the lease-up shortfall or interest and is released at the sale.', reno:'Units renovated each year, the rent lost while down, the premium afterwards and the capex per unit.', jv:'How profit splits between the sponsor and its investors.', fees:'Fees paid to the sponsor.', exit:'How the deal is sold and at what price.', sum:'What the deal is worth and what it returns, from the same engine as every other sheet.' };
@@ -26109,7 +26074,7 @@ function sheetSU(){ var s = bkLoad();
   var an = safe(function(){ return window.BKReg ? window.BKReg.of(s) : null; }, null);
   if(isDev(s)) return sheetDevSU(s);
   if(an && an.id === 'refinance') return { title:'Sources and Uses Report', crumbs:'Reports', desc:'', sidebar:'', meta:{ Property:esc(s.name) }, main:'<div class="ae"><div class="ae-panel"><div class="ae-ph"><i>!</i>Refinancing</div><div class="ae-row"><span>A refinancing analysis has its own report: what the new loan pays off and what it leaves.</span><button class="ae-btn pri" onclick="showSheet(\'Refinance Report\')">Refinance Report</button></div></div></div>' };
-  var c = suCalc(s), arr = c.ac.arr, n = c.n, e1 = 0, um = unitMode(s);
+  var c = suCalc(s), arr = c.ac.arr, n = c.n, um = unitMode(s);
   var head2 = fcRow(arr.length, 1) + '<tr><th>' + um.lab + '</th>' + arr.map(function(a){ return '<th class="r">Year ' + a.y + '</th>'; }).join('') + '<th class="r">Total</th></tr><tr class="rp-pe"><th>For the years ending</th>' + arr.map(function(a){ return '<th class="r">' + esc(periodEnd(s, a.y)) + '</th>'; }).join('') + '<th></th></tr>';
   var body = c.rows.map(function(r){ if(r.sec) return '<tr class="sec"><td>' + esc(r.sec) + '</td><td colspan="' + (n + 1) + '"></td></tr>';
     var vals = arr.map(function(a){ return r.f(a.y); }), tot = vals.reduce(function(t, v){ return t + v; }, 0), tie = r.cls === 'dim', bad = tie && vals.some(function(v){ return Math.abs(v) > 1; });
@@ -26470,10 +26435,10 @@ function findCapRates(txt){
 function isLoopNet(pages){ var t = (pages || []).join('\n'); return /Listing ID:\s*\d{5,}/.test(t) && /Property Facts/.test(t) && /\bfor Sale\b/i.test(t); }
 function parseLoopNet(txt){
   var pg = function(re){ for(var i = 0; i < txt.length; i++){ var m = re.exec(txt[i]); if(m) return { m:m, page:i + 1 }; } return null; };
-  var N = function(s){ var v = parseFloat(String(s == null ? '' : s).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : null; };
+  var N = function(s){ var v = parseFloat(String(s == null ? '' : s).replace(/[^0-9.-]/g, '')); return isFinite(v) ? v : null; };
   var all = txt.join('\n'), o = { layout:'loopnet', sources:{}, items:[], flags:[], listing:{} }, src = o.sources, h;
   /* header: street, "City, ST ZIP  Request Details", "$price ($per/unit)", "Multifamily for Sale  7 Units  100% Average Occupancy  4.05% Cap Rate" */
-  if((h = pg(/^[ \t]*(\d[^\n]*?)[ \t]*\n[ \t]*([A-Za-z][A-Za-z .'\-]*?),\s*([A-Z]{2})\s+(\d{5})\b[ \t]*Request Details/m))){ o.street = h.m[1].replace(/\s+/g, ' ').trim(); o.name = o.street; o.city = h.m[2].trim(); o.state = h.m[3]; o.zip = h.m[4]; src.name = h.page; }
+  if((h = pg(/^[ \t]*(\d[^\n]*?)[ \t]*\n[ \t]*([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\s+(\d{5})\b[ \t]*Request Details/m))){ o.street = h.m[1].replace(/\s+/g, ' ').trim(); o.name = o.street; o.city = h.m[2].trim(); o.state = h.m[3]; o.zip = h.m[4]; src.name = h.page; }
   if((h = pg(/\$\s?([\d,]{5,})\s*\(\s*\$\s?([\d,]+)\s*\/\s*unit\s*\)/i))){ o.price = N(h.m[1]); src.price = h.page; o.priceMethod = 'listing price at the top of the page'; o.listing.pricePerUnit = N(h.m[2]); o.priceCandidates = [{ kind:'asking', value:o.price, page:h.page, label:'Listing price' }]; }
   else o.priceCandidates = [];
   o.priceConflict = null;
@@ -26481,8 +26446,8 @@ function parseLoopNet(txt){
     o.propertyType = /multi/i.test(h.m[1]) ? 'Multifamily' : h.m[1].trim(); if(um){ o.units = N(um[1]); src.units = h.page; } if(om_){ o.listing.occupancy = N(om_[1]) / 100; src.occupancy = h.page; } if(cm){ o.capPrinted = true; o.capRates = { cur:N(cm[1]) / 100, pf:null, pages:{ cur:h.page } }; o.curCap = o.capRates.cur; } }
   /* Property Facts: "Key: value" pairs, two to a line, separated by two or more spaces */
   var facts = {}, fp = pg(/Property Facts\s*\n([\s\S]*?)(?:\n\s*(?:Amenities|Unit Mix|Financial Summary|Attachments|Map)\b|$)/);
-  if(fp){ src.facts = fp.page; fp.m[1].split(/\n/).forEach(function(l){ l.trim().split(/\s{2,}/).forEach(function(c){ var kv = /^([A-Za-z][A-Za-z\/. ]*?):\s*(.+)$/.exec(c.trim()); if(kv) facts[kv[1].trim().toLowerCase()] = kv[2].trim(); }); }); }
-  var sfOf = function(s){ var m = /([\d,\.]+)\s*(SF|AC)\b/i.exec(s || ''); if(!m) return null; var v = N(m[1]); return /AC/i.test(m[2]) ? Math.round(v * 43560) : v; };
+  if(fp){ src.facts = fp.page; fp.m[1].split(/\n/).forEach(function(l){ l.trim().split(/\s{2,}/).forEach(function(c){ var kv = /^([A-Za-z][A-Za-z/. ]*?):\s*(.+)$/.exec(c.trim()); if(kv) facts[kv[1].trim().toLowerCase()] = kv[2].trim(); }); }); }
+  var sfOf = function(s){ var m = /([\d,.]+)\s*(SF|AC)\b/i.exec(s || ''); if(!m) return null; var v = N(m[1]); return /AC/i.test(m[2]) ? Math.round(v * 43560) : v; };
   if(facts['building size']){ o.sf = sfOf(facts['building size']); src.sf = fp.page; }
   if(facts['year built']){ o.yearBuilt = N(facts['year built']); src.yearBuilt = fp.page; }
   if(facts['no. stories']){ o.stories = N(facts['no. stories']); src.stories = fp.page; }
@@ -26495,7 +26460,7 @@ function parseLoopNet(txt){
   if(mp){ src.unitMix = mp.page; mp.m[1].split(/\n/).forEach(function(l){ var m = /^\s*(.+?)\s+(\d{1,3})\s+\$\s?([\d,]+)\s+([\d,]+)\s*$/.exec(l); if(m) mix.push({ type:m[1].trim(), units:N(m[2]), cur:N(m[3]), high:null, pf:N(m[3]), sf:N(m[4]) }); }); }
   /* no table: the unit counts the description states ("three (3) Commercial units, four (4) 2-Bedroom/1-Bathroom units"), with no rents */
   var exAll = /Executive Summary\s*([\s\S]*?)\n\s*Property Facts/.exec(all), descAll = exAll ? exAll[1].replace(/\s+/g, ' ') : '';
-  if(!mix.length){ var ex = pg(/\(\d{1,3}\)\s+[A-Za-z0-9]/); var body = descAll || all.replace(/\s+/g, ' '), re = /\((\d{1,3})\)\s+([A-Za-z0-9][A-Za-z0-9\-\/ ]*?)\s+units?\b/gi, mm;
+  if(!mix.length){ var ex = pg(/\(\d{1,3}\)\s+[A-Za-z0-9]/); var body = descAll || all.replace(/\s+/g, ' '), re = /\((\d{1,3})\)\s+([A-Za-z0-9][A-Za-z0-9\-/ ]*?)\s+units?\b/gi, mm;
     while((mm = re.exec(body))) mix.push({ type:mm[2].replace(/\s+/g, ' ').trim(), units:N(mm[1]), cur:null, high:null, pf:null, sf:null, fromText:true });
     if(mix.length){ src.unitMix = ex ? ex.page : 1; o.listing.mixFromText = true; } }
   o.unitMix = mix; o.avgCur = null; o.avgPf = null;
@@ -26505,7 +26470,7 @@ function parseLoopNet(txt){
   var fm = pg(/Financial Summary\s*\(([^)]*)\)/);
   if(fm){ o.listing.finPeriod = fm.m[1].trim(); src.income = fm.page;
     var from = all.indexOf(fm.m[0]), seg = all.slice(from + fm.m[0].length).split(/\n\s*(?:Attachments|Links|Map)\b/)[0], I = { addl:[], exp:[], aligned:[], twoFigure:[], notStated:[] }, rows = [];
-    seg.split(/\n/).forEach(function(l){ var m = /^\s*([A-Za-z][A-Za-z &\/\-]*?)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s*$/.exec(l); if(m) rows.push({ label:m[1].trim(), v:/--/.test(m[2]) ? null : N(m[2]) }); });
+    seg.split(/\n/).forEach(function(l){ var m = /^\s*([A-Za-z][A-Za-z &/-]*?)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s+(\$\s?[\d,]+(?:\.\d+)?|--)\s*$/.exec(l); if(m) rows.push({ label:m[1].trim(), v:/--/.test(m[2]) ? null : N(m[2]) }); });
     var phase = 'inc';
     rows.forEach(function(r){ var L = r.label;
       if(/^gross rental income/i.test(L)){ if(r.v != null) I.gsr = { cur:r.v }; }
@@ -26637,8 +26602,8 @@ function looseIE(txt, o){
   var money = function(l){ var c = cells(l), pure = c.filter(function(x){ return PURE.test(x) && !/%$/.test(x); }); if(pure.length) return pure.map(num);
     var m = /(\(?-?\$\s?\d[\d,]*(?:\.\d+)?\)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?)\s*$/.exec(l.trim()); return m ? [num(m[1])] : []; };
   var lab = function(l){ var c = cells(l), last = -1; c.forEach(function(x, q){ if(PURE.test(x) && !/%$/.test(x)) last = q; });
-    if(last >= 0){ for(var q = last - 1; q >= 0; q--) if(/[A-Za-z]{2}/.test(c[q])) return c[q].replace(/[\s:|\-]+$/, '').trim(); return ''; }
-    var m = /(\(?-?\$\s?\d[\d,]*(?:\.\d+)?\)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?)\s*$/.exec(l.trim()); return m ? l.trim().slice(0, m.index).replace(/[\s:|\-]+$/, '').trim() : l.trim(); };
+    if(last >= 0){ for(var q = last - 1; q >= 0; q--) if(/[A-Za-z]{2}/.test(c[q])) return c[q].replace(/[\s:|-]+$/, '').trim(); return ''; }
+    var m = /(\(?-?\$\s?\d[\d,]*(?:\.\d+)?\)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?)\s*$/.exec(l.trim()); return m ? l.trim().slice(0, m.index).replace(/[\s:|-]+$/, '').trim() : l.trim(); };
   for(var pi = 0; pi < txt.length; pi++){
     var L = txt[pi].split(/\n/), noiAt = -1, totAt = -1, noi = null, tot = null;
     L.forEach(function(l, q){ var s = l.trim(), mv = money(s);
@@ -26677,7 +26642,7 @@ function parseListIndex(pages){
   var rows = []; starts.forEach(function(st, k){ var end = k + 1 < starts.length ? starts[k + 1] : lines.length, rec = lines.slice(st, end).map(function(l){ return l.s; }).join('\n'), first = lines[st].s;
     var name = first.slice(0, first.search(/Price:/)).trim(); if(!name) return;
     var pr = /Price:\s*(\$[\d,]+)/.exec(rec), sz = /(Bldg\.\s*)?Size:\s*([\d,]+)(?:\s*-\s*([\d,]+))?\s*SF/i.exec(rec), cp = /Cap Rate:\s*([\d.]+)\s*%/.exec(rec), np = /Number of Properties:\s*(\d+)/.exec(rec), ty = /Property Type:\s*([A-Za-z][A-Za-z\- ]*?)(?:\s{2,}|\n|$)/.exec(rec);
-    var after = rec.split(/\n/)[1] || '', cs = /^\s*([A-Za-z][A-Za-z .'\-]*?),\s*([A-Z]{2})\b/.exec(after) || /\n\s*([A-Za-z][A-Za-z .'\-]*?),\s*([A-Z]{2})\b/.exec(rec), N = function(s){ return parseFloat(String(s).replace(/,/g, '')); };
+    var after = rec.split(/\n/)[1] || '', cs = /^\s*([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\b/.exec(after) || /\n\s*([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\b/.exec(rec), N = function(s){ return parseFloat(String(s).replace(/,/g, '')); };
     rows.push({ name:name, city:cs ? cs[1].trim() : null, state:cs ? cs[2] : null, price:pr ? N(pr[1].slice(1)) : null, priceText:pr ? pr[1] : ((/Price:\s*([A-Za-z][A-Za-z ]*?)(?:\s{2,}|\n|$)/.exec(rec) || [])[1] || null), sizeLabel:sz ? (sz[1] ? 'Building size' : 'Size') : null, sizeLow:sz ? N(sz[2]) : null, sizeHigh:sz && sz[3] ? N(sz[3]) : null,
       properties:np ? +np[1] : null, capPrinted:cp ? Math.round(+cp[1] * 100) / 10000 : null, type:ty ? ty[1].trim() : null, page:lines[st].page }); });
   var hc = /\b(\d{1,3})\s+Properties\b/.exec(all);
@@ -26974,7 +26939,7 @@ function readOMPdfjs(file){
       var score = function(i){ var t = lows[i] || '', s = 0; if(/OPERATING\s+(INCOME|EXPENSES?)|NET\s+OPERATING|INCOME\s*(?:&|AND)\s*EXPENSE|\bNOI\b/i.test(t)) s += 5; if(/UNIT\s*MIX|RENT\s*ROLL/i.test(t)) s += 2; if(/OFFERING|ASKING|LIST(?:ING)?\s+PRICE|EXECUTIVE\s+SUMMARY|PROPERTY\s+(?:SUMMARY|OVERVIEW)|INVESTMENT\s+(?:SUMMARY|HIGHLIGHTS)/i.test(t)) s += 2; if(/\$\s?\d[\d,]{4,}/.test(t)) s += 1; return s; };
       var tieDiff = function(){ var o = parseOM(texts); if(!NEEDMIN(o)) return null; var r = safe(function(){ return buildDeal(Object.assign({}, o, { price:o.price || 1, units:o.units || 1 }), 'cur', 'tie'); }, null); return r && r.tie != null && r.want != null ? Math.abs(r.tie - r.want) : null; };
       var tied = function(){ var d = tieDiff(); if(d == null) return false; var o = parseOM(texts), want = o.ie && o.ie.noi ? o.ie.noi.cur : 0; return d <= Math.max(5, want * 0.002); };
-      var pickRel = [], ok = function(){ return NEED(parseOM(texts)) && tied(); }, unread = function(){ return pending.filter(function(i){ return !hi[i]; }); };
+      var pickRel = [], ok = function(){ return NEED(parseOM(texts)) && tied(); };
       /* step 1: read each page's heading (the top strip, cheap), step 2: read in full only the pages whose headings say summary, unit mix or income and expense */
       var rest = pending.slice(), scan = rest.length > 3 ? (setMsg('Scanning ' + rest.length + ' pages...'), Promise.all(rest.map(function(i){ return imgFor(i).then(topStrip).then(function(b){ return getWorker().then(function(w){ return w.addJob('recognize', b); }); }).then(function(r){ lows[i] = r.data.text; }).catch(function(){ lows[i] = ''; }); }))) : Promise.resolve();
       return scan.then(function(){ info.t.scan = Date.now() - info.t.start;
@@ -27194,7 +27159,7 @@ var buildDeal0 = buildDeal;
 buildDeal = function(om, basis, fn){ var b = buildDeal0(om, basis, fn), ov = S.ov || {}, ks = Object.keys(ov).filter(function(k){ return OVK[k]; }); if(!b || !b.deal || !ks.length) return b;
   var d = b.deal; b.orig = {}; ks.forEach(function(k){ b.orig[k] = d[k]; d[k] = ov[k].mode === 'reject' ? 0 : ov[k].v; });
   if(b.tie != null) b.tie = safe(function(){ return window.bkRunWith(d, function(){ return bkCalc().noi; }); }, b.tie); b.reviewed = ks.length; return b; };
-function ovParse(k, raw){ var t = String(raw == null ? '' : raw).trim(), n = parseFloat(t.replace(/[^0-9.\-]/g, '')); if(!isFinite(n)) return null; if(OVK[k] === '%') return n > 1 ? n / 100 : n; return n; }
+function ovParse(k, raw){ var t = String(raw == null ? '' : raw).trim(), n = parseFloat(t.replace(/[^0-9.-]/g, '')); if(!isFinite(n)) return null; if(OVK[k] === '%') return n > 1 ? n / 100 : n; return n; }
 window.bkOMEdit = function(k){ S.editing = OVK[k] ? k : null; showSheet('Import OM'); setTimeout(function(){ var e = document.getElementById('bk-omr-in'); if(e){ e.focus(); e.select(); } }, 60); };
 window.bkOMOv = function(k, mode, raw){ if(!OVK[k]) return; S.ov = S.ov || {}; S.editing = null; S.learnMsg = '';
   if(mode === 'undo'){ if(S.listingOnly && LEARN_PROP[k] && S.om && S.ov[k] && 'was' in S.ov[k]) S.om[LEARN_PROP[k]] = S.ov[k].was; delete S.ov[k]; showSheet('Import OM'); return; }
@@ -27278,7 +27243,7 @@ function parseDevPF(parsed){
   function nums(r, i){ var o = []; for(var k = i + 1; k < r.length; k++){ if(typeof r[k] === 'number') o.push(r[k]); else if(typeof r[k] === 'string' && r[k].trim() && o.length) break; } return o; }
   var sec = '';
   R.forEach(function(r, ri){ if(!r) return; var l = lab(r); if(!l) { if(sec === 'land'){ var n = r.filter(function(c){ return typeof c === 'number'; }); if(n.length >= 2){ out.land = n[1]; out.totalProject = n[2]; sec = ''; } } return; }
-    var s = l.s, n = nums(r, l.i);
+    var s = l.s; n = nums(r, l.i);
     if(/^construction costs?$/i.test(s) && n.length) out.construction = n[0];
     else if(/^land cost\/unit$/i.test(s)) sec = 'land';
     else if(/^gross building size$/i.test(s) && n.length) out.gsf = n[0];
@@ -27613,7 +27578,6 @@ var FULL_EXTRA = { property:['gla', 'commercialArea', 'commercialUnits'], income
   expenses:['utilities', 'rm', 'payroll', 'contract', 'ga', 'reserves'], debt:['acqIO', 'acqOrigFee', 'debtIndexFloor', 'rateCapStrike', 'debtResetMonths', 'debtIndexDrift', 'debtDayCount', 'recourse', 'prepayType', 'debtExitFeePct', 'acqDSCR', 'acqDebtYield'], exit:['saleCostPct', 'rentGrowth', 'opexGrowth'] };
 
 /* ------------------------------------------------------------ what each step asks (essentials only; "add detail" opens the full sheet) */
-var Q = { pct:'pct', money:'money', int:'int', num:'num', text:'text', bool:'bool' };
 function f(k, label, t, o){ return Object.assign({ k:k, label:label, t:t }, o || {}); }
 var INC = { id:'income', title:'Rents and other income', why:'Income is what everything else rests on. Use the rent the units earn today; add the upside later, on purpose.', sheet:'Deal Underwrite', fields:[
   f('avgRent', 'Average rent per unit, per month', 'money', { req:1, help:'Total monthly scheduled rent divided by units.' }),
@@ -27672,9 +27636,8 @@ window.bkGuideSections = function(s){ return sections(s); };
 
 /* ------------------------------------------------------------ values */
 function gstate(s){ var g = (s && s._guide) || {}; return { done:g.done || {}, skipped:g.skipped || {}, from:g.from || null, assumed:g.assumed || [], confirmed:g.confirmed || {} }; }
-function putG(g){ var s = bkLoad(); s._guide = g; bkSave(s); }
 function fmt(fl, v){ if(fl.t === 'bool') return !!v; if(v == null || v === '' || (fl.t !== 'text' && Number(v) === 0)) return ''; if(fl.t === 'pct') return (Math.round(Number(v) * 10000) / 100).toString(); if(fl.t === 'money' || fl.t === 'int') return isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString('en-US') : String(v); return String(v); }
-function parse(fl, raw){ raw = String(raw).trim(); if(fl.t === 'text') return raw; var n = parseFloat(raw.replace(/[^0-9.\-]/g, '')); if(!isFinite(n)) return null; return fl.t === 'pct' ? n / 100 : n; }
+function parse(fl, raw){ raw = String(raw).trim(); if(fl.t === 'text') return raw; var n = parseFloat(raw.replace(/[^0-9.-]/g, '')); if(!isFinite(n)) return null; return fl.t === 'pct' ? n / 100 : n; }
 var SRC = { purchasePrice:'price', units:'units', gsf:'sf', avgRent:'unitMix', name:'name', location:'name' };
 function srcPage(g, k){ if(!g.from || !g.from.pages) return null; var key = SRC[k] || 'income'; return g.from.pages[key] || g.from.pages.income || null; }
 function money0(n){ var r = Math.round(n); return r < 0 ? '($' + (-r).toLocaleString('en-US') + ')' : '$' + r.toLocaleString('en-US'); }   /* a negative amount in parentheses, as on the reports (not "$-894,000") */
@@ -27783,7 +27746,6 @@ function errorsOf(sec, s){ var m = checks(sec, s), o = []; Object.keys(m).forEac
 function paintMsgs(sec){ var s = bkLoad(), m = checks(sec, s); sec.fields.forEach(function(fl){ var el = document.getElementById('gdm-' + fl.k); if(el) el.innerHTML = msgHtml(m[fl.k]); });
   var errs = errorsOf(sec, s), btn = document.getElementById('gd-next'); if(btn){ btn.disabled = errs.length > 0; btn.title = errs.length ? 'Fix the red items first' : ''; if(errs.length) btn.textContent = 'Fix the red items to continue'; else { var rows = safe(function(){ return changeList(s, sec); }, []) || []; btn.textContent = rows.length ? 'Save ' + rows.length + ' change' + (rows.length === 1 ? '' : 's') + ' without confirming' : 'Continue without confirming'; } btn.style.opacity = errs.length ? '.55' : ''; } }
 /* sources and uses: what the deal costs, what the loan covers, and who puts up the equity. Read from the engine under the figures being edited. */
-function isDevS(s){ return /develop/i.test(String(s.dealType || '')); }
 function tn(k, d, dev){ if(typeof window.bkCapName === 'function'){ var v = window.bkCapName(k, dev); if(v) return v; } var t = window.BK_CAPITAL_TERMS; return t && t[k] && t[k].name || d; }
 function suInner(s0){
   var F = safe(function(){ return window.bkRunWith(Object.assign({}, st.draft), function(){ return bkFundingSummary(); }); }, null);
@@ -29230,7 +29192,7 @@ function scenarioFill(root){ root.querySelectorAll('table.fin').forEach(function
   var RED = '205,85,70', GREEN = '70,160,110';
   dn.style.setProperty('background', 'rgba(' + RED + ',0.16)', 'important'); up.style.setProperty('background', 'rgba(' + GREEN + ',0.20)', 'important');
   [[ths.indexOf(dn), RED], [ths.indexOf(up), GREEN]].forEach(function(c){ [].forEach.call(t.querySelectorAll('tbody tr'), function(r){ var td = r.cells[c[0]], inp = td && td.querySelector('input'); if(!inp) return;
-    var v = parseFloat(String(inp.value).replace(/[^0-9.\-]/g, '')); if(v) td.style.setProperty('box-shadow', 'inset 3px 0 0 rgba(' + c[1] + ',0.85)', 'important'); else td.style.removeProperty('box-shadow'); }); }); }); }
+    var v = parseFloat(String(inp.value).replace(/[^0-9.-]/g, '')); if(v) td.style.setProperty('box-shadow', 'inset 3px 0 0 rgba(' + c[1] + ',0.85)', 'important'); else td.style.removeProperty('box-shadow'); }); }); }); }
 function run(){ queued = false; var v = document.getElementById('viewport'); if(v){ icons(v); emptyKinds(v); chipKinds(v); selectBlanks(v); chipCols(v); alignRules(v); alignText(v); gridFill(v); oneWayFill(v); scenarioFill(v); yearCols(v); numRight(v); stkLabels(v); sfxSlots(v); pctDom(v); alignHeads(v); heatInk(v); nameControls(v); setTimeout(function(){ var w = document.getElementById('viewport'); if(w) alignHeads(w); }, 450); } rail(); var rl = document.getElementById('rail'); if(rl) pctDom(rl); var ah = document.querySelector('.rail .bk-adv-head span'); if(ah && ah.textContent.length > 14){ ah.title = ah.textContent; ah.textContent = 'Advanced'; } }
 function later(){ if(!queued){ queued = true; (window.requestAnimationFrame || setTimeout)(run); } }
 window.bkDesignRun = later;
@@ -29852,7 +29814,7 @@ function splitKeep(t, groups){
   t.classList.add('bk-print-orig'); t.classList.remove('bk-print-clone');   /* a piece that is cut again is hidden like any original */
 }
 /* how many year columns one printed piece holds: a statement whose widest figure is 14+ characters (a ten-digit amount with its $ and commas) cannot print ten years across portrait Letter at a readable size, so it is cut into pieces that each repeat the labels */
-function yrsFor(t){ var w = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($\-]*[\d,.]+\)?$/.test(x) && x.length > w) w = x.length; }); return w >= 16 ? 4 : w >= 15 ? 5 : w >= 14 ? 7 : YEARS_PER_PAGE; }
+function yrsFor(t){ var w = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($-]*[\d,.]+\)?$/.test(x) && x.length > w) w = x.length; }); return w >= 16 ? 4 : w >= 15 ? 5 : w >= 14 ? 7 : YEARS_PER_PAGE; }
 function splitYears(t, per){ per = per || YEARS_PER_PAGE;
   var hc = headCells(t), yr = []; hc.forEach(function(c, q){ if(/^\s*(?:Year|Yr)\s*\d+\s*$/i.test(c.textContent)) yr.push(q); });
   if(yr.length <= per || t.classList.contains('bk-print-clone')) return;
@@ -29866,7 +29828,7 @@ function fitTables(land){
   [].forEach.call(document.querySelectorAll('#viewport table.rp-tbl:not(.bk-print-orig), #viewport table.fin:not(.bk-print-orig)'), function(t){
     if(t.classList.contains('bk-pcf-t')) return;   /* a page that sets its own statement type size (Property CF) is not clamped here */
     var cols = headCells(t).reduce(function(n, c){ return n + (c.colSpan || 1); }, 0);
-    var wid = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($\-]*[\d,.]+\)?%?$/.test(x) && x.length > wid) wid = x.length; });   /* the widest figure actually in the table (a ten-digit amount with its $, commas and brackets is 16 characters) */
+    var wid = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($-]*[\d,.]+\)?%?$/.test(x) && x.length > wid) wid = x.length; });   /* the widest figure actually in the table (a ten-digit amount with its $, commas and brackets is 16 characters) */
     if(cols < (wid >= 14 || t.classList.contains('bk-print-clone') ? 5 : 9)) return;
     var colW = (px - 190) / (cols - 1), fsPx = (colW - 6) / Math.max(6.6, (wid + 1) * 0.62), cap = t.classList.contains('rp-tbl') ? (cols <= 6 ? 10 : 8.6) : 7, fs = Math.max(4.6, Math.min(cap, fsPx * (t.classList.contains('rp-tbl') ? 0.68 : 0.8)));
     t.classList.add('bk-print-fit'); t.style.setProperty('font-size', fs.toFixed(2) + 'pt', 'important'); });
@@ -30021,7 +29983,6 @@ var G = {
   'Cash Flow Report': { what:'A printable cash flow report that reconciles to the engine.', read:[['Reconciliation', 'Totals tie to the engine\'s own cash flows.']], checks:function(){ return [info('Use Print / Save PDF for a clean copy of this section.')]; }, next:[['Returns', 'The same cash flows as returns.']] },
   'Portfolio Dashboard': { what:'Saved deals side by side, from the same engine, one deal at a time on a scratch copy.', read:[['Each row', 'A saved snapshot; nothing is mixed across deals.']], checks:function(){ return [info('Add the active deal to the portfolio to include it.')]; }, next:[['Portfolio', 'Manage saved deals.']] }
 };
-var GROUP_DEFAULT = { what:'This section is part of the underwriting model. Every figure is read from the live deal.', read:[], checks:function(){ return []; }, next:[['Returns', 'See the headline returns.'], ['IC Memo', 'See the credit result.']] };
 
 var OPEN_KEY = 'bk-sg-open';
 function isOpen(){ try { return localStorage.getItem(OPEN_KEY) !== '0'; } catch(e){ return true; } }
@@ -30100,13 +30061,13 @@ function run(opts){
       var rt = rates[k - 1], hm2 = ems[k - 1], b2 = 0, fl = [], ap2 = 0, lpC = w.lp ? w.lp.contrib : NaN, cum = rows.reduce(function(t, r){ return t + r.lpDist; }, 0);
       for(var i2 = 0; i2 < n; i2++){ var q = rows[i2], inf = -q.lpCon, cl2 = TM.closing(q.con, i2) * lpS, a2 = (b2 + cl2) * TM.f(rt, i2) + (inf - cl2), ib = num(q['ib' + k]) || 0, ap = a2 - ib; fl.push(-inf + ap); ap2 += ap; b2 = ib; }
       var irr2 = xirr(fl, -eq0 * lpS), mult = lpC > 0 ? cum / lpC : NaN, irrSat = (num(last['ib' + k]) || 0) <= TOL_USD, emSat = !(hm2 > 0) || (isFinite(mult) && mult >= hm2 - 1e-6), reachedRule = rule === 'all' ? irrSat && emSat : irrSat || emSat;
-      var irrOk = irrSat ? (isFinite(irr2) && Math.abs(irr2 - rt) <= TOL_IRR) : (!isFinite(irr2) ? ap2 <= TOL_USD : irr2 < rt + 1e-9), emOk = true;
+      var irrOk = irrSat ? (isFinite(irr2) && Math.abs(irr2 - rt) <= TOL_IRR) : (!isFinite(irr2) ? ap2 <= TOL_USD : irr2 < rt + 1e-9);
       Object.assign(h, { name:'Tier ' + k + (k === 1 ? ' · first hurdle' : ' hurdle'), rate:rt, em:hm2, target:rt, measured:irr2, multiple:mult, unit:'both', cleared:cleared, irrMet:irrSat, emMet:emSat });
       h.status = irrOk && cleared === reachedRule ? 'pass' : 'fail';
       h.detail = 'IRR test ' + (irrSat ? 'met' : 'not met') + ' (replayed ' + P2(irr2) + ' vs ' + P2(rt) + '); multiple test ' + (emSat ? 'met' : 'not met') + ' (LP ' + (isFinite(mult) ? mult.toFixed(3) : '—') + 'x vs ' + hm2.toFixed(2) + 'x). ' + (rule === 'all' ? 'Both are required' : 'Either is enough') + ', so the tier is ' + (reachedRule ? 'reached' : 'open') + '; the waterfall shows it ' + (cleared ? 'reached' : 'open (' + M(h.balance) + ' still owed)') + (h.status === 'pass' ? '.' : ': they disagree.');
     } else if(!em){
       var rate = rates[k - 1], b = 0, flows = [], applied = 0, contrib = 0;
-      for(var i = 0; i < n; i++){ var r = rows[i], inflow = lpMode ? (-r.lpCon) : r.con, cl = TM.closing(r.con, i) * (lpMode ? lpS : 1), a = (b + cl) * TM.f(rate, i) + (inflow - cl), bk = num(r['b' + k]) || 0, ap = a - bk; flows.push(-inflow + ap); applied += ap; contrib += inflow; b = bk; }
+      for(var i = 0; i < n; i++){ var r = rows[i], inflow = lpMode ? (-r.lpCon) : r.con, cl = TM.closing(r.con, i) * (lpMode ? lpS : 1), a = (b + cl) * TM.f(rate, i) + (inflow - cl), bk = num(r['b' + k]) || 0; ap = a - bk; flows.push(-inflow + ap); applied += ap; contrib += inflow; b = bk; }
       var irr = xirr(flows, -eq0 * (lpMode ? lpS : 1));
       Object.assign(h, { rate:rate, measured:irr, target:rate, unit:'irr', applied:applied, contributed:contrib, cleared:cleared });
       if(!isFinite(rate) || rate <= 0){ h.status = 'na'; h.detail = 'This hurdle has no rate.'; }
@@ -30440,7 +30401,7 @@ window.bkDevGanttSchedule = function(s, ov){
   T.forEach(function(t){ t.cp.forEach(function(p){ byId[p.id].succ.push({ id:t.id, lag:p.lag }); }); });
   /* forward pass, in dependency order (a cycle is reported and its tasks keep their manual starts) */
   var state = {}, order = [], cycle = false;
-  (function visit(){ var tmp = {}; function dfs(t){ if(state[t.id] === 2) return; if(state[t.id] === 1){ cycle = true; return; } state[t.id] = 1; t.cp.forEach(function(p){ dfs(byId[p.id]); }); state[t.id] = 2; order.push(t); } T.forEach(dfs); })();
+  (function visit(){  function dfs(t){ if(state[t.id] === 2) return; if(state[t.id] === 1){ cycle = true; return; } state[t.id] = 1; t.cp.forEach(function(p){ dfs(byId[p.id]); }); state[t.id] = 2; order.push(t); } T.forEach(dfs); })();
   if(cycle) warnings.push('The dependencies form a loop, so the schedule cannot be ordered. Remove one of them.');
   order.forEach(function(t){ var es = t.start || 1; if(!cycle) t.cp.forEach(function(p){ var q = byId[p.id]; if(q.EF !== undefined) es = Math.max(es, q.EF + 1 + p.lag); }); t.ES = Math.max(1, es); t.EF = t.ES + t.dur - 1; });
   T.forEach(function(t){ if(t.ES === undefined){ t.ES = t.start || 1; t.EF = t.ES + t.dur - 1; } });
@@ -30750,8 +30711,8 @@ function ganttSheet(M, o){
   var yr = function(m){ return monthStart(s, m).getFullYear(); }, yearRuns = [], last = null;
   for(var m = 1; m <= N; m++){ var y = yr(m); if(last && last.y === y) last.n++; else { last = { y:y, n:1 }; yearRuns.push(last); } }
   var vline = function(m){ return m === sc.co ? 'border-right:2px solid ' + GX.ms : m === sc.stab ? 'border-right:2px dashed ' + GX.ms : ''; };
-  var yi = {}; var yk = 0; yearRuns.forEach(function(r){ r.alt = (yk++ % 2) === 1; });
-  var colAlt = function(m){ var k = 0, acc = 0; for(var i = 0; i < yearRuns.length; i++){ acc += yearRuns[i].n; if(m <= acc) return yearRuns[i].alt; } return false; };
+   var yk = 0; yearRuns.forEach(function(r){ r.alt = (yk++ % 2) === 1; });
+  var colAlt = function(m){ var acc = 0; for(var i = 0; i < yearRuns.length; i++){ acc += yearRuns[i].n; if(m <= acc) return yearRuns[i].alt; } return false; };
   var th = 'background:' + GX.head + ';color:' + GX.ink + ';font-weight:600;border:1px solid ' + GX.line + ';padding:3px 6px;font-size:11px;white-space:nowrap';
   /* the work breakdown: summary rows (indented tasks, a fold box, a WBS number) appear when the schedule has a summary task, and the percent-complete column once a percent has been entered (it is entered in the task table below); otherwise the sheet is as it was */
   var RU = M.roll || { by:{}, any:false, total:{}, weigh:function(){ return { pct:null }; } }, hasWbs = !!M.hasWbs, showPct = !!RU.any, fold = foldGet(s), taskW = hasWbs ? 300 : 256, WB = '#e4e8ef';
@@ -30917,7 +30878,7 @@ var prev = RENDERERS['Dev Schedule'];
 RENDERERS['Dev Schedule'] = function(){
   var o = typeof prev === 'function' ? prev.apply(this, arguments) : { main:'' }, s = bkLoad(); if(!o || typeof o.main !== 'string' || !isDev(s)) return o;
   try {
-    var M = window.bkDevGanttModel(s), x = M.x, on = M.on, sc = M.sc, tasks = sc.tasks, warnings = M.warnings, rows = M.rows, html;
+    var M = window.bkDevGanttModel(s), x = M.x, on = M.on, sc = M.sc, tasks = sc.tasks, warnings = M.warnings, rows = M.rows;
     var head = '<div class="ae-form" style="margin:0 0 8px"><label style="font-weight:600">Schedule</label> <select onchange="bkDevGanttMode(this.value)"><option value="phases"' + (on ? '' : ' selected') + '>Phase durations (pre-development, construction, lease-up)</option><option value="tasks"' + (on ? ' selected' : '') + '>Task schedule (overlaps, dependencies, critical path)</option></select></div>';
     var chartBox = '<div class="tbl-wrap" style="margin-top:16px"><div style="padding:10px 12px"><b>Gantt chart, by month</b>' + head
       + ((!on && !(num(x.preMo) + num(x.conMo) + num(x.luMo) > 0)) ? '' : tilesHtml(M)) + '<div class="bk-gs-bar"><button type="button" class="bk-btn primary" onclick="bkDevScheduleReport()">Schedule summary (PDF)</button><span style="font-size:11px;opacity:.8">A full printable summary: key dates, the Gantt chart, the task schedule, the funding timeline and what a delay costs.</span></div>@@WBS@@'
@@ -31781,7 +31742,7 @@ function notes(M){ var s = M.s, x = M.x, units = safe(function(){ return typeof 
 
 /* ---- assembling ---- */
 function build(s){
-  var M = window.bkDevGanttModel(s); if(!M) return null; M.delay = delayRows(M); var pages = [], title = function(t){ return t; };
+  var M = window.bkDevGanttModel(s); if(!M) return null; M.delay = delayRows(M); var pages = [];
   pages.push(page(cover(M), s, 'Summary'));
   ganttPages(M).forEach(function(g){ pages.push(page(g, s, 'Gantt chart')); });
   tablePages(M).forEach(function(t){ pages.push(page(t, s, 'Task schedule')); });
@@ -32016,7 +31977,6 @@ function build(){
 
 /* ------------------------------------------------------------ pages (inner HTML; the report wraps them) */
 function tbl(head, rows, cls){ return '<table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + head.map(function(h, i){ return '<th' + (i ? '' : ' class="l"') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>'; }
-function trl(cells, cls){ return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cells.map(function(c, i){ return '<td class="' + (i === cells.length - 1 ? '' : 'l') + '">' + c + '</td>'; }).join('') + '</tr>'; }
 function tr(cells, cls){ return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cells.map(function(c, i){ return '<td' + (i ? '' : ' class="l"') + '>' + c + '</td>'; }).join('') + '</tr>'; }
 
 function returnsPage(D){
@@ -32266,7 +32226,7 @@ function parseVal(raw){
   if(/\$/.test(t) && !unit) unit = 'money';
   return { n:neg ? -Math.abs(n) : n, unit:unit, text:t };
 }
-function nl(s){ return String(s == null ? '' : s).toLowerCase().replace(/\(([^)]*)\)/g, ' $1 ').replace(/[^a-z0-9%&#\/ .-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function nl(s){ return String(s == null ? '' : s).toLowerCase().replace(/\(([^)]*)\)/g, ' $1 ').replace(/[^a-z0-9%&#/ .-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
 function isLabel(c){ return typeof c === 'string' && /[A-Za-z]{3}/.test(c) && c.length <= 90 && !/^[-\d$%.,\s()]+$/.test(c); }
 function pct(v){ if(!v || v.n == null) return null; if(v.unit === 'pct') return v.n / 100; return Math.abs(v.n) <= 1 ? v.n : v.n / 100; }
 
@@ -32294,7 +32254,7 @@ var F = {
   holdYears:{ lab:'Hold period (years)', kind:'years', rx:[/^(hold|holding|investment|analysis|projection|ownership) (period|term|horizon|length)\b/, /^hold \(?(years|yrs)/, /^(years|yrs) (held|hold)/, /^term \(?years/, /^(hold|holding)$/, /^exit year$/, /^(sale|disposition) (year|timing)$/] },
   rentGrowth:{ lab:'Annual rent growth', kind:'pct', max:0.2, rx:[/^(annual )?(rent|revenue|income|rental) (growth|increase|escalation|inflation)/, /^(annual )?(growth|increase|escalation|inflation|bumps?) (in|of|on) (rents?|revenue|income)/, /^rent (increase|escalation)/, /^annual rent growth/] },
   opexGrowth:{ lab:'Annual expense growth', kind:'pct', max:0.2, rx:[/^(annual )?(operating )?(expense|expenses|opex|cost|costs) (growth|inflation|increase|escalation)/, /^(annual )?(growth|increase|inflation) (in|of|on) (operating )?(expenses?|opex|costs?)/, /^expense growth/] },
-  vacancy:{ lab:'Vacancy and credit loss (%)', kind:'pct', max:0.9, rx:[/^(general |economic |stabili[sz]ed |physical )?vacancy( rate| allowance| factor| loss)?( ?[&\/]? ?(and )?(credit|collection|bad debt) loss)?$/, /^vacancy$/, /^(vacancy|credit) (allowance|factor)$/] },
+  vacancy:{ lab:'Vacancy and credit loss (%)', kind:'pct', max:0.9, rx:[/^(general |economic |stabili[sz]ed |physical )?vacancy( rate| allowance| factor| loss)?( ?[&/]? ?(and )?(credit|collection|bad debt) loss)?$/, /^vacancy$/, /^(vacancy|credit) (allowance|factor)$/] },
   occupancy:{ lab:'Stabilized occupancy', kind:'pct', min:0.3, rx:[/^(stabili[sz]ed|target|underwritten|economic|projected)( physical| economic)? occupancy$/, /^occupancy (at )?stabili[sz]ation$/], derived:true },
   taxes:{ lab:'Real estate taxes (annual $)', kind:'money', rx:[/^((real estate|property|re) )?tax(es)?$/, /^real estate taxes?$/, /^property tax(es)?$/], no:/growth|rate|%|assess|millage|reserve/ },
   insurance:{ lab:'Insurance (annual $)', kind:'money', rx:[/^(property |hazard |liability )?insurance( premium| premiums| cost)?$/], no:/reserve|growth/ },
@@ -32331,9 +32291,9 @@ function sheetFacts(sh, file, out, ctx){
       if((m2 = /\b(\d+(?:\.\d+)?)[- ]acres?\b/i.exec(t))) out.push({ label:'siteArea', v:{ n:parseFloat(m2[1]), unit:'acres', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Stated in a sentence', derived:true, direct:'siteArea', prose:true });
       if((m2 = /(guidance|asking|purchase|offering|list|seller)\s+price[:\s]+\$\s?([\d,]+(?:\.\d+)?)/i.exec(t))) out.push({ label:'purchasePrice', v:{ n:+m2[2].replace(/,/g, ''), unit:'money', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Stated in a sentence', derived:true, direct:'purchasePrice', prose:true });
       if((m2 = /(\d+(?:\.\d+)?)\s*%\s*LTC\b/i.exec(t))) out.push({ label:'conLTC', v:{ n:parseFloat(m2[1]) / 100, unit:'pct', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Stated in a sentence: ' + t.slice(0, 60), derived:true, direct:'conLTC', prose:true });
-      if((m2 = /(\d+(?:\.\d+)?)\s*%\s*LP\s*[\/,&]\s*(\d+(?:\.\d+)?)\s*%\s*GP/i.exec(t))) out.push({ label:'gpShare', v:{ n:parseFloat(m2[2]) / 100, unit:'pct', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Equity split stated as ' + m2[0], derived:true, direct:'gpShare', prose:true }); } });
+      if((m2 = /(\d+(?:\.\d+)?)\s*%\s*LP\s*[/,&]\s*(\d+(?:\.\d+)?)\s*%\s*GP/i.exec(t))) out.push({ label:'gpShare', v:{ n:parseFloat(m2[2]) / 100, unit:'pct', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Equity split stated as ' + m2[0], derived:true, direct:'gpShare', prose:true }); } });
     /* "Label: value" inside one cell (prose lines, text from a PDF) */
-    cells.forEach(function(c){ if(typeof c.v === 'string'){ var m = /^([A-Za-z][A-Za-z0-9 &\/.#()'-]{2,60}?)\s*[:–-]\s+(\S.*)$/.exec(c.v.trim()); if(m && !/^\d/.test(m[1]) && m[2].length < 160) add(m[1], parseVal(m[2]), r, ''); } });
+    cells.forEach(function(c){ if(typeof c.v === 'string'){ var m = /^([A-Za-z][A-Za-z0-9 &/.#()'-]{2,60}?)\s*[:–-]\s+(\S.*)$/.exec(c.v.trim()); if(m && !/^\d/.test(m[1]) && m[2].length < 160) add(m[1], parseVal(m[2]), r, ''); } });
     /* a label cell followed by a value cell (any column, any layout); the cells after the value are its notes */
     for(var q = 0; q < cells.length; q++){ var c = cells[q]; if(!isLabel(c.v) || q === cells.length - 1) continue;
       var nxt = cells[q + 1], pv = parseVal(nxt.v); if(!pv) continue;
@@ -32377,7 +32337,7 @@ function tables(sh, file, out, ctx){
     }
     /* budget lines: an amount column and a group/type text; summed by what the line is */
     if(col.amount != null && (col.grp != null || col.type != null)){
-      var gi = col.grp != null ? col.grp : col.type, sums = {}, cnt = {}, detail = [];
+      var gi = col.grp != null ? col.grp : col.type, sums = {}, cnt = {};
       body.forEach(function(b){ var a = num(b.cells[col.amount]); if(a == null || a <= 0) return; var g = nl(b.cells[gi]);
         var kind = /hard/.test(g) ? 'hard' : /soft/.test(g) ? 'soft' : /contingen/.test(g) ? 'contingency' : /reserve/.test(g) ? 'reserve' : /financ|interest/.test(g) ? 'financing' : /land|acqui/.test(g) ? 'land' : /predev/.test(g) ? 'predev' : ''; if(!kind || /^total/.test(nl(b.cells[col.type != null ? col.type : 0]))) return;
         sums[kind] = (sums[kind] || 0) + a; cnt[kind] = (cnt[kind] || 0) + 1; });
@@ -32400,7 +32360,7 @@ function tables(sh, file, out, ctx){
 
 /* ---------- choose the value for each model input ---------- */
 function resolve(facts, ctx){
-  var cand = {}, extra = [], used = {}, res0 = { rentable:null }, unknown = [];
+  var cand = {}, extra = [], res0 = { rentable:null }, unknown = [];
   function put(k, val, f, why, conf){ (cand[k] = cand[k] || []).push({ k:k, val:val, f:f, why:why || '', conf:conf || 'check' }); }
   facts.forEach(function(f){
     var L = f.direct ? nl(f.direct) : nl(f.label), v = f.v, k = f.direct && F[f.direct] ? f.direct : labelKey(L); if(k === '__ignore') return; if(k && !F[k] && !/^(avgRent|hurdle2|hurdle3|gpCatchup|t[234]LP|hardContPct)$/.test(k)) k = null; var learned = !!(lload()[lnorm(f.label)]);
@@ -32517,11 +32477,10 @@ function classify(parsed){
 }
 window.bkImportClassify = function(parsed){ return classify(parsed); };
 /* PDFs are read with PDF.js (text where there is a text layer, text recognition where there is not), one sheet of rows per page, cells split where the page leaves a gap */
-var NOUN = null;
 function knownLabel(t){ var L = nl(t); if(!L) return false; if(labelKey(L)) return true; for(var i = 0; i < NOINPUT.length; i++) if(NOINPUT[i][1].test(L)) return true; return false; }
 function valTokens(line){ var m = line.match(/\$\s?[\d,]+(?:\.\d+)?[KMB]?|\(?-?\d[\d,]*(?:\.\d+)?\)?\s?(?:%|SF|sq\.? ?ft\.?|acres?|units?|months?|mo\b|years?|yrs?|x\b)?/gi); return m ? m.map(function(x){ return x.trim(); }) : []; }
 function bestSplit(words, n, score){ var best = null, bs = -1; (function rec(i, parts){ if(parts.length === n - 1){ var last = words.slice(i).join(' '); if(!last) return; var all = parts.concat([last]), sc = all.reduce(function(t, g){ return t + (score(g) ? Math.min(3, g.split(/\s+/).length) : 0); }, 0); if(sc > bs){ bs = sc; best = all; } return; } for(var j = i + 1; j <= words.length - (n - 1 - parts.length); j++) rec(j, parts.concat([words.slice(i, j).join(' ')])); })(0, []); return best; }
-function headerLike(line){ var w = line.split(/\s+/); if(w.length < 2 || w.length > 14 || /\d/.test(line)) return false; var cap = w.filter(function(x){ return /^[A-Z]/.test(x) || /^[A-Z.&\/-]+$/.test(x); }).length; return cap / w.length >= 0.7; }
+function headerLike(line){ var w = line.split(/\s+/); if(w.length < 2 || w.length > 14 || /\d/.test(line)) return false; var cap = w.filter(function(x){ return /^[A-Z]/.test(x) || /^[A-Z.&/-]+$/.test(x); }).length; return cap / w.length >= 0.7; }
 function isHeadScore(g){ var n = nl(g); return Object.keys(HEAD).some(function(k){ return HEAD[k].test(n); }) || knownLabel(g); }
 /* An assessor's property record card (Vision Government Solutions and similar): fixed labels with values to the right, and a building sub-area table whose totals are the GROSS area and the LIVING area.
    Gross area is the building's gross area; living area is the finished, heated area and only approximates leasable area, so it is read as Low confidence into the leasable-area field. Nothing here is a price: the last sale is listed, not entered. */
@@ -32552,7 +32511,7 @@ function pdfRows(text){
     /* a row of headings over a row of values */
     if(headerLike(line) && toks.length >= 2 && toks.length <= 8 && next.replace(/\$?[\d,.]+\s?(%|SF|acres?|units?)?/gi, '').trim().length < 3){ var parts = bestSplit(line.split(/\s+/), toks.length, knownLabel); if(parts && parts.filter(knownLabel).length >= 2){ rows.push(parts); rows.push(toks); i += 2; continue; } }
     /* a small table: a heading line, then rows that are a label followed by figures */
-    var dataRe = /^([A-Za-z0-9][A-Za-z0-9 &\/.\-]*?)\s+((?:\(?\$?-?\d[\d,]*(?:\.\d+)?%?\)?[KkMm]?(?:\s*weighted avg\.?)?(?:\s+|$)){2,})$/   /* each figure ends at a space or the line end: an optional space inside the repeat let a long run of digits split every possible way (exponential), which froze the page on some OMs */, d1 = dataRe.exec(next), d2 = dataRe.exec(lines[i + 2] || '');
+    var dataRe = /^([A-Za-z0-9][A-Za-z0-9 &/.-]*?)\s+((?:\(?\$?-?\d[\d,]*(?:\.\d+)?%?\)?[KkMm]?(?:\s*weighted avg\.?)?(?:\s+|$)){2,})$/   /* each figure ends at a space or the line end: an optional space inside the repeat let a long run of digits split every possible way (exponential), which froze the page on some OMs */, d1 = dataRe.exec(next), d2 = dataRe.exec(lines[i + 2] || '');
     if(d1 && d2 && !dataRe.test(line) && w2(line) >= 2 && w2(line) <= 14){ var nc = 1 + valTokens(d1[2]).length, hp = bestSplit(line.split(/\s+/), nc, isHeadScore); if(hp){ rows.push(hp); i++; while(i < lines.length && dataRe.test(lines[i])){ var dm = dataRe.exec(lines[i]); rows.push([dm[1].trim()].concat(valTokens(dm[2]))); i++; } continue; } }
     /* "Label  value": a known label at the start of the line */
     var w = line.split(/\s+/), done = false;
@@ -32988,7 +32947,7 @@ I.parseNumber = function(raw, opts){
   var usd = false; if(/^(?:US)?\$\s*/i.test(t)){ usd = true; t = t.replace(/^(?:US)?\$\s*/i, ''); } else if(/\s*(?:USD|dollars?)$/i.test(t)){ usd = true; t = t.replace(/\s*(?:USD|dollars?)$/i, ''); }
   if(/^[-−]/.test(t)){ neg = true; t = t.replace(/^[-−]\s*/, ''); }
   var m = /^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)\s*([A-Za-z%][A-Za-z.%\s]*)?$/.exec(t);
-  if(!m) return out(false, null, '', /\d\s*[-–—\/]\s*\d/.test(t) ? 'range-or-date' : 'residue');
+  if(!m) return out(false, null, '', /\d\s*[-–—/]\s*\d/.test(t) ? 'range-or-date' : 'residue');
   var v = parseFloat(m[1].replace(/,/g, '')), suf = (m[2] || '').trim(), unit = usd ? 'usd' : '';
   if(suf){ var scale = /^([KkMmBb])$/.exec(suf);
     if(scale){ v *= { k:1e3, m:1e6, b:1e9 }[scale[1].toLowerCase()]; }
@@ -34002,7 +33961,7 @@ function M(v){ v = Math.round(Number(v) || 0); return v < 0 ? '($' + Math.abs(v)
 function X(v){ return isFinite(v) ? v.toFixed(2) + 'x' : '—'; }
 function isDev(s){ return /develop/i.test(String((s || {}).dealType || '')); }
 function ym(d){ return new Date(d).toISOString().slice(0, 7); }
-function parseYM(t){ t = String(t || '').trim(); var m = t.match(/^(\d{4})[-\/](\d{1,2})/); if(m) return m[1] + '-' + ('0' + m[2]).slice(-2); m = t.match(/^(\d{1,2})[-\/](\d{4})/); if(m) return m[2] + '-' + ('0' + m[1]).slice(-2); return null; }
+function parseYM(t){ t = String(t || '').trim(); var m = t.match(/^(\d{4})[-/](\d{1,2})/); if(m) return m[1] + '-' + ('0' + m[2]).slice(-2); m = t.match(/^(\d{1,2})[-/](\d{4})/); if(m) return m[2] + '-' + ('0' + m[1]).slice(-2); return null; }
 function num(t){ var s = String(t == null ? '' : t).trim(), neg = /^\(.*\)$/.test(s) || /^-/.test(s), v = parseFloat(s.replace(/[^0-9.]/g, '')); return isFinite(v) ? (neg ? -v : v) : NaN; }
 /* the budget by month: the underwriting's own rows */
 function budget(){ var r = safe(function(){ return bkMonthlyReturns(); }, null); if(!r || !r.rows) return []; return r.rows.map(function(x){ return { ym:ym(x.dt), y:x.y, m:x.m, rev:x.egi || 0, noiB:(x.noi || 0) + (x.reserve || 0), capex:x.reserve || 0, ds:x.ds || 0 }; }); }
@@ -34070,9 +34029,7 @@ function place(){
 /* WHERE THE BAR SHOWS. It is in view at the top of a page and at the bottom (where the page ends and nothing is left under it), and out of the way in
    between, so it never sits over the middle of a table. Bringing the pointer to the bottom edge of the window, or onto the small "Key figures" tab
    the hidden bar leaves behind, slides it back up; so does moving keyboard focus into it. */
-var EDGE = 48, HOT = 90, lastSc = null, nearBottom = false, overBar = false;
-function scroller(){ if(lastSc && lastSc.isConnected && lastSc.scrollHeight > lastSc.clientHeight + 4) return lastSc; return document.scrollingElement || document.documentElement; }
-function atEdge(){ var sc = scroller(), top = sc.scrollTop, room = sc.scrollHeight - sc.clientHeight; return room <= EDGE * 2 || top <= EDGE || room - top <= EDGE; }
+var HOT = 90, lastSc = null, nearBottom = false, overBar = false;
 /* the key figures are hidden unless the user opens them with the "Key figures" tab; they close again on a new page and on a reload */
 var KOPEN = false, KSHEET = '';
 function curSheet(){ try { return currentSheet; } catch(e){ return ''; } }
@@ -34484,7 +34441,7 @@ function returnsPanel(i, dev){
 }
 /* ---------- the panel ---------- */
 function panel(s){
-  var dev = isDev(s), i = inputs(s), v, f, err = '';
+  var dev = isDev(s), i = inputs(s), v, f;
   try { v = valuate(i); f = window.bkValDealFlows(); } catch(e){ return '<div class="rp-sec">Valuation workspace</div><div class="ae-hint">The valuation could not be built for this deal yet: ' + esc(e && e.message || e) + '. Finish the required inputs first.</div>'; }
   var inp = function(k, val, w, ph){ return '<input class="ae-in" style="width:' + (w || 96) + 'px;text-align:right" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '" onchange="bkValUi(\'' + k + '\', this.value)">'; };
   var ctl = '<div class="ae-row" style="flex-wrap:wrap;gap:14px"><label class="ae-unit">Discount rate (property) ' + inp('rate', ui.rate != null ? pct(ui.rate) : '', 90, pct(i.rate)) + '</label><label class="ae-unit">Equity rate ' + inp('equityRate', ui.equityRate != null ? pct(ui.equityRate) : '', 90, pct(i.equityRate)) + '</label><label class="ae-unit">Accumulation rate (FV) ' + inp('accumRate', ui.accumRate != null ? pct(ui.accumRate) : '', 90, pct(i.accumRate)) + '</label><label class="ae-unit">FV date <input class="ae-in" type="date" style="width:150px" value="' + esc(ui.fvDate || '') + '" onchange="bkValUi(\'fvDate\', this.value)"></label><button type="button" class="ae-btn" onclick="bkValHurdle()">Use the deal\'s hurdle (' + pct(hurdleOf()) + ')</button><button type="button" class="ae-btn" onclick="bkValUi(\'reset\')">Reset</button></div><div class="ae-hint">Blank rates follow the report\'s middle discount rate (' + pct(i.rate) + ') and then each other; blank FV date is the sale date (' + esc(f.saleDate) + '). Valuation date ' + esc(f.valuationDate) + '; month-end cash flows, actual days / 365.</div>';
@@ -35064,7 +35021,6 @@ function risk(r){ var notes = []; if(r.largestShare > 0.4) notes.push(esc(r.larg
 function scenTable(r){ if(!r.scenarios) return '<p class="pf-n">With one holding there is nothing to compare: save more deals to the portfolio.</p>';
   return tbl('Scenarios: the portfolio without each holding', r.scenarios.map(function(x){ return '<tr><td class="rowlabel">Without ' + esc(x.name) + '</td><td class="v">' + (x.irr === null ? '-' : P(x.irr)) + '</td><td class="v">' + (x.delta === null ? '-' : (x.delta >= 0 ? '+' : '') + (x.delta * 10000).toFixed(0) + ' bps') + '</td></tr>'; }), 'pf-scen', head(['Scenario', 'Portfolio IRR', 'What the holding adds'], ['', '150px', '170px']))
     + '<p class="pf-n">A holding that adds negative basis points pulls the portfolio\'s return down: a candidate to sell, refinance or rework.</p>'; }
-function checksTable(r){ return tbl('Checks', r.checks.map(function(c){ return '<tr><td class="rowlabel">' + esc(c.label) + '</td><td><span class="status-chip ' + (c.ok ? 'pass' : 'fail') + '">' + (c.ok ? 'Ties' : 'Does not tie') + '</span></td></tr>'; }), 'pf-checks'); }
 (function(){ if(document.getElementById('pf-t-css')) return; var st = document.createElement('style'); st.id = 'pf-t-css';   /* fixed column shares, so every table on the page lines its label, figures and notes up the same way */
   st.textContent = 'html body #viewport .pf table.pf-t{table-layout:fixed;width:100%}html body #viewport .pf table.fin.pf-t.pf-t tr > th[style*="--pf-w"][style*="--pf-w"]{width:var(--pf-w)!important;min-width:0!important;max-width:none!important}html body #viewport .pf table.pf-t.pf-t th.pf-nr.pf-nr,html body #viewport .pf table.pf-t.pf-t td.v.v{text-align:right!important;white-space:nowrap}html body #viewport .pf table.pf-t.pf-t th.pf-tl.pf-tl{text-align:left!important}'
     + 'html body #viewport .pf table.pf-t th{vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html body #viewport .pf table.pf-t td.rowlabel{overflow:hidden;text-overflow:ellipsis}'
@@ -35643,7 +35599,6 @@ window.bkLensHtml = function(s){ s = s || bkLoad(); var h = ''; ['debt', 'tax'].
 'use strict';
 if(typeof bkLoad !== 'function' || !window.BKReg) return;
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
-function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
 var RATES = {
   taxRate:{ label:'Ordinary income tax rate', def:0.37, affects:'Applied each year to taxable operating income (rent less operating costs, interest and depreciation), and to the ordinary-income part of the gain on sale. It moves the after-tax cash flow every year.' },
   depRecaptureRate:{ label:'Depreciation recapture rate', def:0.25, affects:'Applied at the sale to the gain that comes from depreciation already taken (unrecaptured Section 1250 gain), never above the ordinary rate. It moves the tax at the sale and the after-tax proceeds.' },
@@ -36377,7 +36332,6 @@ if(typeof window.bkRegisterRenderer === 'function') window.bkRegisterRenderer('A
 if(typeof bkLoad !== 'function' || typeof bkSave !== 'function' || typeof RENDERERS === 'undefined') return;
 var MAXS = 20, SKIP = { _history:1, _scenarios:1, _defaultsConfirmed:1, _rolloverConfirmed:1, _scenarioGroups:1, scenarioCase:1, dealId:1, name:1, status:1, location:1, _fixture:1 };
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
-function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
 function num(v){ var n = Number(v); return isFinite(n) ? n : NaN; }
 function eq(a, b){ return a === b || JSON.stringify(a) === JSON.stringify(b); }
 function active(){ return typeof window.bkHasActiveDeal !== 'function' || window.bkHasActiveDeal(); }
@@ -36593,7 +36547,6 @@ window.bkPortfolioCompareState = function(src){
   return null; };
 
 /* ---------------------------------------------------------------- measures of a state */
-var memo = null;
 function withMemo(fn){   /* the same deal is run many times across the swaps: remember each deal's engine answer for the length of one comparison (a pure function of its saved inputs) */
   var names = ['bkPortfolioMetricsFor', 'bkPortfolioMonthlyFor'], orig = {}, cache = {};
   names.forEach(function(n){ var f = window[n]; if(typeof f !== 'function') return; orig[n] = f; cache[n] = {};
@@ -37143,7 +37096,7 @@ function cardHtml(c){ var n = c.next, head, body;
     if(r.ds) h += '<p class="as-ds">' + r.ds + '</p>';
     if(r.impact){ h += '<p class="as-imp">' + r.impact.line + '</p><div class="as-lks as-lks1"><button type="button" class="as-lk" onclick="bkAssistDetails()">' + (CS.details ? 'Hide details ▴' : 'Show details ▾') + '</button></div>'; if(CS.details) h += '<table class="as-dt"><tr><th></th><th>Before</th><th>After</th></tr>' + r.impact.rows.map(function(x){ return '<tr><td>' + esc(x[0]) + '</td><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td></tr>'; }).join('') + '</table>'; }
     return bar + h + '<button type="button" class="as-pri" id="as-pri" onclick="bkAssistPrimary()">Confirm ' + esc(shown) + '</button><div class="as-lks"><button type="button" class="as-lk" onclick="bkAssistEdit()">Edit</button></div></div>'; }
-  var qk = styleNow() === 'quick', cap = sg && CS.from === 'suggest' ? 'Suggested · ' + (qk ? quickNote(sg.why) : (sg.why || '')) : doc && CS.from === 'current' ? 'From your document · ' + doc.note : CS.from === 'current' ? 'Model default · not yet confirmed' : (n.help || ''), changed = String(CS.val) !== String(CS.init), shown = dispVal(n.k, CS.val) || CS.val;
+  var qk = styleNow() === 'quick', cap = sg && CS.from === 'suggest' ? 'Suggested · ' + (qk ? quickNote(sg.why) : (sg.why || '')) : doc && CS.from === 'current' ? 'From your document · ' + doc.note : CS.from === 'current' ? 'Model default · not yet confirmed' : (n.help || ''), changed = String(CS.val) !== String(CS.init); shown = dispVal(n.k, CS.val) || CS.val;
   var ctl; if(kd === 'choice' || kd === 'bool'){ var opts = optionsOf(n.k); ctl = '<select id="as-in" class="as-in" oninput="bkAssistLive()" onchange="bkAssistLive()">' + opts.map(function(o){ return '<option value="' + esc(o.v) + '"' + (String(o.v) === String(CS.val) ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('') + '</select>'; }
   else ctl = (unit === '$' ? '<span class="as-u">$</span>' : '') + '<input id="as-in" class="as-in" type="text" inputmode="decimal" autocomplete="off" value="' + esc(CS.val) + '" oninput="bkAssistLive()" aria-label="' + esc(n.label) + '">' + (unit === '%' ? '<span class="as-u">%</span>' : '');
   var dsl = isDebtIn(n) && CS.val ? dsLine(n.k, CS.val) : '';
@@ -37675,7 +37628,7 @@ window.bkNavVisible = function(g){ var noRet = !engOk('eng:returns|development')
 window.bkNavHostOf = function(n){ return FOLDED[n] || n; };
 /* the sub-tab row: at most two words a tab (the full name stays in the page title, the menus and the tooltip) */
 window.BK_NAV_SHORT = { 'Equity Waterfall':'Waterfall', 'Assumptions Inventory':'Assumptions', 'Portfolio Analysis':'Analysis', 'Portfolio Compare':'Compare', 'Outputs Index':'Directory', 'Investment Target':'Target', 'Sources & Uses':'Sources/Uses', 'Refi / Recap':'Refi/Recap', 'Valuation Report':'Summary', 'Property Valuation Report':'Property Value', 'Sources and Uses Report':'S&U Report', 'Cash Flow Report':'Cash Flow', 'Waterfall Report':'Waterfall',
-  'Present Value Report':'Present Value', 'Lease Audit Report':'Lease Audit', 'Audit Report':'Input Audit', 'Budget vs Actual':'Budget/Actual', 'Deal Vectors (M)':'Vectors (M)', 'Lease Cohort CF':'Lease Cohorts', 'Sell vs Hold':'Sell/Hold', 'Benchmarks':'Deal Targets', 'Probability-Weighted':'Probability', 'Market Benchmarks':'Benchmarks', 'After-Tax Report':'After-Tax', 'Business Valuation':'Biz Value', 'Refinance Report':'Refi Report', 'Capital Allocation':'Allocation', 'Storage Lifecycle':'Storage', 'Source Ingestion':'Ingestion', 'Investor Schedules':'Schedules', 'Portfolio Dashboard':'Dashboard', 'Portfolio Rollup':'Rollup', 'Financing Compare':'Compare', 'Covenant Monitor':'Covenants', 'Operating Underwrite':'Op. Underwrite', 'Probability-Weighted':'Probability', 'Property Valuation':'Prop. Value', 'Dev Lease-Up':'Lease-Up', 'Refinancing':'Refinance', 'Reserve Accounts':'Reserves' };
+  'Present Value Report':'Present Value', 'Lease Audit Report':'Lease Audit', 'Audit Report':'Input Audit', 'Budget vs Actual':'Budget/Actual', 'Deal Vectors (M)':'Vectors (M)', 'Lease Cohort CF':'Lease Cohorts', 'Sell vs Hold':'Sell/Hold', 'Benchmarks':'Deal Targets', 'Market Benchmarks':'Benchmarks', 'After-Tax Report':'After-Tax', 'Business Valuation':'Biz Value', 'Refinance Report':'Refi Report', 'Capital Allocation':'Allocation', 'Storage Lifecycle':'Storage', 'Source Ingestion':'Ingestion', 'Investor Schedules':'Schedules', 'Portfolio Dashboard':'Dashboard', 'Portfolio Rollup':'Rollup', 'Financing Compare':'Compare', 'Covenant Monitor':'Covenants', 'Operating Underwrite':'Op. Underwrite', 'Probability-Weighted':'Probability', 'Property Valuation':'Prop. Value', 'Dev Lease-Up':'Lease-Up', 'Refinancing':'Refinance', 'Reserve Accounts':'Reserves' };
 var label = function(s){ return window.BK_NAV_LABELS[s] || s; };
 window.bkNavLabel = label;
 function slug(t){ return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
@@ -38157,7 +38110,7 @@ function kindOf(el){
   if(U_COUNT.test(u)) return 's';
   var k = hint(headText(el), true) || hint(u, false) || ((s === '' || s === '-' || s === '–') ? hint(labelText(el), false) : null); if(k) return k;
   if(DATEPAT.test(s)) return 'm';
-  if(/^[\s\d,.\-+\/−()x]*$/.test(s)) return /^\d{1,3}$/.test(s) ? 's' : 'm';
+  if(/^[\s\d,.\-+/−()x]*$/.test(s)) return /^\d{1,3}$/.test(s) ? 's' : 'm';
   return 'l';
 }
 function put(el, a, v){ if(el.getAttribute(a) !== v) el.setAttribute(a, v); }
@@ -38186,7 +38139,7 @@ function fitSelects(vp){
     var need = needOf(el, text); if(need > r.width + 1.5){ var w = Math.ceil(need) + 2; el.style.setProperty('width', w + 'px', 'important'); el.style.setProperty('min-width', w + 'px', 'important'); el.style.setProperty('max-width', '100%', 'important'); el.setAttribute('data-bk-fit', '1'); } });
 }
 /* ALIGNMENT in a form (display only): a number reads from the right edge (percent, dollars, counts, with or without a unit such as "years"); words, dates and choices read from the left. One rule for every box, input, choice or calculated value. */
-var NUMTXT = /^[\s\d,.\-+\/−()x%$]*(\s*(years?|yrs?|months?|mos?|units?|sf|gsf|x))?\s*$/i;
+var NUMTXT = /^[\s\d,.\-+/−()x%$]*(\s*(years?|yrs?|months?|mos?|units?|sf|gsf|x))?\s*$/i;
 function alignOf(el){
   var tag = el.tagName; if(tag === 'SELECT') return 'l';
   var t = String(el.getAttribute('type') || 'text').toLowerCase(); if(t === 'date' || t === 'month') return 'l';
@@ -38232,7 +38185,7 @@ function parseD(t){ var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(String(t ||
 var FIELDS = { gpEntity:1, lpEntity:1, epPlan:1, epTargetIRR:1 };
 window.bkEPSet = function(key, field, value){
   if(!FIELDS[field]) return; var arr = bkPortfolioLoad(), v = String(value == null ? '' : value).trim();
-  if(field === 'epTargetIRR'){ var n = parseFloat(v.replace(/[^0-9.\-]/g, '')); v = isFinite(n) ? (n > 1 ? n / 100 : n) : null; }
+  if(field === 'epTargetIRR'){ var n = parseFloat(v.replace(/[^0-9.-]/g, '')); v = isFinite(n) ? (n > 1 ? n / 100 : n) : null; }
   arr.forEach(function(s){ if(bkPortfolioKey(s) === key) s[field] = v; }); bkPortfolioSave(arr);
   var cur = safe(function(){ return bkLoad(); }, null); if(cur && bkPortfolioKey(cur) === key){ cur[field] = v; bkSave(cur); }   /* the active deal keeps it too, so saving it again does not lose it */
   if(typeof showSheet === 'function') showSheet('Equity Partners'); };
@@ -40272,7 +40225,6 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
 (function(){
   if(window.__bkMobileNav) return; window.__bkMobileNav = true;
   var CORE = ['inputs','editor','operations','debt','returns'];   /* the five working sheets; every other section opens from More */
-  var ICON = {inputs:'\u25A4', editor:'\u2302', operations:'\u224B', debt:'$', returns:'\u2197', more:'\u22EF'};
   function frame(){ return document.querySelector('#viewport .sheet-frame.active') || document.querySelector('#viewport .sheet-frame'); }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function label(el){ var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('.sw,.cur,.n'), function(x){ x.remove(); }); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }

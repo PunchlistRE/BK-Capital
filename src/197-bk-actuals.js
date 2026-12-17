@@ -10,7 +10,7 @@ function M(v){ v = Math.round(Number(v) || 0); return v < 0 ? '($' + Math.abs(v)
 function X(v){ return isFinite(v) ? v.toFixed(2) + 'x' : '—'; }
 function isDev(s){ return /develop/i.test(String((s || {}).dealType || '')); }
 function ym(d){ return new Date(d).toISOString().slice(0, 7); }
-function parseYM(t){ t = String(t || '').trim(); var m = t.match(/^(\d{4})[-\/](\d{1,2})/); if(m) return m[1] + '-' + ('0' + m[2]).slice(-2); m = t.match(/^(\d{1,2})[-\/](\d{4})/); if(m) return m[2] + '-' + ('0' + m[1]).slice(-2); return null; }
+function parseYM(t){ t = String(t || '').trim(); var m = t.match(/^(\d{4})[-/](\d{1,2})/); if(m) return m[1] + '-' + ('0' + m[2]).slice(-2); m = t.match(/^(\d{1,2})[-/](\d{4})/); if(m) return m[2] + '-' + ('0' + m[1]).slice(-2); return null; }
 function num(t){ var s = String(t == null ? '' : t).trim(), neg = /^\(.*\)$/.test(s) || /^-/.test(s), v = parseFloat(s.replace(/[^0-9.]/g, '')); return isFinite(v) ? (neg ? -v : v) : NaN; }
 /* the budget by month: the underwriting's own rows */
 function budget(){ var r = safe(function(){ return bkMonthlyReturns(); }, null); if(!r || !r.rows) return []; return r.rows.map(function(x){ return { ym:ym(x.dt), y:x.y, m:x.m, rev:x.egi || 0, noiB:(x.noi || 0) + (x.reserve || 0), capex:x.reserve || 0, ds:x.ds || 0 }; }); }

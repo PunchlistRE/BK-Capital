@@ -182,7 +182,7 @@ window.bkCovenantMonthlyT12 = function(){
   // acquisition is stabilized from month 1. Sale is the final modelled month.
   var stabMo = 1;
   try { if(String(s.dealType||'').toLowerCase()==='development' && typeof bkDevV09==='function'){
-          var dv = bkDevV09(); if(dv && dv.isDev) stabMo = Math.max(1, Number(dv.stab)||1); } } catch(e){}
+          dv = bkDevV09(); if(dv && dv.isDev) stabMo = Math.max(1, Number(dv.stab)||1); } } catch(e){}
   var saleMo = n;
 
   var rows = [], watch = 0, tested = 0;
@@ -207,7 +207,7 @@ window.bkCovenantMonthlyT12 = function(){
     rows.push({ m:m, t12noi:t12noi, t12ds:t12ds, bal:bal, dscr:dscr, dy:dy, lev:lev,
                 inPeriod:inPeriod, state:state, history:have });
   }
-  var inP = rows.filter(function(r){ return r.inPeriod; });
+  inP = rows.filter(function(r){ return r.inPeriod; });
   var minD = inP.length ? Math.min.apply(null, inP.map(function(r){ return isFinite(r.dscr)?r.dscr:Infinity; })) : NaN;
   var minY = inP.length ? Math.min.apply(null, inP.map(function(r){ return isFinite(r.dy)?r.dy:Infinity; })) : NaN;
   var maxL = rows.length ? Math.max.apply(null, rows.map(function(r){ return isFinite(r.lev)?r.lev:0; })) : NaN;

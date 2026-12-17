@@ -14,7 +14,6 @@ function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(
 function draftInfo(){ var r = safe(function(){ return bkDealReadiness(); }, null); return r && (r.state === 'DRAFT' || r.state === 'BLOCKED') ? { state:r.state, miss:(r.missing || []).concat(r.blockers || []).map(function(m){ return (m && (m.label || m)) || ''; }).filter(Boolean) } : null; }
 function draftGate(g){ var d = draftInfo(); return d ? Object.assign({}, g, { verdict:'Not assessed', status:'Inputs incomplete', draft:d }) : g; }
 function draftNote(){ var d = draftInfo(); return d ? '<b style="color:#B23A2C">Draft: inputs missing' + (d.miss.length ? ' (' + esc(d.miss.slice(0, 3).join(', ')) + (d.miss.length > 3 ? ', ...' : '') + ')' : '') + '. Returns and the credit gate are not meaningful until entered.</b> ' : ''; }
-function num(v){ v = Number(v); return isFinite(v) ? v : null; }
 function logoMark(){ var el = document.querySelector('.brand-mark .glyph svg'); return el ? el.outerHTML.replace(/class="[^"]*"/, 'class="mk"') : ''; }
 
 function sensitivity(){
@@ -147,7 +146,7 @@ var ONLY = null;   /* 'wf': build only the one-page waterfall summary */
 function waterfallPages(D, n, N, one, sep){
   var w = safe(function(){ return window.bkInCase(function(){ return bkWaterfallV07(); }); }, null); if(!w || !w.rows || !w.rows.length) return [];
   var s = w.s || D.s, x = w.x, R = w.rows, gs = Number(s.gpShare) || 0, lpS = 1 - gs, irrBasis = !(typeof window.bkWfBasis === 'function' && /^(EM|BOTH)$/.test(window.bkWfBasis(s))), bothBasis = typeof window.bkWfBasis === 'function' && window.bkWfBasis(s) === 'BOTH', bothWord = String(s.hurdleBoth) === 'either' ? ' or ' : ' and ';
-  var lpMode = safe(function(){ return bkConventions(s).cvHurdleBasis === 'lp'; }, false), mr = function(a){ return Math.pow(1 + (Number(a) || 0), 1 / 12) - 1; };
+  var lpMode = safe(function(){ return bkConventions(s).cvHurdleBasis === 'lp'; }, false);
   var rate = [Number(s.pref) || 0, Number(s.hurdle2) || 0, Number(s.hurdle3) || 0], TM = window.bkWfTiming(x), yOf = function(i){ var r = x.rows[i]; return r && r.y ? r.y : Math.ceil((i + 1) / 12); };
   var lpOnly = Number(s.prefLPOnly) === 1, cuRate = (s.gpCatchupRate === undefined || s.gpCatchupRate === null || s.gpCatchupRate === '') ? 1 : Math.min(1, Math.max(0, Number(s.gpCatchupRate))), t2S = Number(s.t2LP) || 0;
   var H = 0; R.forEach(function(r, i){ H = Math.max(H, yOf(i)); });
@@ -277,7 +276,7 @@ function buildDev(){
   var base = K.build(); if(!base) return null;
   var m = base.m, fund = safe(function(){ return bkDevFundingV10(); }, null), tk = safe(function(){ return bkDevTakeoutV11(); }, null), gate = draftGate(safe(function(){ return bkDealGate(); }, null) || { rows:[], exceptions:[] });
   if(!fund || !tk || !m || !m.rows) return null;
-  var H = Number(s.holdYears) || Math.ceil(m.rows.length / 12), Y = [], cum = 0, i, k;
+  var H = Number(s.holdYears) || Math.ceil(m.rows.length / 12), Y = [], cum = 0, i;
   for(i = 1; i <= H; i++){ var R = m.rows.filter(function(r){ return r.y === i; }), S = function(key){ return sum(R.map(function(r){ return r[key] || 0; })); };
     var cf = S('cf'), eqin = -sum(R.map(function(r){ return Math.min(0, r.cf); })), op = sum(R.map(function(r){ return (r.noi || 0) - (r.reserve || 0) - (r.ds || 0) - (r.assetFee || 0); }));
     cum += cf; Y.push({ y:i, noi:S('noi'), egi:S('egi'), ds:-S('ds'), fee:-S('assetFee'), res:-S('reserve'), cfads:op, eqin:eqin, events:cf - op + eqin, other:cf - S('noi') + S('ds') + S('assetFee'), cf:cf, cum:cum }); }

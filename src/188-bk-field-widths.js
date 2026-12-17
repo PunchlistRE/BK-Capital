@@ -28,7 +28,7 @@ function kindOf(el){
   if(U_COUNT.test(u)) return 's';
   var k = hint(headText(el), true) || hint(u, false) || ((s === '' || s === '-' || s === '–') ? hint(labelText(el), false) : null); if(k) return k;
   if(DATEPAT.test(s)) return 'm';
-  if(/^[\s\d,.\-+\/−()x]*$/.test(s)) return /^\d{1,3}$/.test(s) ? 's' : 'm';
+  if(/^[\s\d,.\-+/−()x]*$/.test(s)) return /^\d{1,3}$/.test(s) ? 's' : 'm';
   return 'l';
 }
 function put(el, a, v){ if(el.getAttribute(a) !== v) el.setAttribute(a, v); }
@@ -57,7 +57,7 @@ function fitSelects(vp){
     var need = needOf(el, text); if(need > r.width + 1.5){ var w = Math.ceil(need) + 2; el.style.setProperty('width', w + 'px', 'important'); el.style.setProperty('min-width', w + 'px', 'important'); el.style.setProperty('max-width', '100%', 'important'); el.setAttribute('data-bk-fit', '1'); } });
 }
 /* ALIGNMENT in a form (display only): a number reads from the right edge (percent, dollars, counts, with or without a unit such as "years"); words, dates and choices read from the left. One rule for every box, input, choice or calculated value. */
-var NUMTXT = /^[\s\d,.\-+\/−()x%$]*(\s*(years?|yrs?|months?|mos?|units?|sf|gsf|x))?\s*$/i;
+var NUMTXT = /^[\s\d,.\-+/−()x%$]*(\s*(years?|yrs?|months?|mos?|units?|sf|gsf|x))?\s*$/i;
 function alignOf(el){
   var tag = el.tagName; if(tag === 'SELECT') return 'l';
   var t = String(el.getAttribute('type') || 'text').toLowerCase(); if(t === 'date' || t === 'month') return 'l';

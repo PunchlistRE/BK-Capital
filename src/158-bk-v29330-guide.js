@@ -20,7 +20,6 @@ var FULL_EXTRA = { property:['gla', 'commercialArea', 'commercialUnits'], income
   expenses:['utilities', 'rm', 'payroll', 'contract', 'ga', 'reserves'], debt:['acqIO', 'acqOrigFee', 'debtIndexFloor', 'rateCapStrike', 'debtResetMonths', 'debtIndexDrift', 'debtDayCount', 'recourse', 'prepayType', 'debtExitFeePct', 'acqDSCR', 'acqDebtYield'], exit:['saleCostPct', 'rentGrowth', 'opexGrowth'] };
 
 /* ------------------------------------------------------------ what each step asks (essentials only; "add detail" opens the full sheet) */
-var Q = { pct:'pct', money:'money', int:'int', num:'num', text:'text', bool:'bool' };
 function f(k, label, t, o){ return Object.assign({ k:k, label:label, t:t }, o || {}); }
 var INC = { id:'income', title:'Rents and other income', why:'Income is what everything else rests on. Use the rent the units earn today; add the upside later, on purpose.', sheet:'Deal Underwrite', fields:[
   f('avgRent', 'Average rent per unit, per month', 'money', { req:1, help:'Total monthly scheduled rent divided by units.' }),
@@ -79,9 +78,8 @@ window.bkGuideSections = function(s){ return sections(s); };
 
 /* ------------------------------------------------------------ values */
 function gstate(s){ var g = (s && s._guide) || {}; return { done:g.done || {}, skipped:g.skipped || {}, from:g.from || null, assumed:g.assumed || [], confirmed:g.confirmed || {} }; }
-function putG(g){ var s = bkLoad(); s._guide = g; bkSave(s); }
 function fmt(fl, v){ if(fl.t === 'bool') return !!v; if(v == null || v === '' || (fl.t !== 'text' && Number(v) === 0)) return ''; if(fl.t === 'pct') return (Math.round(Number(v) * 10000) / 100).toString(); if(fl.t === 'money' || fl.t === 'int') return isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString('en-US') : String(v); return String(v); }
-function parse(fl, raw){ raw = String(raw).trim(); if(fl.t === 'text') return raw; var n = parseFloat(raw.replace(/[^0-9.\-]/g, '')); if(!isFinite(n)) return null; return fl.t === 'pct' ? n / 100 : n; }
+function parse(fl, raw){ raw = String(raw).trim(); if(fl.t === 'text') return raw; var n = parseFloat(raw.replace(/[^0-9.-]/g, '')); if(!isFinite(n)) return null; return fl.t === 'pct' ? n / 100 : n; }
 var SRC = { purchasePrice:'price', units:'units', gsf:'sf', avgRent:'unitMix', name:'name', location:'name' };
 function srcPage(g, k){ if(!g.from || !g.from.pages) return null; var key = SRC[k] || 'income'; return g.from.pages[key] || g.from.pages.income || null; }
 function money0(n){ var r = Math.round(n); return r < 0 ? '($' + (-r).toLocaleString('en-US') + ')' : '$' + r.toLocaleString('en-US'); }   /* a negative amount in parentheses, as on the reports (not "$-894,000") */
@@ -190,7 +188,6 @@ function errorsOf(sec, s){ var m = checks(sec, s), o = []; Object.keys(m).forEac
 function paintMsgs(sec){ var s = bkLoad(), m = checks(sec, s); sec.fields.forEach(function(fl){ var el = document.getElementById('gdm-' + fl.k); if(el) el.innerHTML = msgHtml(m[fl.k]); });
   var errs = errorsOf(sec, s), btn = document.getElementById('gd-next'); if(btn){ btn.disabled = errs.length > 0; btn.title = errs.length ? 'Fix the red items first' : ''; if(errs.length) btn.textContent = 'Fix the red items to continue'; else { var rows = safe(function(){ return changeList(s, sec); }, []) || []; btn.textContent = rows.length ? 'Save ' + rows.length + ' change' + (rows.length === 1 ? '' : 's') + ' without confirming' : 'Continue without confirming'; } btn.style.opacity = errs.length ? '.55' : ''; } }
 /* sources and uses: what the deal costs, what the loan covers, and who puts up the equity. Read from the engine under the figures being edited. */
-function isDevS(s){ return /develop/i.test(String(s.dealType || '')); }
 function tn(k, d, dev){ if(typeof window.bkCapName === 'function'){ var v = window.bkCapName(k, dev); if(v) return v; } var t = window.BK_CAPITAL_TERMS; return t && t[k] && t[k].name || d; }
 function suInner(s0){
   var F = safe(function(){ return window.bkRunWith(Object.assign({}, st.draft), function(){ return bkFundingSummary(); }); }, null);

@@ -44,7 +44,6 @@
 var BK_SUPABASE_URL      = 'https://klgamvfjhgpxwhnrztrx.supabase.co';
 var BK_SUPABASE_ANON_KEY = 'sb_publishable_Z5BCISii2xOw5XErlQ4JvA_pr39Nlrt';
 
-var BK_SUPABASE_CFG_STORE = 'bkcapital.supabase.cfg.v01';
 var BK_ENGINE_VERSION     = 'V32.2';
 
 /* V30: the project URL and publishable key are fixed in the build. The former
