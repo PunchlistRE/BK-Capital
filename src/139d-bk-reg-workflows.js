@@ -12,7 +12,6 @@ var hasCommercial = function(s){ return Number(s.commercialArea) > 0 || Number(s
 var hasLpGp = function(s){ var n = function(v){ return v !== '' && v != null; }; return Number(s.gpShare) > 0 && n(s.pref); };
 function q(k, req, o){ return Object.assign({ k:k, req:req || 'optional' }, o || {}); }
 function S(id, title, why, sheet, fields, o){ return Object.assign({ id:id, title:title, why:why, sheet:sheet, fields:fields || [] }, o || {}); }
-var isDevSug = function(v, why){ return function(){ return { v:v, why:why }; }; };
 
 /* shared step blocks (the same objects are used, so the two analyses that share a step cannot drift apart) */
 var INCOME = S('income', 'Rents and other income', 'Income is what everything else rests on. Use the rent the units earn today; add the upside later, on purpose. If the building has shops or offices, enter their suites, area, rent, recoveries and vacancy here too; tenant by tenant detail is on the Tenants page.', 'Deal Underwrite',

@@ -79,7 +79,6 @@ try{
         Acquisition: per-unit table 3 gains a rate-cap premium use and a post-closing equity use ONLY when those amounts exist; otherwise byte-identical. ---- */
 (function(){
   var M = CR.money, pct = function(v){ var n=Number(v); return isFinite(n)?(n*100).toFixed(2)+'%':'-'; }, intf = function(v){ return Math.round(Number(v)||0).toLocaleString('en-US'); };
-  function sum(arr,k){ return (arr||[]).reduce(function(a,m){ return a+(Number(m[k])||0); },0); }
   function r5(label, amt, total, units, gsf, cls){
     return '<tr'+(cls?' class="'+cls+'"':'')+'>'+CR.lbl(label)+CR.val(M(amt))+CR.val(units?M(amt/units):'-')+CR.val(gsf?M(amt/gsf):'-')+CR.val(total?pct(amt/total):'-')+'</tr>';
   }
@@ -149,7 +148,6 @@ try{
     var retEq = F.returnsEquityDraws, eqVsRet = equity - retEq;
     /* every status chip below reads the shared tie of the same name (src/184), so this page and the ALL INPUTS TIE indicator can never disagree */
     var ceN = (typeof bkCapName === 'function' ? bkCapName('closingEquity', true) : 'Closing equity'), tieOk = function(id){ var t = (F.ties||[]).filter(function(q){ return q.id===id; })[0]; return t ? !!t.ok : true; };
-    function two(list,total,cap){ return CR.table(cap,'<tr><th class="rowlabel-h" colspan="2">'+(cap.indexOf('Uses')===0||/Uses/.test(cap)?'Uses':'Sources')+'</th></tr>', list.map(function(u){ return '<tr>'+CR.lbl(u[0])+CR.val(M(u[1]))+'</tr>'; }).join('')); }
     var main = '<div class="tbl-wrap"><table class="fin"><caption>Sources &amp; Uses - Active Deal (Development)</caption><thead><tr><th class="rowlabel-h" colspan="2">Uses</th></tr></thead><tbody>'
       + uses.map(function(u){ return '<tr>'+CR.lbl(u[0])+CR.val(M(u[1]))+'</tr>'; }).join('')
       + '<tr class="grandtotal">'+CR.lbl('TOTAL USES')+CR.val(M(totalUses))+'</tr></tbody></table></div>'

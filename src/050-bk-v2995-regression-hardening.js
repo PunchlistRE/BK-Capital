@@ -2,7 +2,6 @@
 /* V29.9.5 - regression hardening discovered by full browser regression. No property operating formula changes. */
 (function(){
   // Floating debt: a purchased rate cap is an INDEX strike. Legacy debtCap remains an optional all-in coupon cap.
-  const _rate=bkDebtRateForMonth;
   const bkIdx95=(s,m)=>{const y=Math.min(10,Math.max(1,Math.ceil(m/12))),v=s['debtIndexY'+y];return (v===null||v===undefined||v==='')?Math.max(0,Number(s.debtIndexRate)||0):Math.max(0,Number(v)||0);};
   window.bkDebtRateForMonth=function(s,m){
     if(String(s.debtRateType||'Fixed')!=='Floating') return Math.max(0,Number(s.acqRate)||0);

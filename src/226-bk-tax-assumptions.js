@@ -12,7 +12,6 @@
 'use strict';
 if(typeof bkLoad !== 'function' || !window.BKReg) return;
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
-function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
 var RATES = {
   taxRate:{ label:'Ordinary income tax rate', def:0.37, affects:'Applied each year to taxable operating income (rent less operating costs, interest and depreciation), and to the ordinary-income part of the gain on sale. It moves the after-tax cash flow every year.' },
   depRecaptureRate:{ label:'Depreciation recapture rate', def:0.25, affects:'Applied at the sale to the gain that comes from depreciation already taken (unrecaptured Section 1250 gain), never above the ordinary rate. It moves the tax at the sale and the after-tax proceeds.' },

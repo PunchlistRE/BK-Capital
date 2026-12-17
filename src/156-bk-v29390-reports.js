@@ -233,7 +233,7 @@ function sheetSU(){ var s = bkLoad();
   var an = safe(function(){ return window.BKReg ? window.BKReg.of(s) : null; }, null);
   if(isDev(s)) return sheetDevSU(s);
   if(an && an.id === 'refinance') return { title:'Sources and Uses Report', crumbs:'Reports', desc:'', sidebar:'', meta:{ Property:esc(s.name) }, main:'<div class="ae"><div class="ae-panel"><div class="ae-ph"><i>!</i>Refinancing</div><div class="ae-row"><span>A refinancing analysis has its own report: what the new loan pays off and what it leaves.</span><button class="ae-btn pri" onclick="showSheet(\'Refinance Report\')">Refinance Report</button></div></div></div>' };
-  var c = suCalc(s), arr = c.ac.arr, n = c.n, e1 = 0, um = unitMode(s);
+  var c = suCalc(s), arr = c.ac.arr, n = c.n, um = unitMode(s);
   var head2 = fcRow(arr.length, 1) + '<tr><th>' + um.lab + '</th>' + arr.map(function(a){ return '<th class="r">Year ' + a.y + '</th>'; }).join('') + '<th class="r">Total</th></tr><tr class="rp-pe"><th>For the years ending</th>' + arr.map(function(a){ return '<th class="r">' + esc(periodEnd(s, a.y)) + '</th>'; }).join('') + '<th></th></tr>';
   var body = c.rows.map(function(r){ if(r.sec) return '<tr class="sec"><td>' + esc(r.sec) + '</td><td colspan="' + (n + 1) + '"></td></tr>';
     var vals = arr.map(function(a){ return r.f(a.y); }), tot = vals.reduce(function(t, v){ return t + v; }, 0), tie = r.cls === 'dim', bad = tie && vals.some(function(v){ return Math.abs(v) > 1; });

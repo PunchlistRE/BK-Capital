@@ -46,7 +46,6 @@ window.bkPortfolioCompareState = function(src){
   return null; };
 
 /* ---------------------------------------------------------------- measures of a state */
-var memo = null;
 function withMemo(fn){   /* the same deal is run many times across the swaps: remember each deal's engine answer for the length of one comparison (a pure function of its saved inputs) */
   var names = ['bkPortfolioMetricsFor', 'bkPortfolioMonthlyFor'], orig = {}, cache = {};
   names.forEach(function(n){ var f = window[n]; if(typeof f !== 'function') return; orig[n] = f; cache[n] = {};

@@ -5,7 +5,6 @@
 (function(){
 'use strict';
 if(typeof RENDERERS === 'undefined') return;
-function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function set(k, v){ var s = bkLoad(); s[k] = v; bkSave(s); if(typeof showSheet === 'function') showSheet(typeof currentSheet !== 'undefined' ? currentSheet : 'Operating Underwrite'); }
 window.bkSetRentGrowthY1 = function(t){ var n = Number(t); set('rentGrowthY1', isFinite(n) && n > 0 ? n / 100 : 0); };
 window.bkSetExitNoiBasis = function(v){ set('exitNoiBasis', v === 'before' ? 'before' : ''); };

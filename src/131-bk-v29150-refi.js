@@ -140,7 +140,6 @@ var render = function(){
   main += t('3. Refinance Timing - Every Possible Year', '<th class="rowlabel-h">Year</th><th>NOI</th><th>Value</th><th>Existing balance</th><th>Maximum new loan</th><th>Net cash-out</th><th title="NOI after reserves over the new loan\'s debt service">Post-refi lender DSCR</th><th>Binding</th><th>Equity IRR</th><th>vs. hold</th>', trows,
     R.peak ? '<div class="note-flag" style="margin-top:12px"><span>&#9432;</span><div>Peak net cash-out: <b>' + $(R.peak.netCashOut) + '</b> in year ' + R.peak.year + '. The most cash-out is not always the best year: refinancing earlier raises IRR; later raises the amount.</div></div>' : '');
   if(S){
-    var f = function(a, b, fm){ return '<tr><td class="rowlabel">' + a + '</td><td>' + fm(b) + '</td><td>' + fm(a === '' ? 0 : 0) + '</td></tr>'; };
     var cmp = [['Common equity IRR', P(B.irr), P(S.irr), ((S.irr - B.irr) * 10000 >= 0 ? '+' : '') + Math.round((S.irr - B.irr) * 10000) + ' bps'], ['Equity multiple', X(B.moic), X(S.moic), (S.moic - B.moic >= 0 ? '+' : '') + (S.moic - B.moic).toFixed(2) + 'x'],
       ['Net profit', $(B.profit), $(S.profit), $(S.profit - B.profit)], ['Cash returned before exit', $(B.cashBeforeExit), $(S.cashBeforeExit), $(S.cashBeforeExit - B.cashBeforeExit)], ['Loan payoff at exit (incl. penalty)', $(B.payoffAtExit), $(S.payoffAtExit), $(S.payoffAtExit - B.payoffAtExit)]]
       .map(function(r){ return '<tr><td class="rowlabel">' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join('');

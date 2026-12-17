@@ -23,7 +23,6 @@ function eligible(row,f){
   return !!(row&&row.source&&row.app&&row.source.scope==='PROPERTY'&&row.match&&row.match.confidence==='HIGH'&&fieldKey(f.field)&&f.status==='VARIANCE'&&f.writeEligible===true);
 }
 function approvedValue(f){return f.field==='SF'?Number(f.source):String(f.source||'');}
-function decisionKey(q,row,f){return [q.dealId||'',row.source&&row.source.sourceRef||'',row.sourceIndex,f.field].join('|');}
 function apply(sourceIndex,fieldName){
   const pkg=loadPkg(); if(!pkg||typeof bkBuildTenantReconciliation!=='function')return;
   const q=bkBuildTenantReconciliation(pkg), row=q.rows.find(r=>r.sourceIndex===sourceIndex&&r.source);

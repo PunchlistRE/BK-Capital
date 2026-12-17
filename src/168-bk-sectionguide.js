@@ -72,7 +72,6 @@ var G = {
   'Cash Flow Report': { what:'A printable cash flow report that reconciles to the engine.', read:[['Reconciliation', 'Totals tie to the engine\'s own cash flows.']], checks:function(){ return [info('Use Print / Save PDF for a clean copy of this section.')]; }, next:[['Returns', 'The same cash flows as returns.']] },
   'Portfolio Dashboard': { what:'Saved deals side by side, from the same engine, one deal at a time on a scratch copy.', read:[['Each row', 'A saved snapshot; nothing is mixed across deals.']], checks:function(){ return [info('Add the active deal to the portfolio to include it.')]; }, next:[['Portfolio', 'Manage saved deals.']] }
 };
-var GROUP_DEFAULT = { what:'This section is part of the underwriting model. Every figure is read from the live deal.', read:[], checks:function(){ return []; }, next:[['Returns', 'See the headline returns.'], ['IC Memo', 'See the credit result.']] };
 
 var OPEN_KEY = 'bk-sg-open';
 function isOpen(){ try { return localStorage.getItem(OPEN_KEY) !== '0'; } catch(e){ return true; } }

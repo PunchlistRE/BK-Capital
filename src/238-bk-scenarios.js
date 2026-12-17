@@ -11,7 +11,6 @@
 if(typeof bkLoad !== 'function' || typeof bkSave !== 'function' || typeof RENDERERS === 'undefined') return;
 var MAXS = 20, SKIP = { _history:1, _scenarios:1, _defaultsConfirmed:1, _rolloverConfirmed:1, _scenarioGroups:1, scenarioCase:1, dealId:1, name:1, status:1, location:1, _fixture:1 };
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
-function safe(f, d){ try { var v = f(); return v === undefined ? d : v; } catch(e){ return d; } }
 function num(v){ var n = Number(v); return isFinite(n) ? n : NaN; }
 function eq(a, b){ return a === b || JSON.stringify(a) === JSON.stringify(b); }
 function active(){ return typeof window.bkHasActiveDeal !== 'function' || window.bkHasActiveDeal(); }

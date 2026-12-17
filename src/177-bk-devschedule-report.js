@@ -127,7 +127,7 @@ function notes(M){ var s = M.s, x = M.x, units = safe(function(){ return typeof 
 
 /* ---- assembling ---- */
 function build(s){
-  var M = window.bkDevGanttModel(s); if(!M) return null; M.delay = delayRows(M); var pages = [], title = function(t){ return t; };
+  var M = window.bkDevGanttModel(s); if(!M) return null; M.delay = delayRows(M); var pages = [];
   pages.push(page(cover(M), s, 'Summary'));
   ganttPages(M).forEach(function(g){ pages.push(page(g, s, 'Gantt chart')); });
   tablePages(M).forEach(function(t){ pages.push(page(t, s, 'Task schedule')); });

@@ -148,7 +148,7 @@ function tables(sh, file, out, ctx){
     }
     /* budget lines: an amount column and a group/type text; summed by what the line is */
     if(col.amount != null && (col.grp != null || col.type != null)){
-      var gi = col.grp != null ? col.grp : col.type, sums = {}, cnt = {}, detail = [];
+      var gi = col.grp != null ? col.grp : col.type, sums = {}, cnt = {};
       body.forEach(function(b){ var a = num(b.cells[col.amount]); if(a == null || a <= 0) return; var g = nl(b.cells[gi]);
         var kind = /hard/.test(g) ? 'hard' : /soft/.test(g) ? 'soft' : /contingen/.test(g) ? 'contingency' : /reserve/.test(g) ? 'reserve' : /financ|interest/.test(g) ? 'financing' : /land|acqui/.test(g) ? 'land' : /predev/.test(g) ? 'predev' : ''; if(!kind || /^total/.test(nl(b.cells[col.type != null ? col.type : 0]))) return;
         sums[kind] = (sums[kind] || 0) + a; cnt[kind] = (cnt[kind] || 0) + 1; });
@@ -171,7 +171,7 @@ function tables(sh, file, out, ctx){
 
 /* ---------- choose the value for each model input ---------- */
 function resolve(facts, ctx){
-  var cand = {}, extra = [], used = {}, res0 = { rentable:null }, unknown = [];
+  var cand = {}, extra = [], res0 = { rentable:null }, unknown = [];
   function put(k, val, f, why, conf){ (cand[k] = cand[k] || []).push({ k:k, val:val, f:f, why:why || '', conf:conf || 'check' }); }
   facts.forEach(function(f){
     var L = f.direct ? nl(f.direct) : nl(f.label), v = f.v, k = f.direct && F[f.direct] ? f.direct : labelKey(L); if(k === '__ignore') return; if(k && !F[k] && !/^(avgRent|hurdle2|hurdle3|gpCatchup|t[234]LP|hardContPct)$/.test(k)) k = null; var learned = !!(lload()[lnorm(f.label)]);
@@ -288,7 +288,6 @@ function classify(parsed){
 }
 window.bkImportClassify = function(parsed){ return classify(parsed); };
 /* PDFs are read with PDF.js (text where there is a text layer, text recognition where there is not), one sheet of rows per page, cells split where the page leaves a gap */
-var NOUN = null;
 function knownLabel(t){ var L = nl(t); if(!L) return false; if(labelKey(L)) return true; for(var i = 0; i < NOINPUT.length; i++) if(NOINPUT[i][1].test(L)) return true; return false; }
 function valTokens(line){ var m = line.match(/\$\s?[\d,]+(?:\.\d+)?[KMB]?|\(?-?\d[\d,]*(?:\.\d+)?\)?\s?(?:%|SF|sq\.? ?ft\.?|acres?|units?|months?|mo\b|years?|yrs?|x\b)?/gi); return m ? m.map(function(x){ return x.trim(); }) : []; }
 function bestSplit(words, n, score){ var best = null, bs = -1; (function rec(i, parts){ if(parts.length === n - 1){ var last = words.slice(i).join(' '); if(!last) return; var all = parts.concat([last]), sc = all.reduce(function(t, g){ return t + (score(g) ? Math.min(3, g.split(/\s+/).length) : 0); }, 0); if(sc > bs){ bs = sc; best = all; } return; } for(var j = i + 1; j <= words.length - (n - 1 - parts.length); j++) rec(j, parts.concat([words.slice(i, j).join(' ')])); })(0, []); return best; }

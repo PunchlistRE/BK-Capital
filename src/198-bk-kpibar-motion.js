@@ -11,9 +11,7 @@ function place(){
 /* WHERE THE BAR SHOWS. It is in view at the top of a page and at the bottom (where the page ends and nothing is left under it), and out of the way in
    between, so it never sits over the middle of a table. Bringing the pointer to the bottom edge of the window, or onto the small "Key figures" tab
    the hidden bar leaves behind, slides it back up; so does moving keyboard focus into it. */
-var EDGE = 48, HOT = 90, lastSc = null, nearBottom = false, overBar = false;
-function scroller(){ if(lastSc && lastSc.isConnected && lastSc.scrollHeight > lastSc.clientHeight + 4) return lastSc; return document.scrollingElement || document.documentElement; }
-function atEdge(){ var sc = scroller(), top = sc.scrollTop, room = sc.scrollHeight - sc.clientHeight; return room <= EDGE * 2 || top <= EDGE || room - top <= EDGE; }
+var HOT = 90, lastSc = null, nearBottom = false, overBar = false;
 /* the key figures are hidden unless the user opens them with the "Key figures" tab; they close again on a new page and on a reload */
 var KOPEN = false, KSHEET = '';
 function curSheet(){ try { return currentSheet; } catch(e){ return ''; } }

@@ -117,7 +117,6 @@ function colToIndex(ref){
   for(var i=0;i<s.length;i++) n = n*26 + (s.charCodeAt(i) - 64);
   return n - 1;
 }
-function rowOf(ref){ var m = /(\d+)$/.exec(ref); return m ? parseInt(m[1],10) - 1 : 0; }
 
 function sharedStrings(doc){
   if(!doc) return [];
