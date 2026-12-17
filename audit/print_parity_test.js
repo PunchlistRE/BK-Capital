@@ -11,13 +11,17 @@ const OUTS = [{ id: 'investor-acq-7y', kind: 'investor', deck: A, hold: 7 }, { i
 /* the one approved change to a printed page in phase 1: Credit Policy groups its settings under six headings (the owner's decision). Every setting, value, default and status must still print. */
 const EXPECTED = { 'sheet-credit-policy': { why: 'settings grouped (approved)', added: ['Return targets', 'Debt limits', 'Market and development tests', 'Risk tolerance', 'Approval thresholds', 'Stress tests'] } };
 const sh = (c, a) => cp.spawnSync(c, a, { encoding: 'latin1', maxBuffer: 1 << 28 });
+/* wait until the page has settled instead of trusting a fixed delay: fonts loaded, then the position of every table header cell and the page height unchanged over four samples 120 ms apart (20 s cap).
+   On a loaded runner a fixed 1.5 s was not always enough, and the same page printed twice differed by a few pixels of spacing (the nightlies of 7 and 16 December; 5 of 8 parallel runs reproduced it). The assertions are unchanged. */
+async function settle(p) { await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {}); let last = '', same = 0; const t0 = Date.now();
+  while (same < 3 && Date.now() - t0 < 20000) { const sig = await p.evaluate(() => document.documentElement.scrollHeight + '|' + Array.prototype.map.call(document.querySelectorAll('th,.status-chip,.bk-col-chip'), e => { const r = e.getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.width); }).join(';')); same = sig === last ? same + 1 : 0; last = sig; await p.waitForTimeout(120); } }
 async function print(b, html, o, f) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await ctx.newPage();
   await p.route(/supabase\.co|vercel\.app|fonts\.g|cdn\.jsdelivr/, r => r.abort());
   await p.addInitScript(F => { const D = Date; class FD extends D { constructor(...a) { if (a.length) super(...a); else super(F); } static now() { return F; } } window.Date = FD; }, FIXED);
   await p.goto('file://' + html); await p.waitForTimeout(700);
   await p.evaluate(([d, h]) => { document.documentElement.classList.add('bk-auth-ok'); bkCreateNewDeal(Object.assign({}, d, h ? { holdYears: h } : {})); }, [o.deck, o.hold]); await p.waitForTimeout(600);
-  if (o.kind === 'sheet') { await p.evaluate(s => showSheet(s), o.sheet); await p.waitForTimeout(1500); await p.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await p.emulateMedia({ media: 'print' }); await p.waitForTimeout(300); await p.pdf({ path: f, format: 'Letter', printBackground: true, preferCSSPageSize: true }); }
+  if (o.kind === 'sheet') { await p.evaluate(s => showSheet(s), o.sheet); await p.waitForTimeout(1500); await settle(p); await p.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await p.emulateMedia({ media: 'print' }); await p.waitForTimeout(300); await settle(p); await p.pdf({ path: f, format: 'Letter', printBackground: true, preferCSSPageSize: true }); }
   else { const h = await p.evaluate(k => k === 'waterfall' ? bkWaterfallSummaryHTML() : bkReportHTML(), o.kind); const ip = await ctx.newPage(); await ip.setContent(h, { waitUntil: 'load' }); await ip.waitForTimeout(500); await ip.pdf({ path: f, preferCSSPageSize: true, printBackground: true }); }
   await ctx.close();
 }
