@@ -131649,6 +131649,10 @@ html body .bk-ribbon .rb-c{ background-color:var(--ds-rb-bar) !important; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr > td:first-child{ min-width:min-content; }
   html body #viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack tr > td:not(:first-child):not(.v):not(.bk-col-chip):not(.bk-uom){ order:4; flex:1 0 100%; text-align:left !important; font-size:12px; color:var(--ink-500,#566577); padding:2px 0 0 !important; }
 }
+/* Phone stacked input tables: a drop-down reads at the same size as the editable cells around it (owner, 17 December 2026). In a table whose other inputs are editable cells (sized by the table standard) the drop-down takes its cell's size instead of a fixed 14px; beside 14px input boxes it stays 14px. */
+@media (max-width:760px){
+  html body #viewport#viewport .sheet-frame table.fin.bk-m-stack.bk-m-stack:not(:has(td input[type=text], td input[type=number], td input:not([type]))) td select{ font-size:inherit; }
+}
 </style>
 <script id="bk-mobile-nav">/* PHONE NAVIGATION (<= 760px): the section tabs move to a fixed bottom bar, and the action row (New analysis, Import, Print / PDF, Summary, Full report) plus the Sheets
    list move into one "More" sheet opened from a button in the header. Every control here is a PROXY: it calls .click() on the original element, so each handler, permission

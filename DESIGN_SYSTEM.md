@@ -9,7 +9,7 @@ Sources: owner instructions in session, `docs/design-audit.md` (the product's re
 4. **Preview before building** anything the owner has not specified exactly; separate previews for desktop and phone; one page at a time.
 
 ## Alignment and numbers
-- Inputs: every value a user types or picks is right-aligned on screen, on every page and at every width (text, numbers, dates, drop-downs, read-only value boxes, editable table cells). Owner decision, 17 December 2026; enforced last by `src/249`, over the older left rules in `src/110`, `src/189` (`data-bk-al`) and `src/250`. Printing is unchanged. Outside inputs: numbers right-aligned; labels and text left-aligned; consistent financial formatting.
+- Inputs: every value a user types or picks is right-aligned on screen, on every page and at every width (text, numbers, dates, drop-downs, read-only value boxes, editable table cells). Owner decision, 17 December 2026; enforced last by `src/249`, over the older left rules in `src/110`, `src/189` (`data-bk-al`) and `src/250`. Printing is unchanged. On phones a drop-down in a stacked input table reads at the same size as the editable cells beside it (`src/250`, 17 December 2026). Outside inputs: numbers right-aligned; labels and text left-aligned; consistent financial formatting.
 - Tables: columns sized by the cell authority (`--bk-cw`, `src/110`/`111`); table standard in `src/209`; value columns on input pages are one width (148 px on `bk-grid4` pages without drop-downs).
 
 ## Controls
