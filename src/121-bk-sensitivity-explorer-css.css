@@ -67,3 +67,12 @@ html body #viewport .bk-sx-card > table, html body #viewport .bk-sx-card > detai
 html body #viewport .bk-sx-card > details > table{ width:100% !important; max-width:100%; }
 @media (max-width:760px){ html body #viewport .bk-sx-be{ table-layout:fixed; } html body #viewport .bk-sx-be th, html body #viewport .bk-sx-be td{ padding-left:4px; padding-right:4px; overflow-wrap:anywhere; white-space:normal; } }
 @media (max-width:760px){ html body #viewport .bk-sx-heat{ font-size:10px; border-spacing:1px; } html body #viewport .bk-sx-heat td{ padding:7px 1px; letter-spacing:-.01em; } html body #viewport .bk-sx-heat th{ font-size:10px; padding:3px 1px; } html body #viewport .bk-sx-heat th.rh{ padding-right:4px; } html body #viewport .bk-sx-heat .corner{ font-size:10px; width:56px; line-height:1.15; } }
+
+/* layout cleanup (owner-approved, 17 Dec 2026): the explorer's settings in an even two-column grid, Reset on its own line, the repeated break-even verdict said once and the rows muted */
+html body #viewport .bk-sx .bk-sx-controls:not([style]){ display:grid; grid-template-columns:repeat(2,minmax(0,300px)); gap:12px 28px; align-items:start; }
+html body #viewport .bk-sx .bk-sx-controls:not([style]) .bk-sx-ctl{ flex:none; width:auto; }
+html body #viewport .bk-sx .bk-sx-controls:not([style]) select{ width:100%; max-width:none; }
+html body #viewport .bk-sx [data-sx-reset]{ grid-column:1 / -1; justify-self:start; }   /* the existing Reset control on its own line (a text-link restyle needs !important, which the ratchet forbids) */
+.bk-sx-be-note{ margin:8px 0 6px; }
+.bk-sx-be .cushion-neg{ opacity:.55; font-weight:500; }
+@media (max-width:640px){ html body #viewport .bk-sx .bk-sx-controls:not([style]){ grid-template-columns:minmax(0,1fr); } }

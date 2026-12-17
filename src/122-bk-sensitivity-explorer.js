@@ -292,6 +292,7 @@ function explorer(s){
   var beCard = '<div class="bk-sx-card"><p class="bk-sx-title">Break-even cushion - Levered IRR</p>'
     + '<p class="bk-sx-sub">How far each assumption can move against the deal, alone, before levered IRR ('+esc(pct(baseIrr))+' today) falls to the target.</p>'
     + '<div class="bk-sx-controls" style="margin-bottom:10px"><label class="bk-sx-ctl"><span>Target</span>'+beSel+'</label></div>'
+    + (beRows.length > 1 && beRows.every(function(r){ return !r.at && r.neg; }) ? '<p class="bk-sx-sub bk-sx-be-note"><b>Every driver is already below the target at base.</b> A cushion shows here once a driver has room to move.</p>' : '')
     + '<table class="bk-sx-be"><thead><tr><th>Driver</th><th>Base</th><th>Break-even value</th><th>Cushion</th></tr></thead><tbody>'
     + beRows.map(function(r){ return '<tr><td>'+esc(r.d.label)+'</td><td>'+esc(r.d.show(0))+'</td>'
         + (r.at ? '<td>'+esc(r.at)+'</td><td>'+r.move+'</td>' : '<td colspan="2" class="'+(r.neg?'cushion-neg':'')+'">'+esc(r.txt)+'</td>') + '</tr>'; }).join('')
@@ -308,7 +309,7 @@ var wrapped = function(){
     if(typeof window.bkProductionCounts === 'function' && !window.bkProductionCounts().activeDeal) return o;
     if(/no deal loaded|there is no active deal/i.test(String(o && o.main || ''))) return o;
     o.main = explorer(bkLoad())
-      + '<div class="bk-sx-card" style="background:transparent;border:0;box-shadow:none;padding:0 0 0;margin-top:22px"><p class="bk-sx-title">Detailed grids</p></div>'
+      + '<div class="bk-sx-card" style="background:transparent;border:0;box-shadow:none;padding:0 0 0;margin-top:22px"><p class="bk-sx-title">Detailed grids</p><p class="bk-sx-sub" style="margin:6px 0 0">Every grid the explorer draws from, in full. Pick one; the figures are the ones behind the charts above.</p></div>'
       + (o.main || '');
   } catch(e){
     o.main = '<div class="note-flag"><span>&#9888;</span><div>The sensitivity explorer could not render: '+esc(e.message)+'. The grids below are unaffected.</div></div>' + (o.main || '');
