@@ -179,7 +179,20 @@ function gridFill(root){ root.querySelectorAll('table.fin').forEach(function(t){
     var up = x >= mid, k = up ? (mx === mid ? 0 : (x - mid) / (mx - mid)) : (mn === mid ? 0 : (mid - x) / (mid - mn));
     c.style.setProperty('background', up ? 'rgba(70,160,110,' + (0.08 + 0.4 * k).toFixed(2) + ')' : 'rgba(205,85,70,' + (0.08 + 0.4 * k).toFixed(2) + ')', 'important'); });
   t.querySelectorAll('thead th:not(:first-child)').forEach(function(th){ th.style.setProperty('text-align', 'center', 'important'); }); }); }
-function run(){ queued = false; var v = document.getElementById('viewport'); if(v){ icons(v); emptyKinds(v); chipKinds(v); selectBlanks(v); chipCols(v); alignRules(v); alignText(v); gridFill(v); yearCols(v); numRight(v); stkLabels(v); sfxSlots(v); pctDom(v); alignHeads(v); heatInk(v); nameControls(v); setTimeout(function(){ var w = document.getElementById('viewport'); if(w) alignHeads(w); }, 450); } rail(); var rl = document.getElementById('rail'); if(rl) pctDom(rl); var ah = document.querySelector('.rail .bk-adv-head span'); if(ah && ah.textContent.length > 14){ ah.title = ah.textContent; ah.textContent = 'Advanced'; } }
+/* one-way sensitivity grids (first header "Assumption" or "Metric", rows Levered XIRR / MOIC, base in the middle column) and the Base case table (Downside / Base / Upside): the same red-to-green fill as the two-way grids, each row measured against its own base. Higher is better for both
+   measures, so above base is green, below is red; the base itself and a row that does not move (the refinance grids today) stay uncolored. Fill only: no figure, label or alignment changes. */
+function oneWayFill(root){ root.querySelectorAll('table.fin').forEach(function(t){
+  if(t.getAttribute('data-bk-gfill') === '1') return; var h = t.querySelector('thead th'), hv = h ? h.textContent.trim() : ''; if(hv !== 'Assumption' && hv !== 'Metric' && hv !== 'Case') return;
+  var num = function(c){ var m = /-?\d+(?:\.\d+)?(?=[%x])/.exec(c.textContent); return m ? parseFloat(m[0]) : null; };
+  var paint = function(c, x, base, mx, mn){ var up = x >= base, span = up ? mx - base : base - mn; if(x === base || !span) return; var k = Math.abs(x - base) / span; c.style.setProperty('background', 'rgba(' + (up ? '70,160,110' : '205,85,70') + ',' + (0.08 + 0.4 * k).toFixed(2) + ')', 'important'); };
+  var rows = [].slice.call(t.querySelectorAll('tbody tr')), done = false;
+  if(hv === 'Case'){ var base = rows.filter(function(r){ return /^Base$/i.test(r.cells[0].textContent.trim()); })[0]; if(!base) return;
+    for(var ci = base.cells.length - 2; ci < base.cells.length; ci++){ var col = rows.map(function(r){ return r.cells[ci] ? num(r.cells[ci]) : null; }), b = num(base.cells[ci]); if(b == null || col.some(function(x){ return x == null; })) continue;
+      rows.forEach(function(r){ paint(r.cells[ci], num(r.cells[ci]), b, Math.max.apply(null, col), Math.min.apply(null, col)); }); done = true; } }
+  else rows.forEach(function(r){ if(!/^Levered (XIRR|MOIC)/i.test(r.cells[0].textContent.trim())) return; var cs = [].slice.call(r.cells, 1), v = cs.map(num); if(v.length < 3 || v.some(function(x){ return x == null; })) return;
+    var b = v[Math.floor(v.length / 2)], mx = Math.max.apply(null, v), mn = Math.min.apply(null, v); cs.forEach(function(c, i){ paint(c, v[i], b, mx, mn); }); done = true; });
+  if(done) t.setAttribute('data-bk-gfill', '1'); }); }
+function run(){ queued = false; var v = document.getElementById('viewport'); if(v){ icons(v); emptyKinds(v); chipKinds(v); selectBlanks(v); chipCols(v); alignRules(v); alignText(v); gridFill(v); oneWayFill(v); yearCols(v); numRight(v); stkLabels(v); sfxSlots(v); pctDom(v); alignHeads(v); heatInk(v); nameControls(v); setTimeout(function(){ var w = document.getElementById('viewport'); if(w) alignHeads(w); }, 450); } rail(); var rl = document.getElementById('rail'); if(rl) pctDom(rl); var ah = document.querySelector('.rail .bk-adv-head span'); if(ah && ah.textContent.length > 14){ ah.title = ah.textContent; ah.textContent = 'Advanced'; } }
 function later(){ if(!queued){ queued = true; (window.requestAnimationFrame || setTimeout)(run); } }
 window.bkDesignRun = later;
 window.bkDesignRunNow = run;   /* print preparation (src/167) re-runs the passes at once, under the layout it is about to measure */
