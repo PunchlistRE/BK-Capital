@@ -1,4 +1,3 @@
-
 /* Punchlist Capital V2.4 -- fixes two real, pre-existing defects in the Development engine, both
    discovered while building V23's Data Export and neither introduced by this app's work this
    session (both are present even in the original V5.4 upload this whole build started from).
@@ -35,19 +34,19 @@
    dead weight) has been removed from the V12 block above. This is the one, final, permanent
    router -- nothing after this point in the file reassigns bkMonthlyReturns again. */
 
-function bkOperatingV02(){
+function bkOperatingV02() {
   const c = bkCalc(); // the app's own already-verified Year-1 stabilized operating pro forma
   const s = bkLoad();
-  const noiAfterReserves = c.after;                          // Excel's o_NOIar
-  const exitCap = Number(s.exitCap||0);
-  const impliedValue = exitCap>0 ? noiAfterReserves/exitCap : 0; // Excel Debt!C8: o_NOIar / k_ExitCap
-  return {noi: noiAfterReserves, impliedValue};
+  const noiAfterReserves = c.after; // Excel's o_NOIar
+  const exitCap = Number(s.exitCap || 0);
+  const impliedValue = exitCap > 0 ? noiAfterReserves / exitCap : 0; // Excel Debt!C8: o_NOIar / k_ExitCap
+  return { noi: noiAfterReserves, impliedValue };
 }
 window.bkOperatingV02 = bkOperatingV02;
 
-window.bkMonthlyReturns = function(){
+window.bkMonthlyReturns = function () {
   const s = bkLoad();
-  return String(s.dealType||'').toLowerCase()==='development'
+  return String(s.dealType || '').toLowerCase() === 'development'
     ? bkDevMonthlyReturnsV12()
     : bkAcquisitionMonthlyReturnsV15();
 };
