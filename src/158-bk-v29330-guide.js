@@ -79,7 +79,7 @@ window.bkGuideSections = function(s){ return sections(s); };
 /* ------------------------------------------------------------ values */
 function gstate(s){ var g = (s && s._guide) || {}; return { done:g.done || {}, skipped:g.skipped || {}, from:g.from || null, assumed:g.assumed || [], confirmed:g.confirmed || {} }; }
 function fmt(fl, v){ if(fl.t === 'bool') return !!v; if(v == null || v === '' || (fl.t !== 'text' && Number(v) === 0)) return ''; if(fl.t === 'pct') return (Math.round(Number(v) * 10000) / 100).toString(); if(fl.t === 'money' || fl.t === 'int') return isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString('en-US') : String(v); return String(v); }
-function parse(fl, raw){ raw = String(raw).trim(); if(fl.t === 'text') return raw; var n = parseFloat(raw.replace(/[^0-9.\-]/g, '')); if(!isFinite(n)) return null; return fl.t === 'pct' ? n / 100 : n; }
+function parse(fl, raw){ raw = String(raw).trim(); if(fl.t === 'text') return raw; var n = parseFloat(raw.replace(/[^0-9.-]/g, '')); if(!isFinite(n)) return null; return fl.t === 'pct' ? n / 100 : n; }
 var SRC = { purchasePrice:'price', units:'units', gsf:'sf', avgRent:'unitMix', name:'name', location:'name' };
 function srcPage(g, k){ if(!g.from || !g.from.pages) return null; var key = SRC[k] || 'income'; return g.from.pages[key] || g.from.pages.income || null; }
 function money0(n){ var r = Math.round(n); return r < 0 ? '($' + (-r).toLocaleString('en-US') + ')' : '$' + r.toLocaleString('en-US'); }   /* a negative amount in parentheses, as on the reports (not "$-894,000") */

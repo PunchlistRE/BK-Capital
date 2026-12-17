@@ -13,7 +13,7 @@
     var txt=(td.textContent||'').trim();
     if(!/^[-+]?\(?[\d,]+(?:\.\d+)?\)?$/.test(txt)) return;
     if(txt.indexOf('$')>=0) return;
-    var neg=/^-|^\(/.test(txt); var raw=txt.replace(/[(),+\-]/g,''); var n=Number(raw.replace(/,/g,'')); if(!isFinite(n)) return;
+    var neg=/^-|^\(/.test(txt); var raw=txt.replace(/[(),+-]/g,''); var n=Number(raw.replace(/,/g,'')); if(!isFinite(n)) return;
     var decimals=(Math.abs(n)<100 && n!==Math.round(n))?2:0;
     var out='$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
     td.textContent=neg?'('+out+')':out;

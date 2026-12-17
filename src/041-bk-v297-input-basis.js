@@ -174,7 +174,7 @@ window.bkBasisSetValue = function(key, raw){
   var def = FIELDS[key]; if(!def) return;
   var s = bkLoad(), ctx = ctxOf(s);
   var basis = selectedBasis(key, s);
-  var num = Number(String(raw).replace(/[^0-9.\-]/g, ''));
+  var num = Number(String(raw).replace(/[^0-9.-]/g, ''));
   if(!isFinite(num)) return;
   if(BASES[basis].kind === 'pct') num = num / 100;      // typed as 2.76 -> 0.0276
   var annual = annualFromShown(basis, num, ctx);

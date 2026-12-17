@@ -97,7 +97,7 @@ function splitKeep(t, groups){
   t.classList.add('bk-print-orig'); t.classList.remove('bk-print-clone');   /* a piece that is cut again is hidden like any original */
 }
 /* how many year columns one printed piece holds: a statement whose widest figure is 14+ characters (a ten-digit amount with its $ and commas) cannot print ten years across portrait Letter at a readable size, so it is cut into pieces that each repeat the labels */
-function yrsFor(t){ var w = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($\-]*[\d,.]+\)?$/.test(x) && x.length > w) w = x.length; }); return w >= 16 ? 4 : w >= 15 ? 5 : w >= 14 ? 7 : YEARS_PER_PAGE; }
+function yrsFor(t){ var w = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($-]*[\d,.]+\)?$/.test(x) && x.length > w) w = x.length; }); return w >= 16 ? 4 : w >= 15 ? 5 : w >= 14 ? 7 : YEARS_PER_PAGE; }
 function splitYears(t, per){ per = per || YEARS_PER_PAGE;
   var hc = headCells(t), yr = []; hc.forEach(function(c, q){ if(/^\s*(?:Year|Yr)\s*\d+\s*$/i.test(c.textContent)) yr.push(q); });
   if(yr.length <= per || t.classList.contains('bk-print-clone')) return;
@@ -111,7 +111,7 @@ function fitTables(land){
   [].forEach.call(document.querySelectorAll('#viewport table.rp-tbl:not(.bk-print-orig), #viewport table.fin:not(.bk-print-orig)'), function(t){
     if(t.classList.contains('bk-pcf-t')) return;   /* a page that sets its own statement type size (Property CF) is not clamped here */
     var cols = headCells(t).reduce(function(n, c){ return n + (c.colSpan || 1); }, 0);
-    var wid = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($\-]*[\d,.]+\)?%?$/.test(x) && x.length > wid) wid = x.length; });   /* the widest figure actually in the table (a ten-digit amount with its $, commas and brackets is 16 characters) */
+    var wid = 0; [].forEach.call(t.querySelectorAll('td'), function(c){ var x = (c.textContent || '').trim(); if(/^[($-]*[\d,.]+\)?%?$/.test(x) && x.length > wid) wid = x.length; });   /* the widest figure actually in the table (a ten-digit amount with its $, commas and brackets is 16 characters) */
     if(cols < (wid >= 14 || t.classList.contains('bk-print-clone') ? 5 : 9)) return;
     var colW = (px - 190) / (cols - 1), fsPx = (colW - 6) / Math.max(6.6, (wid + 1) * 0.62), cap = t.classList.contains('rp-tbl') ? (cols <= 6 ? 10 : 8.6) : 7, fs = Math.max(4.6, Math.min(cap, fsPx * (t.classList.contains('rp-tbl') ? 0.68 : 0.8)));
     t.classList.add('bk-print-fit'); t.style.setProperty('font-size', fs.toFixed(2) + 'pt', 'important'); });

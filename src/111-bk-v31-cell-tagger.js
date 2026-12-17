@@ -141,7 +141,7 @@
     return 'neutral';
   }
   var FLOOR={amount:96,rate:72,unit:28,status:96,period:84,input:128,choice:128,short:64,actions:48}, CEIL={amount:170,rate:130,unit:90,status:220,period:150,input:180,choice:320,short:360,actions:320};
-  var FIG=/^(?=.*\d)[\s(−$\-]*[\d$(][\d,.$%x()−\- ]*(bps|yrs?|x|%|mo)?\)?$/i, PERIOD=/year|yr\b|month|^20\d\d|^q[1-4]\b|^m\d|total|forecast|^close$|^stab|^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i;   /* a month heading (Jan 2027) is a period too */
+  var FIG=/^(?=.*\d)[\s(−$-]*[\d$(][\d,.$%x()−\- ]*(bps|yrs?|x|%|mo)?\)?$/i, PERIOD=/year|yr\b|month|^20\d\d|^q[1-4]\b|^m\d|total|forecast|^close$|^stab|^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i;   /* a month heading (Jan 2027) is a period too */
   var cv=null; function tw(el,txt){ if(!cv) cv=document.createElement('canvas').getContext('2d'); var cs=getComputedStyle(el); cv.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
     var m=0; String(txt).split('\n').forEach(function(l){ m=Math.max(m,cv.measureText(l.trim()).width); }); return m+(parseFloat(cs.letterSpacing)||0)*String(txt).length; }
   /* a cell's own text, line by line: a block inside it (a description under a name) starts a new line, so two lines never read as one long word */

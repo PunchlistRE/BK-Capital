@@ -37,7 +37,7 @@ function run(opts){
       h.detail = 'IRR test ' + (irrSat ? 'met' : 'not met') + ' (replayed ' + P2(irr2) + ' vs ' + P2(rt) + '); multiple test ' + (emSat ? 'met' : 'not met') + ' (LP ' + (isFinite(mult) ? mult.toFixed(3) : '—') + 'x vs ' + hm2.toFixed(2) + 'x). ' + (rule === 'all' ? 'Both are required' : 'Either is enough') + ', so the tier is ' + (reachedRule ? 'reached' : 'open') + '; the waterfall shows it ' + (cleared ? 'reached' : 'open (' + M(h.balance) + ' still owed)') + (h.status === 'pass' ? '.' : ': they disagree.');
     } else if(!em){
       var rate = rates[k - 1], b = 0, flows = [], applied = 0, contrib = 0;
-      for(var i = 0; i < n; i++){ var r = rows[i], inflow = lpMode ? (-r.lpCon) : r.con, cl = TM.closing(r.con, i) * (lpMode ? lpS : 1), a = (b + cl) * TM.f(rate, i) + (inflow - cl), bk = num(r['b' + k]) || 0, ap = a - bk; flows.push(-inflow + ap); applied += ap; contrib += inflow; b = bk; }
+      for(var i = 0; i < n; i++){ var r = rows[i], inflow = lpMode ? (-r.lpCon) : r.con, cl = TM.closing(r.con, i) * (lpMode ? lpS : 1), a = (b + cl) * TM.f(rate, i) + (inflow - cl), bk = num(r['b' + k]) || 0; ap = a - bk; flows.push(-inflow + ap); applied += ap; contrib += inflow; b = bk; }
       var irr = xirr(flows, -eq0 * (lpMode ? lpS : 1));
       Object.assign(h, { rate:rate, measured:irr, target:rate, unit:'irr', applied:applied, contributed:contrib, cleared:cleared });
       if(!isFinite(rate) || rate <= 0){ h.status = 'na'; h.detail = 'This hurdle has no rate.'; }

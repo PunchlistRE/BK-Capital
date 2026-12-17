@@ -37,7 +37,7 @@ function parseVal(raw){
   if(/\$/.test(t) && !unit) unit = 'money';
   return { n:neg ? -Math.abs(n) : n, unit:unit, text:t };
 }
-function nl(s){ return String(s == null ? '' : s).toLowerCase().replace(/\(([^)]*)\)/g, ' $1 ').replace(/[^a-z0-9%&#\/ .-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function nl(s){ return String(s == null ? '' : s).toLowerCase().replace(/\(([^)]*)\)/g, ' $1 ').replace(/[^a-z0-9%&#/ .-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
 function isLabel(c){ return typeof c === 'string' && /[A-Za-z]{3}/.test(c) && c.length <= 90 && !/^[-\d$%.,\s()]+$/.test(c); }
 function pct(v){ if(!v || v.n == null) return null; if(v.unit === 'pct') return v.n / 100; return Math.abs(v.n) <= 1 ? v.n : v.n / 100; }
 
@@ -65,7 +65,7 @@ var F = {
   holdYears:{ lab:'Hold period (years)', kind:'years', rx:[/^(hold|holding|investment|analysis|projection|ownership) (period|term|horizon|length)\b/, /^hold \(?(years|yrs)/, /^(years|yrs) (held|hold)/, /^term \(?years/, /^(hold|holding)$/, /^exit year$/, /^(sale|disposition) (year|timing)$/] },
   rentGrowth:{ lab:'Annual rent growth', kind:'pct', max:0.2, rx:[/^(annual )?(rent|revenue|income|rental) (growth|increase|escalation|inflation)/, /^(annual )?(growth|increase|escalation|inflation|bumps?) (in|of|on) (rents?|revenue|income)/, /^rent (increase|escalation)/, /^annual rent growth/] },
   opexGrowth:{ lab:'Annual expense growth', kind:'pct', max:0.2, rx:[/^(annual )?(operating )?(expense|expenses|opex|cost|costs) (growth|inflation|increase|escalation)/, /^(annual )?(growth|increase|inflation) (in|of|on) (operating )?(expenses?|opex|costs?)/, /^expense growth/] },
-  vacancy:{ lab:'Vacancy and credit loss (%)', kind:'pct', max:0.9, rx:[/^(general |economic |stabili[sz]ed |physical )?vacancy( rate| allowance| factor| loss)?( ?[&\/]? ?(and )?(credit|collection|bad debt) loss)?$/, /^vacancy$/, /^(vacancy|credit) (allowance|factor)$/] },
+  vacancy:{ lab:'Vacancy and credit loss (%)', kind:'pct', max:0.9, rx:[/^(general |economic |stabili[sz]ed |physical )?vacancy( rate| allowance| factor| loss)?( ?[&/]? ?(and )?(credit|collection|bad debt) loss)?$/, /^vacancy$/, /^(vacancy|credit) (allowance|factor)$/] },
   occupancy:{ lab:'Stabilized occupancy', kind:'pct', min:0.3, rx:[/^(stabili[sz]ed|target|underwritten|economic|projected)( physical| economic)? occupancy$/, /^occupancy (at )?stabili[sz]ation$/], derived:true },
   taxes:{ lab:'Real estate taxes (annual $)', kind:'money', rx:[/^((real estate|property|re) )?tax(es)?$/, /^real estate taxes?$/, /^property tax(es)?$/], no:/growth|rate|%|assess|millage|reserve/ },
   insurance:{ lab:'Insurance (annual $)', kind:'money', rx:[/^(property |hazard |liability )?insurance( premium| premiums| cost)?$/], no:/reserve|growth/ },
@@ -102,9 +102,9 @@ function sheetFacts(sh, file, out, ctx){
       if((m2 = /\b(\d+(?:\.\d+)?)[- ]acres?\b/i.exec(t))) out.push({ label:'siteArea', v:{ n:parseFloat(m2[1]), unit:'acres', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Stated in a sentence', derived:true, direct:'siteArea', prose:true });
       if((m2 = /(guidance|asking|purchase|offering|list|seller)\s+price[:\s]+\$\s?([\d,]+(?:\.\d+)?)/i.exec(t))) out.push({ label:'purchasePrice', v:{ n:+m2[2].replace(/,/g, ''), unit:'money', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Stated in a sentence', derived:true, direct:'purchasePrice', prose:true });
       if((m2 = /(\d+(?:\.\d+)?)\s*%\s*LTC\b/i.exec(t))) out.push({ label:'conLTC', v:{ n:parseFloat(m2[1]) / 100, unit:'pct', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Stated in a sentence: ' + t.slice(0, 60), derived:true, direct:'conLTC', prose:true });
-      if((m2 = /(\d+(?:\.\d+)?)\s*%\s*LP\s*[\/,&]\s*(\d+(?:\.\d+)?)\s*%\s*GP/i.exec(t))) out.push({ label:'gpShare', v:{ n:parseFloat(m2[2]) / 100, unit:'pct', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Equity split stated as ' + m2[0], derived:true, direct:'gpShare', prose:true }); } });
+      if((m2 = /(\d+(?:\.\d+)?)\s*%\s*LP\s*[/,&]\s*(\d+(?:\.\d+)?)\s*%\s*GP/i.exec(t))) out.push({ label:'gpShare', v:{ n:parseFloat(m2[2]) / 100, unit:'pct', text:m2[0] }, file:file, sheet:sh.name, row:r + 1, note:'Equity split stated as ' + m2[0], derived:true, direct:'gpShare', prose:true }); } });
     /* "Label: value" inside one cell (prose lines, text from a PDF) */
-    cells.forEach(function(c){ if(typeof c.v === 'string'){ var m = /^([A-Za-z][A-Za-z0-9 &\/.#()'-]{2,60}?)\s*[:–-]\s+(\S.*)$/.exec(c.v.trim()); if(m && !/^\d/.test(m[1]) && m[2].length < 160) add(m[1], parseVal(m[2]), r, ''); } });
+    cells.forEach(function(c){ if(typeof c.v === 'string'){ var m = /^([A-Za-z][A-Za-z0-9 &/.#()'-]{2,60}?)\s*[:–-]\s+(\S.*)$/.exec(c.v.trim()); if(m && !/^\d/.test(m[1]) && m[2].length < 160) add(m[1], parseVal(m[2]), r, ''); } });
     /* a label cell followed by a value cell (any column, any layout); the cells after the value are its notes */
     for(var q = 0; q < cells.length; q++){ var c = cells[q]; if(!isLabel(c.v) || q === cells.length - 1) continue;
       var nxt = cells[q + 1], pv = parseVal(nxt.v); if(!pv) continue;
@@ -291,7 +291,7 @@ window.bkImportClassify = function(parsed){ return classify(parsed); };
 function knownLabel(t){ var L = nl(t); if(!L) return false; if(labelKey(L)) return true; for(var i = 0; i < NOINPUT.length; i++) if(NOINPUT[i][1].test(L)) return true; return false; }
 function valTokens(line){ var m = line.match(/\$\s?[\d,]+(?:\.\d+)?[KMB]?|\(?-?\d[\d,]*(?:\.\d+)?\)?\s?(?:%|SF|sq\.? ?ft\.?|acres?|units?|months?|mo\b|years?|yrs?|x\b)?/gi); return m ? m.map(function(x){ return x.trim(); }) : []; }
 function bestSplit(words, n, score){ var best = null, bs = -1; (function rec(i, parts){ if(parts.length === n - 1){ var last = words.slice(i).join(' '); if(!last) return; var all = parts.concat([last]), sc = all.reduce(function(t, g){ return t + (score(g) ? Math.min(3, g.split(/\s+/).length) : 0); }, 0); if(sc > bs){ bs = sc; best = all; } return; } for(var j = i + 1; j <= words.length - (n - 1 - parts.length); j++) rec(j, parts.concat([words.slice(i, j).join(' ')])); })(0, []); return best; }
-function headerLike(line){ var w = line.split(/\s+/); if(w.length < 2 || w.length > 14 || /\d/.test(line)) return false; var cap = w.filter(function(x){ return /^[A-Z]/.test(x) || /^[A-Z.&\/-]+$/.test(x); }).length; return cap / w.length >= 0.7; }
+function headerLike(line){ var w = line.split(/\s+/); if(w.length < 2 || w.length > 14 || /\d/.test(line)) return false; var cap = w.filter(function(x){ return /^[A-Z]/.test(x) || /^[A-Z.&/-]+$/.test(x); }).length; return cap / w.length >= 0.7; }
 function isHeadScore(g){ var n = nl(g); return Object.keys(HEAD).some(function(k){ return HEAD[k].test(n); }) || knownLabel(g); }
 /* An assessor's property record card (Vision Government Solutions and similar): fixed labels with values to the right, and a building sub-area table whose totals are the GROSS area and the LIVING area.
    Gross area is the building's gross area; living area is the finished, heated area and only approximates leasable area, so it is read as Low confidence into the leasable-area field. Nothing here is a price: the last sale is listed, not entered. */
@@ -322,7 +322,7 @@ function pdfRows(text){
     /* a row of headings over a row of values */
     if(headerLike(line) && toks.length >= 2 && toks.length <= 8 && next.replace(/\$?[\d,.]+\s?(%|SF|acres?|units?)?/gi, '').trim().length < 3){ var parts = bestSplit(line.split(/\s+/), toks.length, knownLabel); if(parts && parts.filter(knownLabel).length >= 2){ rows.push(parts); rows.push(toks); i += 2; continue; } }
     /* a small table: a heading line, then rows that are a label followed by figures */
-    var dataRe = /^([A-Za-z0-9][A-Za-z0-9 &\/.\-]*?)\s+((?:\(?\$?-?\d[\d,]*(?:\.\d+)?%?\)?[KkMm]?(?:\s*weighted avg\.?)?(?:\s+|$)){2,})$/   /* each figure ends at a space or the line end: an optional space inside the repeat let a long run of digits split every possible way (exponential), which froze the page on some OMs */, d1 = dataRe.exec(next), d2 = dataRe.exec(lines[i + 2] || '');
+    var dataRe = /^([A-Za-z0-9][A-Za-z0-9 &/.-]*?)\s+((?:\(?\$?-?\d[\d,]*(?:\.\d+)?%?\)?[KkMm]?(?:\s*weighted avg\.?)?(?:\s+|$)){2,})$/   /* each figure ends at a space or the line end: an optional space inside the repeat let a long run of digits split every possible way (exponential), which froze the page on some OMs */, d1 = dataRe.exec(next), d2 = dataRe.exec(lines[i + 2] || '');
     if(d1 && d2 && !dataRe.test(line) && w2(line) >= 2 && w2(line) <= 14){ var nc = 1 + valTokens(d1[2]).length, hp = bestSplit(line.split(/\s+/), nc, isHeadScore); if(hp){ rows.push(hp); i++; while(i < lines.length && dataRe.test(lines[i])){ var dm = dataRe.exec(lines[i]); rows.push([dm[1].trim()].concat(valTokens(dm[2]))); i++; } continue; } }
     /* "Label  value": a known label at the start of the line */
     var w = line.split(/\s+/), done = false;
