@@ -285,7 +285,7 @@
         'text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border-bottom:2px solid #0e2a4a;opacity:.75',
       TD = 'padding:6px 8px;border-bottom:1px solid var(--line,#dbe4ec);vertical-align:top';
     var main = box(
-      '<div style="font-weight:700;margin-bottom:6px">Save a version</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bk-ver-name" type="text" maxlength="80" placeholder="Name this version, e.g. Sent to lender" style="flex:0 1 380px;min-width:220px;padding:8px 10px;border:1px solid var(--line,#dbe4ec);border-radius:6px;font:inherit;text-align:left !important"><button type="button" class="pl-hbtn primary" onclick="bkHistorySaveFromForm()">Save version</button></div><div style="font-size:11px;opacity:.7;margin-top:6px">A version stores every input and the returns at that moment (' +
+      '<div style="font-weight:700;margin-bottom:6px">Save a version</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bk-ver-name" type="text" maxlength="80" placeholder="Name this version, e.g. Sent to lender" style="flex:0 1 380px;min-width:220px;padding:8px 10px;border:1px solid var(--line,#dbe4ec);border-radius:6px;font:inherit;text-align:right"><button type="button" class="pl-hbtn primary" onclick="bkHistorySaveFromForm()">Save version</button></div><div style="font-size:11px;opacity:.7;margin-top:6px">A version stores every input and the returns at that moment (' +
         (cur.irr == null ? 'n/a' : (cur.irr * 100).toFixed(2) + '% IRR, ' + (cur.moic || 0).toFixed(2) + 'x') +
         ' now). Creating a PDF summary saves one automatically.</div>'
     );

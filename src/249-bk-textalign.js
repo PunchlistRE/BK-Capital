@@ -1,6 +1,7 @@
-/* TEXT READS LEFT, FIGURES READ RIGHT. src/123 right-aligns every editable value so a column of figures lines up on its last digit; a name, a suite, an address or a tenant read that way look broken.
-   This marks the inputs that hold words (data-bk-txt): a grid's name fields (class "w"), and any input bound to a registry field of kind text. One late carve-out at the same specificity sets them left.
-   Presentation only: nothing is read from or written to the project. */
+/* EVERY INPUT READS RIGHT (owner decision, 17 December 2026). On screen, every value a user types or picks is right-aligned, on every page and at every width:
+   input boxes, drop-downs, read-only value boxes (.ae-ro), editable table cells (td tagged input-text / input-num by src/111, contenteditable) and text areas.
+   Earlier rules set words, dates and choices left (src/110, src/189 data-bk-al, src/250 stacked phone tables); the late rules below win over them. Printing is untouched.
+   This still marks word inputs (data-bk-txt) for any rule that needs to tell them apart. Presentation only: nothing is read from or written to the project. */
 (function () {
   'use strict';
   function kindOf(el) {
@@ -40,7 +41,10 @@
   }
   start();
   var css =
-    'html body #viewport#viewport input[data-bk-txt][data-bk-txt]{ text-align:left !important; text-align-last:left !important; }' +
+    'html:not(.bk-printing) body #viewport#viewport#viewport input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=color]), html:not(.bk-printing) body #viewport#viewport#viewport select{ text-align:right !important; text-align-last:right !important; }' +
+    /* every editable cell (the yellow input cells: a contenteditable td tagged input-text / input-num by src/111), on every page and at every width, reads right like a typed control */
+    'html:not(.bk-printing) body #viewport#viewport#viewport td[data-bk-kind^="input"], html:not(.bk-printing) body #viewport#viewport#viewport tr.input > td.v, html:not(.bk-printing) body #viewport#viewport#viewport [contenteditable="true"], html:not(.bk-printing) body #viewport#viewport#viewport textarea{ text-align:right !important; text-align-last:right !important; justify-content:flex-end !important; }' +
+    'html:not(.bk-printing) body #viewport#viewport#viewport span.ae-ro{ text-align:right !important; text-align-last:right !important; justify-content:flex-end !important; }' +
     /* in the rent roll and the commercial lease grid (class ae-fill) every input fills its cell, whatever width the form-width system (data-bk-w) gives the same input on a form.
      Other grids keep one width per kind of box (the Field widths audit, an owner decision), so the rule stays off them. */
     'html body #viewport table.ae-grid.ae-fill td input[data-bk-w], html body #viewport table.ae-grid.ae-fill td select[data-bk-w]{ width:100% !important; min-width:0 !important; max-width:none !important; }' +

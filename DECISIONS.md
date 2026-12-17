@@ -41,6 +41,8 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 | G7 | Wide screens: cap the working area at 1640 px and center it (Stage A), no zoom, from 1913 px only; the bands stay full width and align to the column. It is the first step of the responsive plan, not the whole of it | The app was drawn for about 1440 px and stretched on ultrawide screens; zoom breaks the Guide's geometry | owner, 12-07 ("a first step, not the entire responsive design solution") |
 | G8 | Larger type on large screens is explored by prototype first; the 286 font-size declarations are not migrated until the direction is approved | Do not let the interface become oversized or lose density | owner, 12-07 |
 
+- **Inputs are right-aligned, all of them** (owner, 17 December 2026): every input on screen reads right, including text fields, dates and drop-downs, on desktop and phone. This replaces the earlier "text, dates and choices left" rule for inputs. Printing is unchanged.
+
 ## Technical
 | # | Decision | Why |
 |---|---|---|
