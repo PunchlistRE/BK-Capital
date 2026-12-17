@@ -192,7 +192,7 @@
     }).join('');
     var main =
       '<div class="note-flag"><span>&#9432;</span><div>Paste monthly actuals, one month per line: <b>month, revenue, operating expenses, capex, debt service</b> (comma or tab separated; month as 2027-02 or 2/2027; capex and debt service optional). A month already entered is replaced. Operating expenses exclude capex and debt service. Months run from the deal’s closing.</div></div>' +
-      '<div class="tbl-wrap" style="margin-top:12px;padding:12px"><textarea id="bk-act-paste" rows="7" style="width:100%;font:11px/1.4 ui-monospace,Menlo,monospace;background:#fff !important;text-align:left !important" placeholder="2027-01, 212000, 98000, 3000, 87087\n2027-02, 209500, 101200, 0, 87087"></textarea>' +
+      '<div class="tbl-wrap" style="margin-top:12px;padding:12px"><textarea id="bk-act-paste" rows="7" style="width:100%;font:11px/1.4 ui-monospace,Menlo,monospace;background:#fff !important;text-align:right" placeholder="2027-01, 212000, 98000, 3000, 87087\n2027-02, 209500, 101200, 0, 87087"></textarea>' +
       '<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button type="button" class="bk-btn" onclick="bkActualsApply()">Add to actuals</button>' +
       (A.length ? '<button type="button" class="bk-btn" onclick="bkActualsClear()">Remove all</button>' : '') +
       '<span class="dim">' +
