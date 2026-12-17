@@ -24,27 +24,50 @@
    so that extracting this rule moves no number in either tool (the Refinancing Analysis rounds its loan down to $1,000, where a last-digit difference could in
    principle tip a loan sized exactly on a boundary). Bringing them to one form is a separate step with its own review. For the same reason roundMonths exists:
    true takes years x 12 to whole months (Refi / Recap), false uses the term as entered. */
-(function(){
-'use strict';
+(function () {
+  'use strict';
 
-/* present value of a level monthly payment stream whose payments total `annual` a year */
-function pvLevel(annual, rate, years, roundMonths){
-  var i = rate / 12, n = roundMonths ? Math.round(years * 12) : years * 12;
-  return i > 0 ? annual / 12 * (1 - Math.pow(1 + i, -n)) / i : annual * years;
-}
+  /* present value of a level monthly payment stream whose payments total `annual` a year */
+  function pvLevel(annual, rate, years, roundMonths) {
+    var i = rate / 12,
+      n = roundMonths ? Math.round(years * 12) : years * 12;
+    return i > 0 ? ((annual / 12) * (1 - Math.pow(1 + i, -n))) / i : annual * years;
+  }
 
-window.bkSizeLoan = function(o){
-  o = o || {};
-  var ask = o.tests || ['ltv', 'dscr', 'dy'], caps = [];
-  ask.forEach(function(id){
-    if(id === 'ltv') caps.push({ id:'ltv', loan:o.value * o.maxLTV });
-    else if(id === 'dscr'){ var annual = o.noi / o.minDSCR; caps.push({ id:'dscr', loan:o.debtConstant !== undefined ? annual / o.debtConstant : pvLevel(annual, o.rate, o.amortYears, o.roundMonths) }); }
-    else if(id === 'dy') caps.push({ id:'dy', loan:o.noi / o.minDY });
-  });
-  (o.extra || []).forEach(function(c){ caps.push({ id:c.id, loan:c.loan }); });
-  if(!caps.length) return { caps:caps, loan:null, binding:null };
-  var loan = Math.min.apply(null, caps.map(function(c){ return c.loan; })), hit = caps[caps.length - 1];
-  for(var k = 0; k < caps.length; k++){ if(caps[k].loan === loan){ hit = caps[k]; break; } }
-  return { caps:caps, loan:loan, binding:hit.id };
-};
+  window.bkSizeLoan = function (o) {
+    o = o || {};
+    var ask = o.tests || ['ltv', 'dscr', 'dy'],
+      caps = [];
+    ask.forEach(function (id) {
+      if (id === 'ltv') caps.push({ id: 'ltv', loan: o.value * o.maxLTV });
+      else if (id === 'dscr') {
+        var annual = o.noi / o.minDSCR;
+        caps.push({
+          id: 'dscr',
+          loan:
+            o.debtConstant !== undefined
+              ? annual / o.debtConstant
+              : pvLevel(annual, o.rate, o.amortYears, o.roundMonths)
+        });
+      } else if (id === 'dy') caps.push({ id: 'dy', loan: o.noi / o.minDY });
+    });
+    (o.extra || []).forEach(function (c) {
+      caps.push({ id: c.id, loan: c.loan });
+    });
+    if (!caps.length) return { caps: caps, loan: null, binding: null };
+    var loan = Math.min.apply(
+        null,
+        caps.map(function (c) {
+          return c.loan;
+        })
+      ),
+      hit = caps[caps.length - 1];
+    for (var k = 0; k < caps.length; k++) {
+      if (caps[k].loan === loan) {
+        hit = caps[k];
+        break;
+      }
+    }
+    return { caps: caps, loan: loan, binding: hit.id };
+  };
 })();

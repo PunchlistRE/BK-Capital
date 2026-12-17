@@ -1,2 +1,1 @@
-
-showSheet(currentSheet||'Deal Underwrite');
+showSheet(currentSheet || 'Deal Underwrite');
