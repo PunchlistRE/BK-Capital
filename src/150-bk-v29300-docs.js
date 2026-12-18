@@ -324,7 +324,11 @@
       })
     )
       .catch(function (e) {
-        busy = 'Could not save: ' + ((e && e.message) || e);
+        /* a browser that refuses to store files (Safari private browsing) rejects with no message */
+        busy =
+          e && e.message
+            ? 'Could not save: ' + e.message
+            : 'Could not save. This browser did not allow the file to be stored, which usually means private browsing. Open BK Capital in a normal window and add it again.';
       })
       .then(function () {
         if (/^Saving/.test(busy)) busy = '';
