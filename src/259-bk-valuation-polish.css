@@ -6,17 +6,16 @@ html body #viewport .rp .rp-ws .rp-dl{ margin:6px 0 0; padding:0 10px; font-size
 html body #viewport .rp .rp-ws .rp-dl:empty{ display:none; }
 html body #viewport .rp .rp-ws > .ae-row{ margin:0; padding:8px; border:1px solid var(--ae-line); border-top:0; background:var(--ae-cell); }
 html body #viewport .rp .rp-ws details.rp-defs{ margin-top:16px; border-top:1px solid var(--ae-line); }
-html body #viewport .rp .rp-ws details.rp-defs > summary{ cursor:pointer; padding:10px 0; font:600 12px/1.4 Inter,system-ui,sans-serif; color:#1f5aa6; list-style:none; }
+html body #viewport .rp .rp-ws details.rp-defs > summary{ cursor:pointer; padding:10px 0; font:600 12px/1.4 Inter,system-ui,sans-serif; color:var(--ds-accent); list-style:none; }
 html body #viewport .rp .rp-ws details.rp-defs > summary::-webkit-details-marker{ display:none; }
 html body #viewport .rp .rp-ws details.rp-defs > summary::before{ content:'\25B8\00a0'; }
 html body #viewport .rp .rp-ws details.rp-defs[open] > summary::before{ content:'\25BE\00a0'; }
 html body #viewport .rp .rp-ws details.rp-defs dl{ display:grid; grid-template-columns:minmax(140px,22%) 1fr; gap:6px 16px; margin:0 0 8px; font-size:11px; line-height:1.5; }
 html body #viewport .rp .rp-ws details.rp-defs dt{ font-weight:700; }
 html body #viewport .rp .rp-ws details.rp-defs dd{ margin:0; color:var(--ae-dim); }
-html[data-theme=dark] body #viewport .rp .rp-ws details.rp-defs > summary{ color:#8fb7e3; }
 @media (max-width:760px){ html body #viewport .rp .rp-ws details.rp-defs dl{ grid-template-columns:1fr; gap:2px; } html body #viewport .rp .rp-ws details.rp-defs dd{ margin-bottom:8px; } }
 @media print{ html body #viewport .rp .rp-ws details.rp-defs > summary{ display:none; } }
 
 /* the measures table's short Basis column: the rate, the date, what is left out (text, left aligned, dim) */
-html body #viewport .rp-ws #rp-valws .rp-basis, html body #viewport .rp-ws #rp-valprice .rp-basis { text-align: left; color: var(--text-dim, #5b6675); font-size: 12px; white-space: nowrap; padding-left: 20px; }
+html body #viewport .rp-ws #rp-valws .rp-basis, html body #viewport .rp-ws #rp-valprice .rp-basis { text-align: left; color: var(--ae-dim); font-size: 12px; white-space: nowrap; padding-left: 20px; }
 @media (max-width: 760px) { html body #viewport .rp-ws #rp-valws .rp-basis, html body #viewport .rp-ws #rp-valprice .rp-basis { white-space: normal; } }
