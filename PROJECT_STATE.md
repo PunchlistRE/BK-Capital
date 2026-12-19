@@ -1,19 +1,20 @@
 # Project state (living document: update at the end of every change)
 
-Last updated: 2026-12-18 against `main` = `06d763d` (merge of PR 399). Older sections below are kept as history.
+Last updated: 2026-12-19 against `main` = `7eb7a77` (merge of PR 401). Older sections below are kept as history.
 
 ## Now
 | Item | Value |
 |---|---|
-| `main` | `06d763d` (merge of PR 399) |
-| Production | https://bk-capital-cre.vercel.app serves `main` `06d763d` byte for byte (checked 18 Dec 2026, 04:42 UTC) |
-| Production smoke | Chrome 12 checks, 0 failures; Safari engine (WebKit) 12 checks, 0 failures. Desktop and phone load and boot, sign-in screen shown signed out, 113 pages render on both test deals, NOI 1,306,349 / 2,111,999, no page errors. The private-browsing upload message is live. |
-| Full CI audit on `main` | **Green.** `06d763d`: all 176 sections passed in 63 minutes (03:43 to 04:46 UTC 18 Dec). `c9f6067`: passed, 62 minutes. `82017c4`: passed on re-run, about 45 minutes. `12a08cf`: stopped by the old 60-minute limit after 171 of 176 sections, all passing (its code is the same as `c9f6067`). The job limit is now 90 minutes (PR 398). |
+| `main` | `7eb7a77` (merge of PR 401) |
+| Production | https://bk-capital-cre.vercel.app serves `main` `7eb7a77` byte for byte (checked 19 Dec 2026, about 17:52 UTC) |
+| Production smoke | Chrome 12 checks, 0 failures; Safari engine (WebKit) 12 checks, 0 failures. Desktop and phone load and boot, sign-in screen shown signed out, 113 pages render on both test deals, no page errors. Live on production: the Sources & Uses at Closing statement with its Ties line, the Present Value "Calculation basis" column and "Definitions and notes", the Guide opening with "Where the deal stands". |
+| Full CI audit on `main` | `7eb7a77`: **running** (started 17:46 UTC 19 Dec; no result yet). Previous: `06d763d` green, all 176 sections in 63 minutes. Job limit 90 minutes (PR 398). |
+| PR 401 quick audit | passed on `998a64a` (17:23 to 17:46 UTC 19 Dec); merged when GitHub showed it ready to merge |
 | Open PRs | none |
 | Build gate | `node build.js --check` and `--lint` pass |
-| Not verified | a real iPhone or Mac Safari (tested with Playwright WebKit on Linux); print to PDF in WebKit (Chromium-only in tests) |
+| Not verified | a real iPhone or Mac Safari (tested with Playwright WebKit on Linux); print to PDF in WebKit (Chromium-only in tests); `pdf_regression.js` after PR 401 (baselines untouched) |
 
-## Unpushed (19 December 2026, branch `claude/lucid-sagan-9ylrg7`): report-style Sources & Uses, panel tab strip, table alignment, Guide opening summary, Present Value workspace
+## Merged (PR 401, 19 December 2026): report-style Sources & Uses, panel tab strip, table alignment, Guide opening summary, Present Value workspace
 Owner direction: S&U "needs to be way better", "hate the clustering of sub tabs", "alignments on pages also need to be cleaned up", the Guide should "start ... by giving a quick summary of where the deal stands", "the bottom [of the Present Value report] is crazy"; "Direction approved", "Keep going". Visual and layout only: no calculation, engine or label-of-record change.
 - **Sources & Uses** (`src/257`, `src/258`): a "Sources and Uses at Closing" statement (Amount, Per Unit, Per SF, % of Total Uses; Ties line; capitalization over the hold; LTV, LTC, equity share) above the existing tables, which now sit in a closed "Reconciliation and definitions" section (open under test automation, in print and in the PDF path through `bkPrintPrepare`).
 - **Panel tabs** (`src/172`): one-row strip, scroll arrows, names fixed ("Panel 7", "112.00%", "5$5,986,450", duplicate "Debt Schedule 2" are gone). Open item: Debt Schedule has two tables both captioned "Acquisition Debt Schedule - Annual Summary" (one adds a Total column); content, not fixed here.
