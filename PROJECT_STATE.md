@@ -1,18 +1,23 @@
 # Project state (living document: update at the end of every change)
 
-Last updated: 2026-12-19 against `main` = `7eb7a77` (merge of PR 401). Older sections below are kept as history.
+Last updated: 2026-12-19 against `main` = `1eda091` (merge of PR 403). Older sections below are kept as history.
 
 ## Now
 | Item | Value |
 |---|---|
-| `main` | `7eb7a77` (merge of PR 401) |
-| Production | https://bk-capital-cre.vercel.app serves `main` `7eb7a77` byte for byte (checked 19 Dec 2026, about 17:52 UTC) |
-| Production smoke | Chrome 12 checks, 0 failures; Safari engine (WebKit) 12 checks, 0 failures. Desktop and phone load and boot, sign-in screen shown signed out, 113 pages render on both test deals, no page errors. Live on production: the Sources & Uses at Closing statement with its Ties line, the Present Value "Calculation basis" column and "Definitions and notes", the Guide opening with "Where the deal stands". |
-| Full CI audit on `main` | `7eb7a77` (PR 401): **failed 2 of 176 sections**, both from PR 401 and both suites not run locally before it merged: 56 contrast (`contrast_test`, dark 1280 and 390 px: the closed "Reconciliation and definitions" heading measured 2.6:1) and 99 design-system ratchet (`design_tokens_test`, distinct hard-coded colors 487 against the baseline 475). Previous `main` `f601e8d` passes contrast 8/0. Fixed on the branch (the new colors now use the `--ds-rb-*`, `--ds-btn2-*` and `--ds-accent` tokens): design tokens 6/0, contrast 8/0. `0a9af37` (PR 402, documents only) carries the same two failures until the fix merges. |
-| PR 401 quick audit | passed on `998a64a` (17:23 to 17:46 UTC 19 Dec); merged when GitHub showed it ready to merge |
+| `main` | `1eda091` (merge of PR 403; before it PR 402 `0a9af37`, PR 401 `7eb7a77`) |
+| Production | https://bk-capital-cre.vercel.app serves `main` `1eda091` byte for byte (checked 19 Dec 2026, about 19:27 UTC) |
+| Production smoke | Chrome 12 checks, 0 failures; Safari engine (WebKit) 12 checks, 0 failures. Desktop and phone load and boot, sign-in screen shown signed out, 113 pages render on both test deals, no page errors. Live: the Sources & Uses at Closing statement with its Ties line, the Present Value "Calculation basis" column and "Definitions and notes", the Guide opening with "Where the deal stands". `contrast_test` against the production file 8/0; `design_tokens_test` on `main` 6/0. |
+| Full CI audit on `main` | `7eb7a77` (PR 401): **failed 2 of 176 sections**, both from PR 401 and both suites not run locally before it merged: 56 contrast (`contrast_test`, dark 1280 and 390 px: the closed "Reconciliation and definitions" heading measured 2.6:1) and 99 design-system ratchet (`design_tokens_test`, distinct hard-coded colors 487 against the baseline 475). PR 403 fixes both (the new colors use the `--ds-rb-*`, `--ds-btn2-*` and `--ds-accent` tokens; baseline unchanged). `0a9af37` (PR 402, documents only, without the fix): failed the same 56 and 99. `1eda091` (PR 403): 56 and 99 pass; **failed 1 of 176**: 146 end to end, where `audit/e2e_workflow_test.js` crashed at line 57 with "Execution context was destroyed, most likely because of a navigation" just after the development deal's report opens (no check failed). The same section passed on `0a9af37` and `7eb7a77` and 3 of 3 times locally on `1eda091` (85 checks, 0 failures). Root cause not found: no reload or navigation call in `src/` fits. |
+| PR quick audits | PR 401 passed on `998a64a`; PR 402 passed on `b79fe49`; PR 403 passed on `95f3909` (18:55 to 19:15 UTC). Each merged when GitHub showed it ready to merge. |
 | Open PRs | none |
 | Build gate | `node build.js --check` and `--lint` pass |
 | Not verified | a real iPhone or Mac Safari (tested with Playwright WebKit on Linux); print to PDF in WebKit (Chromium-only in tests); `pdf_regression.js` after PR 401 (baselines untouched) |
+
+## Merged (PR 403, 19 December 2026): audit fix for PR 401's styling
+Main's full audit on `7eb7a77` failed 56 contrast and 99 design-system ratchet (see Now). The panel tab strip, the closed-section headings and the Calculation basis column now use existing color tokens instead of 12 new hard-coded colors; inactive tabs in dark are slightly darker; light-mode values unchanged. Visual only. Local: design_tokens 6/0, contrast 8/0, paneltabs 25/0, print 21/0, phone_layout 28/0, visual_polish 13/0, verify_stage1 36/0, theme 31/0. Lesson: run `design_tokens_test` and `contrast_test` locally for any change that adds colors.
+
+## Merged (PR 402, 19 December 2026): PROJECT_STATE update for PR 401
 
 ## Merged (PR 401, 19 December 2026): report-style Sources & Uses, panel tab strip, table alignment, Guide opening summary, Present Value workspace
 Owner direction: S&U "needs to be way better", "hate the clustering of sub tabs", "alignments on pages also need to be cleaned up", the Guide should "start ... by giving a quick summary of where the deal stands", "the bottom [of the Present Value report] is crazy"; "Direction approved", "Keep going". Visual and layout only: no calculation, engine or label-of-record change.
