@@ -1,15 +1,17 @@
 # Project state (living document: update at the end of every change)
 
-Last updated: 2026-12-07 against `main` = `955bde2` (docs-only commits on top of `fcd80e4`). Evidence is in `AI_HANDOFF.md` (final handoff section at the top).
+Last updated: 2026-12-18 against `main` = `06d763d` (merge of PR 399). Older sections below are kept as history.
 
 ## Now
 | Item | Value |
 |---|---|
-| `main` | `fcd80e4` (merge of #379); the closing docs commit lands on top with `[skip ci]` (docs only, no audit or deploy for it) |
-| Production | Vercel production deployment of `fcd80e4`, state **success** (created 03:29 UTC 12-07, read from the deployments API) |
+| `main` | `06d763d` (merge of PR 399) |
+| Production | https://bk-capital-cre.vercel.app serves `main` `06d763d` byte for byte (checked 18 Dec 2026, 04:42 UTC) |
+| Production smoke | Chrome 12 checks, 0 failures; Safari engine (WebKit) 12 checks, 0 failures. Desktop and phone load and boot, sign-in screen shown signed out, 113 pages render on both test deals, NOI 1,306,349 / 2,111,999, no page errors. The private-browsing upload message is live. |
+| Full CI audit on `main` | **Green.** `06d763d`: all 176 sections passed in 63 minutes (03:43 to 04:46 UTC 18 Dec). `c9f6067`: passed, 62 minutes. `82017c4`: passed on re-run, about 45 minutes. `12a08cf`: stopped by the old 60-minute limit after 171 of 176 sections, all passing (its code is the same as `c9f6067`). The job limit is now 90 minutes (PR 398). |
 | Open PRs | none |
 | Build gate | `node build.js --check` and `--lint` pass |
-| Full CI audit on `main` | **Pending, not verified.** Run **47742770900** on `fcd80e4` (queued behind run 47741279806 on `0b667bb`, in progress when this was written; neither had a result). Do not assume green or red: read the runs (`gh api "repos/PunchlistRE/BK-Capital/actions/runs?branch=main&per_page=5"`) and the failing sections in the job log. Completed runs for reference: `5bc9ab6` failed only section 95; `8a87e72` failed 95, 07 (input flow, passed 3 of 3 locally, treated as a timing flake: watch it) and 112 (fixed in #377); `bd8fa0a` failed 95, 112 (fixed) and 137 Property CF print (fixed in #379: the shared PDF style now stands down on that sheet, `pcf_print_test` 88/0). **Expected outstanding failure: section 95 only** (`table_standard_test`, 72 checks, 4 failures, "no column is crushed" at 390 px; the 10 columns are in `audit/OUTSTANDING.md`). Anything else failing is new. Targeted suites on `fcd80e4` were run locally and pass (list below); the full audit was deliberately not waited for at the owner's instruction. |
+| Not verified | a real iPhone or Mac Safari (tested with Playwright WebKit on Linux); print to PDF in WebKit (Chromium-only in tests) |
 
 ## This change (7 December 2026, branch `claude/lucid-sagan-9ylrg7`): Cash Flow Report levels of detail and the wide-screen workspace column
 Owner direction: "Approve Stage A and the Cash Flow Report first", then "merge" (7 December). Two visual changes and one document, nothing else.
@@ -19,7 +21,7 @@ Owner direction: "Approve Stage A and the Cash Flow Report first", then "merge" 
 - **Results (local, this build)**: By tenant ties on 7 lease variants, 306 checks 0 failures; interaction (open/shut, keyboard, CSV, one tenant, per unit) 16/0; `reports` 32/0, `lease_audit` 75/0, `lease` 29/0, `lease_fix` 36/0, `dev_cashflow` 115/0, `dev_reports` 16/0, `devleases` 15/0, `devschedule_report` 32/0, `print` 21/0, `print_parity` 11/0 against `main`, `design_tokens` 6/0, `layout` 31/0, `phone_layout` 28/0, `visual_polish` 13/0, `page_polish` 10/0, `polish` 15/0. `contrast_polish` 28 checks / 4 failures, **the same 4 failures on `main`** (Home, Debt, After-Tax, Returns); the new controls measured at 4.6:1 or better in light and dark.
 - **Not verified**: Safari/WebKit; the Guide spotlight on the real build at 1913 px and wider (verified on the prototype at 2560 px; Stage A uses no transform, so the Guide's measured positions are real positions); reload persistence in a signed-in session.
 
-## Unpushed (18 December 2026): Safari and signed-in cloud save tested; private-browsing upload message
+## Merged (PR 399, 18 December 2026): Safari and signed-in cloud save tested; private-browsing upload message
 - Safari engine (Playwright WebKit 26.6 on Linux, not a real iPhone), live code: production smoke 12/0; input alignment and phone drop-down size match Chrome (143 drop-downs, 0 mismatches). Suites run in WebKit: input_flow 17/0, reports 32/0, editor 23/0, layout 31/0, cell_state 20/0, paneltabs 25/0, footer 19/0, registry 28/0, persistence all passed; ui_test 156/158; phone_layout 24/28; print_test cannot run (PDF output is Chromium-only).
 - phone_layout's 4 failures ("no drop-down shows only part of its value", Depreciation and Valuation): WebKit sizes the test's off-screen measuring select differently; screenshots at 390 and 1440 px show the full values. Not a visible defect.
 - ui_test's 2 failures: in Safari private browsing the browser refuses to store a file in IndexedDB and rejects with no message, so the photo or document is not saved and the page said "Could not save: null". In a normal Safari profile both save. `src/150` now says the browser did not allow the file to be stored, which usually means private browsing, and to open a normal window; other errors keep their own message.
@@ -29,7 +31,7 @@ Owner direction: "Approve Stage A and the Cash Flow Report first", then "merge" 
 - On phones (760 px and under) the stacked input tables showed drop-downs at 14 px beside 11 px editable cells. A rule at the end of `src/250` lets a drop-down take its cell's size in tables whose inputs are editable cells; beside 14 px input boxes (the Property editor) it stays 14 px. Desktop and print are unchanged.
 - Measured: 143 phone drop-downs against an input in the same table, 63 mismatched before, 0 after.
 - Tests: build check and lint pass; phone_layout 28/0, visual_polish 13/0, table_ratchet 4/0, page_polish 10/0, input_flow 17/0, field_widths 10/0. Not verified: Safari/WebKit.
-- Main audit for 82017c4 stopped at the 60-minute job limit after 158 of 176 sections, all passing (387aba4 also hit the limit); re-run requested. Production smoke after PR 397 (12a08cf): 12 checks, 0 failures; 143 phone drop-downs, 0 size mismatches.
+- Main audit for 82017c4 stopped at the 60-minute job limit after 158 of 176 sections, all passing (387aba4 also hit the limit); the re-run passed all 176 sections. Production smoke after PR 397 (12a08cf): 12 checks, 0 failures; 143 phone drop-downs, 0 size mismatches.
 
 ## Merged (PR 398, 17 December 2026): audit job limit raised to 90 minutes
 - `.github/workflows/audit.yml` `timeout-minutes` 60 to 90 (owner). The full audit took 48 minutes on b402a5d and was stopped at 60 on 387aba4 and 82017c4 with no failing section. The quick PR audit is unaffected (about 20 minutes).
