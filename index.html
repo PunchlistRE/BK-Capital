@@ -32095,14 +32095,24 @@ window.bkIsEditing = function (node) {
         out.push({ level: level, area: area, msg: msg });
       };
     var dev = /develop/i.test(String(s.dealType || ''));
+    /* the purchase, closing date, hold period and exit cap are inputs of the purchase model (the monthly or development engine). An analysis that does not
+       run it (valuation, refinance, hold, portfolio, business: src/139c) has no purchase to check, so those four controls do not apply to it. */
+    var buys = true;
+    try {
+      var reg = window.BKReg && window.BKReg.of ? window.BKReg.of(s) : null;
+      if (reg && Array.isArray(reg.engines))
+        buys = reg.engines.indexOf('monthly') >= 0 || reg.engines.indexOf('development') >= 0;
+    } catch (e) {}
     var pp = num(s.purchasePrice),
       cap = num(s.exitCap),
       hold = num(s.holdYears),
       vac = num(s.vacancy);
-    if (!(pp > 0) && !dev) add('FAIL', 'Purchase', 'Purchase price must be greater than zero.');
+    if (buys && !(pp > 0) && !dev) add('FAIL', 'Purchase', 'Purchase price must be greater than zero.');
     if (pp < 0) add('FAIL', 'Purchase', 'Purchase / land price is negative.');
-    if (!validDate(s.closing)) add('FAIL', 'Timing', 'Acquisition / closing date is missing or invalid.');
-    if (!(hold >= 1)) add('FAIL', 'Exit', 'Hold period must be at least 1 year.');
+    if (buys && !validDate(s.closing)) add('FAIL', 'Timing', 'Acquisition / closing date is missing or invalid.');
+    if (!buys) {
+      /* no hold period in this analysis */
+    } else if (!(hold >= 1)) add('FAIL', 'Exit', 'Hold period must be at least 1 year.');
     else if (hold > 15)
       add(
         'WARN',
@@ -32121,7 +32131,9 @@ window.bkIsEditing = function (node) {
           Math.round(hold) +
           ' years.'
       );
-    if (!(cap > 0)) add('FAIL', 'Exit', 'Exit cap rate must be greater than zero - no sale value can be calculated.');
+    if (!buys) {
+      /* no sale in this analysis */
+    } else if (!(cap > 0)) add('FAIL', 'Exit', 'Exit cap rate must be greater than zero - no sale value can be calculated.');
     else if (cap < 0.03 || cap > 0.15)
       add('WARN', 'Exit', 'Exit cap rate of ' + (cap * 100).toFixed(2) + '% is outside a typical 3%-15% range.');
     if (s.vacancy === '' || s.vacancy === null || s.vacancy === undefined) {
@@ -83839,6 +83851,8 @@ html body #viewport table.fin td.bk-wrap{ white-space:normal !important; min-wid
       events: events,
       maxDiff: maxDiff,
       reconciled: maxDiff != null && maxDiff <= 1,
+      /* the engine has no monthly cash flow to reconcile to (an analysis with no purchase loan): say so, never a NaN */
+      noEngine: maxDiff != null && !isFinite(maxDiff),
       interest: sum(I),
       principal: sum(PR),
       fees: sum(FEE),
@@ -84329,6 +84343,7 @@ html body #viewport table.fin td.bk-wrap{ white-space:normal !important; min-wid
       row(
         'Reconciles to the engine',
         function (x) {
+          if (x.noEngine) return 'Not calculated: this analysis has no purchase loan to reconcile';
           return x.reconciled
             ? '<span style="color:#1a7f37;font-weight:700">Yes</span> (max difference $' +
                 (x.maxDiff || 0).toFixed(2) +
@@ -84560,7 +84575,7 @@ html body #viewport table.fin td.bk-wrap{ white-space:normal !important; min-wid
     var warn = [];
     if (!D.consistent) warn.push('The alternatives do not cover the same dated months; they are not comparable.');
     ok.forEach(function (x) {
-      if (!x.reconciled)
+      if (!x.reconciled && !x.noEngine)
         warn.push(
           esc(x.alt.name) + ' does not reconcile to the engine; its financing figures should not be relied on.'
         );
@@ -117939,6 +117954,7 @@ details.bk-rv-lens > summary{ font-size:var(--ds-t-m); }
     if (grp && grp.cond === 'development' && !/develop/i.test(String((bkLoad() || {}).dealType || ''))) return false;
     return true;
   }
+  window.bkOutputShown = shown; /* the directory's rule, shared with the full property report (src/195) so the two never disagree */
   function label(sheet) {
     return (
       safe(function () {
@@ -125409,6 +125425,10 @@ html body #viewport .bk-ro-panel .bk-sub.bk-ro-quiet{ display:none; }
         return noRet && n === 'Valuation Report' ? 'Property Valuation Report' : n;
       });
   };
+  /* does this analysis run the engine a report is built from? the menus' own rule, for the full property report (src/195) */
+  window.bkNavReportOk = function (n) {
+    return !REPORT_NEEDS[n] || engOk(REPORT_NEEDS[n]);
+  };
   window.bkNavHostOf = function (n) {
     return FOLDED[n] || n;
   };
@@ -125938,6 +125958,9 @@ html body #viewport .bk-ro-panel .bk-sub.bk-ro-quiet{ display:none; }
       }, []).length
     )
       return false; /* nothing entered: nothing to summarize */
+    /* a report built from an engine this analysis does not run (a waterfall report on a valuation, a refinance report on a business) is not offered in the menus, so it is not in the report either */
+    if (window.bkNavReportOk && !window.bkNavReportOk(sheet)) return false;
+    if (window.bkOutputShown && !window.bkOutputShown(sheet)) return false; /* and the Output directory's rule: lease reports only with commercial leases, a renamed page once */
     var g = groupOfSheet(sheet);
     if (!g) return false;
     var t = tabOfSheet(sheet);

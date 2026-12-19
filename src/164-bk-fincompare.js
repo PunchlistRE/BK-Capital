@@ -357,6 +357,8 @@
       events: events,
       maxDiff: maxDiff,
       reconciled: maxDiff != null && maxDiff <= 1,
+      /* the engine has no monthly cash flow to reconcile to (an analysis with no purchase loan): say so, never a NaN */
+      noEngine: maxDiff != null && !isFinite(maxDiff),
       interest: sum(I),
       principal: sum(PR),
       fees: sum(FEE),
@@ -847,6 +849,7 @@
       row(
         'Reconciles to the engine',
         function (x) {
+          if (x.noEngine) return 'Not calculated: this analysis has no purchase loan to reconcile';
           return x.reconciled
             ? '<span style="color:#1a7f37;font-weight:700">Yes</span> (max difference $' +
                 (x.maxDiff || 0).toFixed(2) +
@@ -1078,7 +1081,7 @@
     var warn = [];
     if (!D.consistent) warn.push('The alternatives do not cover the same dated months; they are not comparable.');
     ok.forEach(function (x) {
-      if (!x.reconciled)
+      if (!x.reconciled && !x.noEngine)
         warn.push(
           esc(x.alt.name) + ' does not reconcile to the engine; its financing figures should not be relied on.'
         );

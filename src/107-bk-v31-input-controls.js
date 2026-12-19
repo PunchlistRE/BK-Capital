@@ -27,14 +27,24 @@
         out.push({ level: level, area: area, msg: msg });
       };
     var dev = /develop/i.test(String(s.dealType || ''));
+    /* the purchase, closing date, hold period and exit cap are inputs of the purchase model (the monthly or development engine). An analysis that does not
+       run it (valuation, refinance, hold, portfolio, business: src/139c) has no purchase to check, so those four controls do not apply to it. */
+    var buys = true;
+    try {
+      var reg = window.BKReg && window.BKReg.of ? window.BKReg.of(s) : null;
+      if (reg && Array.isArray(reg.engines))
+        buys = reg.engines.indexOf('monthly') >= 0 || reg.engines.indexOf('development') >= 0;
+    } catch (e) {}
     var pp = num(s.purchasePrice),
       cap = num(s.exitCap),
       hold = num(s.holdYears),
       vac = num(s.vacancy);
-    if (!(pp > 0) && !dev) add('FAIL', 'Purchase', 'Purchase price must be greater than zero.');
+    if (buys && !(pp > 0) && !dev) add('FAIL', 'Purchase', 'Purchase price must be greater than zero.');
     if (pp < 0) add('FAIL', 'Purchase', 'Purchase / land price is negative.');
-    if (!validDate(s.closing)) add('FAIL', 'Timing', 'Acquisition / closing date is missing or invalid.');
-    if (!(hold >= 1)) add('FAIL', 'Exit', 'Hold period must be at least 1 year.');
+    if (buys && !validDate(s.closing)) add('FAIL', 'Timing', 'Acquisition / closing date is missing or invalid.');
+    if (!buys) {
+      /* no hold period in this analysis */
+    } else if (!(hold >= 1)) add('FAIL', 'Exit', 'Hold period must be at least 1 year.');
     else if (hold > 15)
       add(
         'WARN',
@@ -53,7 +63,9 @@
           Math.round(hold) +
           ' years.'
       );
-    if (!(cap > 0)) add('FAIL', 'Exit', 'Exit cap rate must be greater than zero - no sale value can be calculated.');
+    if (!buys) {
+      /* no sale in this analysis */
+    } else if (!(cap > 0)) add('FAIL', 'Exit', 'Exit cap rate must be greater than zero - no sale value can be calculated.');
     else if (cap < 0.03 || cap > 0.15)
       add('WARN', 'Exit', 'Exit cap rate of ' + (cap * 100).toFixed(2) + '% is outside a typical 3%-15% range.');
     if (s.vacancy === '' || s.vacancy === null || s.vacancy === undefined) {

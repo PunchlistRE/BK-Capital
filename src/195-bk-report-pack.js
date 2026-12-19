@@ -92,6 +92,9 @@
       }, []).length
     )
       return false; /* nothing entered: nothing to summarize */
+    /* a report built from an engine this analysis does not run (a waterfall report on a valuation, a refinance report on a business) is not offered in the menus, so it is not in the report either */
+    if (window.bkNavReportOk && !window.bkNavReportOk(sheet)) return false;
+    if (window.bkOutputShown && !window.bkOutputShown(sheet)) return false; /* and the Output directory's rule: lease reports only with commercial leases, a renamed page once */
     var g = groupOfSheet(sheet);
     if (!g) return false;
     var t = tabOfSheet(sheet);
