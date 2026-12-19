@@ -8,7 +8,7 @@ Last updated: 2026-12-19 against `main` = `7eb7a77` (merge of PR 401). Older sec
 | `main` | `7eb7a77` (merge of PR 401) |
 | Production | https://bk-capital-cre.vercel.app serves `main` `7eb7a77` byte for byte (checked 19 Dec 2026, about 17:52 UTC) |
 | Production smoke | Chrome 12 checks, 0 failures; Safari engine (WebKit) 12 checks, 0 failures. Desktop and phone load and boot, sign-in screen shown signed out, 113 pages render on both test deals, no page errors. Live on production: the Sources & Uses at Closing statement with its Ties line, the Present Value "Calculation basis" column and "Definitions and notes", the Guide opening with "Where the deal stands". |
-| Full CI audit on `main` | `7eb7a77`: **running** (started 17:46 UTC 19 Dec; no result yet). Previous: `06d763d` green, all 176 sections in 63 minutes. Job limit 90 minutes (PR 398). |
+| Full CI audit on `main` | `7eb7a77` (PR 401): **failed 2 of 176 sections**, both from PR 401 and both suites not run locally before it merged: 56 contrast (`contrast_test`, dark 1280 and 390 px: the closed "Reconciliation and definitions" heading measured 2.6:1) and 99 design-system ratchet (`design_tokens_test`, distinct hard-coded colors 487 against the baseline 475). Previous `main` `f601e8d` passes contrast 8/0. Fixed on the branch (the new colors now use the `--ds-rb-*`, `--ds-btn2-*` and `--ds-accent` tokens): design tokens 6/0, contrast 8/0. `0a9af37` (PR 402, documents only) carries the same two failures until the fix merges. |
 | PR 401 quick audit | passed on `998a64a` (17:23 to 17:46 UTC 19 Dec); merged when GitHub showed it ready to merge |
 | Open PRs | none |
 | Build gate | `node build.js --check` and `--lint` pass |
