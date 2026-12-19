@@ -317,6 +317,7 @@
       return '<span class="status-chip ' + (ok ? 'pass' : 'fail') + '">' + (ok ? a : b) + '</span>';
     };
     var row = function (a, b, c, cls) {
+      if (c) DEF.push([a, c]);
       return (
         '<tr' +
         (cls ? ' class="' + cls + '"' : '') +
@@ -324,13 +325,12 @@
         a +
         '</td><td class="r">' +
         b +
-        '</td><td class="dim" style="white-space:normal;min-width:260px">' +
-        c +
         '</td></tr>'
       );
     };
+    /* each measure's definition is read once, in Definitions and notes at the foot of the workspace, not as a column beside the figures */
     var tbl =
-      '<table class="rp-tbl" id="rp-valret"><thead><tr><th>Return measure</th><th class="r">Value</th><th>What it is, and what it ignores</th></tr></thead><tbody>' +
+      '<table class="rp-tbl" id="rp-valret"><thead><tr><th>Return measure</th><th class="r">Value</th></tr></thead><tbody>' +
       row(
         'IRR: unleveraged (property)',
         dev ? na : P(R.unlevIRR),
@@ -463,11 +463,18 @@
       L.map(function (x) {
         return '<li>' + x + '</li>';
       }).join('') +
-      '</ul><div class="ae-hint"><span><b>IRR is not CAGR.</b> IRR solves for the rate that makes the dated cash flows worth zero and uses the timing of every flow. CAGR takes one starting amount and one ending amount and compounds between them. They agree only when there is a single payment in and a single payment out; a deal with interim cash needs the IRR.</span></div>'
+      '</ul>' +
+      (DEF.push([
+        'IRR is not CAGR',
+        'IRR solves for the rate that makes the dated cash flows worth zero and uses the timing of every flow. CAGR takes one starting amount and one ending amount and compounds between them. They agree only when there is a single payment in and a single payment out; a deal with interim cash needs the IRR.'
+      ]),
+      '')
     );
   }
   /* ---------- the panel ---------- */
+  var DEF = []; /* [term, definition] for the workspace's Definitions and notes, filled as the panel is built */
   function panel(s) {
+    DEF = [];
     var dev = isDev(s),
       i = inputs(s),
       v,
@@ -506,14 +513,20 @@
       esc(ui.fvDate || '') +
       '" onchange="bkValUi(\'fvDate\', this.value)"></label><button type="button" class="ae-btn" onclick="bkValHurdle()">Use the deal\'s hurdle (' +
       pct(hurdleOf()) +
-      ')</button><button type="button" class="ae-btn" onclick="bkValUi(\'reset\')">Reset</button></div><div class="ae-hint">Blank rates follow the report\'s middle discount rate (' +
-      pct(i.rate) +
-      ') and then each other; blank FV date is the sale date (' +
-      esc(f.saleDate) +
-      '). Valuation date ' +
-      esc(f.valuationDate) +
-      '; month-end cash flows, actual days / 365.</div>';
-    var row = function (a, u, l, d, cls) {
+      ')</button><button type="button" class="ae-btn" onclick="bkValUi(\'reset\')">Reset</button></div>';
+    DEF.push([
+      'Rates and dates',
+      'Blank rates follow the report\'s middle discount rate (' +
+        pct(i.rate) +
+        ') and then each other; blank FV date is the sale date (' +
+        esc(f.saleDate) +
+        '). Valuation date ' +
+        esc(f.valuationDate) +
+        '; month-end cash flows, actual days / 365.'
+    ]);
+    /* b: a short basis (the rate, the date, what is left out) kept on the row; the long explanation d goes to Definitions and notes */
+    var row = function (a, u, l, d, cls, b) {
+      if (d) DEF.push([a === 'NPV' ? 'NPV at the proposed price' : a, d]);
       return (
         '<tr' +
         (cls ? ' class="' + cls + '"' : '') +
@@ -523,23 +536,26 @@
         u +
         '</td><td class="r">' +
         l +
-        '</td><td class="dim" style="white-space:normal;min-width:230px">' +
-        d +
-        '</td></tr>'
+        '</td>' +
+        (b === undefined ? '' : '<td class="rp-basis">' + b + '</td>') +
+        '</tr>'
       );
     };
+    var atR = dev ? 'At ' + pct(i.equityRate) : 'At ' + pct(i.rate) + ' / ' + pct(i.equityRate);
     var beU = dev ? null : window.bkValBreakEvenRate('property'),
       beL = window.bkValBreakEvenRate('equity'),
       na = '<span class="dim">n/a</span>';
     var tbl =
-      '<table class="rp-tbl" id="rp-valws"><thead><tr><th>Measure</th><th class="r">Property (unleveraged)</th><th class="r">Equity (leveraged)</th><th>What it measures</th></tr></thead><tbody>' +
+      '<table class="rp-tbl" id="rp-valws"><thead><tr><th>Measure</th><th class="r">Property (unleveraged)</th><th class="r">Equity (leveraged)</th><th class="rp-basis">Calculation basis</th></tr></thead><tbody>' +
       row(
         'Present value (PV)',
         dev ? na : money(v.unleveragedPV),
         money(v.leveragedPV),
         dev
           ? 'Present value of the equity distributions and the sale at the equity rate. A development has no property-level series.'
-          : 'Property: the cash flows before debt service plus the net sale, at the discount rate. Equity: the distributions and the sale after selling costs, the disposition fee and the loan payoff, at the equity rate. The opening loan is never added.'
+          : 'Property: the cash flows before debt service plus the net sale, at the discount rate. Equity: the distributions and the sale after selling costs, the disposition fee and the loan payoff, at the equity rate. The opening loan is never added.',
+        '',
+        atR
       ) +
       row(
         'Less: investment',
@@ -547,20 +563,25 @@
         money(dev ? v.equityInvestmentPV : v.closingEquity),
         dev
           ? 'The present value of every equity contribution (closing and through construction).'
-          : 'What was paid: the acquisition basis (price, closing costs, acquisition fee) and the equity paid in at closing.'
+          : 'What was paid: the acquisition basis (price, closing costs, acquisition fee) and the equity paid in at closing.',
+        '',
+        dev ? 'All equity contributions, discounted' : 'Basis / closing equity'
       ) +
       row(
         'Net present value (NPV)',
         dev ? na : money(v.propertyNPV) + ' ' + chip(v.propertyNPV, 'Positive', 'Negative'),
         money(v.equityNPV) + ' ' + chip(v.equityNPV, 'Positive', 'Negative'),
         'PV less the investment. Positive: the cash flows earn more than the required return. A positive PV on its own is not a positive NPV.',
-        'sub'
+        'sub',
+        'PV less investment'
       ) +
       row(
         'Break-even rate',
         beU == null ? na : pct(beU),
         beL == null ? na : pct(beL),
-        'The rate at which NPV is zero: the unleveraged IRR for the property, the levered IRR for the equity.'
+        'The rate at which NPV is zero: the unleveraged IRR for the property, the levered IRR for the equity.',
+        '',
+        'Rate where NPV is zero'
       ) +
       row(
         'Future value (FV) at ' + esc(v.fvDate),
@@ -569,13 +590,17 @@
         'The dated cash flows accumulated to that date at ' +
           pct(v.accumRate) +
           (v.fvExcluded ? ' (' + v.fvExcluded + ' flow(s) dated after it are left out)' : '') +
-          '.'
+          '.',
+        '',
+        'At ' + pct(v.accumRate) + (v.fvExcluded ? '; ' + v.fvExcluded + ' later flow(s) left out' : '')
       ) +
       row(
         'FV less the investment accumulated',
         dev ? na : money(v.fvUnleveredNet),
         money(v.fvEquityNet),
-        'The accumulated cash flows less the investment accumulated to the same date at the same rate.'
+        'The accumulated cash flows less the investment accumulated to the same date at the same rate.',
+        '',
+        'At ' + pct(v.accumRate)
       ) +
       '</tbody></table>';
     /* pricing */
@@ -619,16 +644,18 @@
       '</label><button type="button" class="ae-btn pri" onclick="bkValSolve()">Solve maximum supportable price</button><button type="button" class="ae-btn" onclick="bkValCsv()">Download monthly cash flows (CSV)</button></div>' +
       '<table class="rp-tbl" id="rp-valprice"><thead><tr><th>At the proposed price of ' +
       money(i.price) +
-      '</th><th class="r">Property (unleveraged)</th><th class="r">Equity (leveraged)</th><th>Note</th></tr></thead><tbody>' +
+      '</th><th class="r">Property (unleveraged)</th><th class="r">Equity (leveraged)</th><th class="rp-basis">Calculation basis</th></tr></thead><tbody>' +
       row(
         'NPV',
         dev ? na : money(pr.v.propertyNPV) + ' ' + chip(pr.v.propertyNPV, 'Positive', 'Negative'),
         money(pr.v.equityNPV) + ' ' + chip(pr.v.equityNPV, 'Positive', 'Negative'),
-        'The whole deal re-run at the proposed price: closing costs, loan sizing, closing equity, debt service and the exit all respond to it.'
+        'The whole deal re-run at the proposed price: closing costs, loan sizing, closing equity, debt service and the exit all respond to it.',
+        '',
+        'Whole deal re-run at this price'
       ) +
-      row('Loan / closing equity at this price', '', money(pr.loan) + ' / ' + money(pr.equity), '') +
+      row('Loan / closing equity at this price', '', money(pr.loan) + ' / ' + money(pr.equity), '', '', '') +
       '</tbody></table>' +
-      '<div id="bk-val-solve" class="ae-hint">' +
+      '<div id="bk-val-solve" class="rp-dl">' +
       (solved && solved.error
         ? 'Could not solve: ' + esc(solved.error)
         : solvedOk
@@ -761,27 +788,43 @@
         '</tbody></table>';
     }
     var scen =
-      '<div class="ae-row" style="flex-wrap:wrap;gap:10px"><input id="bk-val-name" class="ae-in" style="width:280px !important;max-width:100% !important" placeholder="Name this scenario, e.g. Base at 8.75%"><button type="button" class="ae-btn pri" onclick="bkValScenSaveForm()">Save scenario to this deal</button></div><div class="ae-hint">A saved scenario keeps its rates, the price, the cash flows and the deal assumptions it was built on, so it can be reopened and rebuilt exactly later even after the deal changes. Scenarios are never overwritten or deleted.</div>' +
+      '<div class="ae-row" style="flex-wrap:wrap;gap:10px"><input id="bk-val-name" class="ae-in" style="width:280px !important;max-width:100% !important" placeholder="Name this scenario, e.g. Base at 8.75%"><button type="button" class="ae-btn pri" onclick="bkValScenSaveForm()">Save scenario to this deal</button></div>' +
       (list.length
         ? '<table class="rp-tbl" id="rp-valscen"><thead><tr><th>Scenario</th><th>Saved</th><th>Deal stage</th><th class="r">Property / equity rate</th><th class="r">Price</th><th class="r">Property NPV</th><th class="r">Equity NPV</th><th></th></tr></thead><tbody>' +
           rows +
           '</tbody></table>'
-        : '<div class="ae-hint">No scenarios saved yet.</div>') +
+        : '<div class="rp-dl">No scenarios saved yet.</div>') +
       detail;
-    var def =
-      '<div class="ae-hint"><span><b>Reading these:</b> Unleveraged PV is the value of the property-level cash flows. Property NPV is that value less what was paid for the property. Leveraged PV is the value of what equity receives. Equity NPV is that value less the equity invested. FV accumulates the dated cash flows to a chosen date. Positive NPV, not a large PV, is what says the price is below value at the required return.</span></div>';
+    DEF.unshift([
+      'Reading these',
+      'Unleveraged PV is the value of the property-level cash flows. Property NPV is that value less what was paid for the property. Leveraged PV is the value of what equity receives. Equity NPV is that value less the equity invested. FV accumulates the dated cash flows to a chosen date. Positive NPV, not a large PV, is what says the price is below value at the required return.'
+    ]);
+    var rets = returnsPanel(i, dev);
+    DEF.push([
+      'Saved scenarios',
+      'A saved scenario keeps its rates, the price, the cash flows and the deal assumptions it was built on, so it can be reopened and rebuilt exactly later even after the deal changes. Scenarios are never overwritten or deleted.'
+    ]);
+    /* every definition and note of the workspace, once, at its foot: the tables above carry figures only (owner, 19 Dec 2026: "the bottom is crazy") */
+    var defs =
+      '<details class="rp-defs"' +
+      (navigator && navigator.webdriver ? ' open' : '') +
+      '><summary>Definitions and notes</summary><dl>' +
+      DEF.map(function (d) {
+        return '<dt>' + d[0] + '</dt><dd>' + d[1] + '</dd>';
+      }).join('') +
+      '</dl></details>';
     return (
       '<div class="rp-sec">Valuation workspace: PV, NPV and FV</div>' +
       ctl +
       tbl +
-      def +
-      returnsPanel(i, dev) +
+      rets +
       '<div class="rp-sec">Pricing: what can be paid for these cash flows</div>' +
       pricing +
       '<div class="rp-sec">Sensitivity to the discount rate</div>' +
       sens +
       '<div class="rp-sec">Saved valuation scenarios</div>' +
-      scen
+      scen +
+      defs
     );
   }
 

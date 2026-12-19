@@ -54,8 +54,10 @@
     expect: null,
     last: '',
     focus: null,
-    seq: 0
-  }; /* seq: a newer choice by the person cancels a step the guide had scheduled */
+    seq: 0,
+    brief: false,
+    briefK: null
+  }; /* brief: the card opens on where the deal stands, above its first question, each time the guide is turned on or resumed (owner, 19 Dec 2026) */ /* seq: a newer choice by the person cancels a step the guide had scheduled */
   function cmp() {
     return window.bkCompletion(undefined, S.focus);
   }
@@ -308,6 +310,8 @@
     o.on = true;
     o.paused = false;
     store(o);
+    S.brief = true;
+    S.briefK = null;
     window.bkAssistNext(true);
     paintToggle();
     paint(true);
@@ -334,6 +338,8 @@
     var o = stored();
     o.paused = false;
     store(o);
+    S.brief = true;
+    S.briefK = null;
     paint(true);
     var c = cmp(),
       n = c.next;
@@ -1121,10 +1127,81 @@
       '<span class="as-btns"><button type="button" onclick="bkAssistPause()">Pause the guide</button><button type="button" onclick="bkAssistOff()">Turn off</button></span></div></details>'
     );
   }
+  /* WHERE THE DEAL STANDS: inputs entered, sections complete, the headline figures (the Deal Snapshot's own, bkHeadline in src/124) once the model
+     can calculate, and what is open. Read only; shown above the first question after the guide is turned on or resumed, gone once that question is passed. */
+  function briefHtml(c) {
+    var pr = c.progress || {},
+      h = safe(function () {
+        return c.can && typeof window.bkHeadline === 'function' ? window.bkHeadline() : null;
+      }, null),
+      pc = function (v) {
+        v = Number(v);
+        return isFinite(v) ? (v * 100).toFixed(2) + '%' : '—';
+      },
+      xx = function (v) {
+        v = Number(v);
+        return isFinite(v) && v > 0 ? v.toFixed(2) + 'x' : '—';
+      };
+    var fig = h
+      ? '<table class="as-bf"><tr><td>Levered IRR</td><td>' +
+        pc(h.levIRR) +
+        '</td><td>Multiple</td><td>' +
+        xx(h.levMOIC) +
+        '</td></tr><tr><td>DSCR</td><td>' +
+        xx(h.dscr) +
+        '</td><td>Loan</td><td>' +
+        fmtM(h.loan) +
+        '</td></tr><tr><td>Equity</td><td>' +
+        fmtM(h.tce) +
+        '</td><td>NOI</td><td>' +
+        fmtM(h.noi) +
+        '</td></tr></table>'
+      : '<p class="as-bn">Returns appear once the inputs the model needs are in.</p>';
+    var open = [],
+      nI = (c.invalid || []).length,
+      nC = (c.confirmations || []).length,
+      nW = (c.warnings || []).length;
+    if (nI) open.push(nI + (nI === 1 ? ' conflict' : ' conflicts'));
+    if (nW) open.push(nW + (nW === 1 ? ' warning' : ' warnings'));
+    if (nC) open.push(nC + ' to confirm');
+    var by = { completed: [], started: [], review: [], notstarted: [] };
+    (c.sections || []).forEach(function (x) {
+      if (by[x.status]) by[x.status].push(x.title);
+    });
+    /* one line: the sections still to finish (complete ones are counted in the progress line above) */
+    var rest = by.started.concat(by.review, by.notstarted),
+      st = rest.length ? '<b>Still to finish:</b> ' + esc(rest.join(' · ')) : '';
+    return (
+      '<div class="as-brief"><div class="as-bh">Where the deal stands</div><div class="as-bp"><span>' +
+      (pr.entered || 0) +
+      ' of ' +
+      (pr.total || 0) +
+      ' inputs · ' +
+      (pr.sectionsDone || 0) +
+      ' of ' +
+      (pr.sections || 0) +
+      ' sections complete</span><i><i style="width:' +
+      Math.max(0, Math.min(100, pr.pct || 0)) +
+      '%"></i></i></div>' +
+      fig +
+      (st ? '<p class="as-bs">' + st + '</p>' : '') +
+      '<p class="as-bo">' +
+      (open.length ? 'Open: ' + esc(open.join(' · ')) : 'Nothing open: no conflicts or warnings.') +
+      '</p>' +
+      (c.next ? '<div class="as-bnx">Next input</div>' : '') +
+      '</div>'
+    );
+  }
   function cardHtml(c) {
     var n = c.next,
       head,
       body;
+    /* the summary stays until the first question it opened on is passed */
+    if (S.brief) {
+      if (S.briefK === null) S.briefK = n ? n.k : '';
+      else if ((n ? n.k : '') !== S.briefK || CS.phase === 'review') S.brief = false;
+    }
+    var bf = S.brief ? briefHtml(c) : '';
     if (!n) {
       head = '<span class="as-cap">GUIDE</span>';
       body =
@@ -1136,6 +1213,7 @@
         head +
         menuHtml(c) +
         '<button type="button" class="as-x" title="Pause the guide" aria-label="Pause the guide" onclick="bkAssistPause()">✕</button></div>' +
+        bf +
         body
       );
     }
@@ -1149,7 +1227,8 @@
       '<div class="as-hd">' +
       head +
       menuHtml(c) +
-      '<button type="button" class="as-x" title="Pause the guide" aria-label="Pause the guide" onclick="bkAssistPause()">✕</button></div>';
+      '<button type="button" class="as-x" title="Pause the guide" aria-label="Pause the guide" onclick="bkAssistPause()">✕</button></div>' +
+      bf;
     var kd = kindOf(n.k),
       unit = unitOf(n.k),
       sg = n.suggest,
@@ -1346,6 +1425,13 @@
     }
     el.classList.remove('as-sheet');
     root.classList.remove('as-sheet-on');
+    /* a short screen: the opening summary keeps its progress and open lines and drops the figures and section list; if the card is still
+       taller than the room above the bar, it scrolls inside itself rather than cover the bar */
+    el.classList.remove('as-tight');
+    el.style.maxHeight = '';
+    var room = Math.max(200, bot - top0);
+    if (el.offsetHeight > room && el.querySelector('.as-brief')) el.classList.add('as-tight');
+    if (el.offsetHeight > room) el.style.maxHeight = room + 'px';
     var H = el.offsetHeight || 260,
       top = r ? Math.min(Math.max(top0, r.t - 16), Math.max(top0, bot - H)) : Math.max(top0, bot - H);
     el.style.left = left + 'px';
@@ -1378,7 +1464,8 @@
         S.focus,
         CS.phase,
         CS.details,
-        styleNow()
+        styleNow(),
+        S.brief
       ].join('|');
     if (old && old.getAttribute('data-k') === key && !force) {
       placeCard();
@@ -1490,6 +1577,13 @@
     '.as-sty{margin:0 0 var(--ds-s3);padding-bottom:var(--ds-s3);border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent)}.as-sty-l{display:block;font-size:var(--ds-t-xs);letter-spacing:.1em;text-transform:uppercase;opacity:.65;margin-bottom:var(--ds-s1)}.as-seg{display:inline-flex;border:1px solid var(--bk-ctl-line)}.as-seg button{border:0;background:transparent;color:inherit;padding:5px var(--ds-s4);font-size:var(--ds-t-s)}.as-seg button[aria-pressed="true"]{background:var(--ds-accent);color:var(--ds-navtx);font-weight:600}.as-sty p{margin:var(--ds-s1) 0 0;opacity:.75}',
     '.as-pop h5{margin:var(--ds-s3) 0 2px;font-size:var(--ds-t-xs);letter-spacing:.08em;text-transform:uppercase;opacity:.8}.as-pop ul{list-style:none;margin:0;padding:0}.as-pop li{display:flex;justify-content:space-between;gap:var(--ds-s3);padding:3px 0;border-top:1px solid color-mix(in srgb,currentColor 8%,transparent)}.as-pop li.more{opacity:.7}.as-go{border:0;background:none;color:var(--ds-accent);font-weight:600;text-decoration:underline;padding:0 6px}.as-btns{display:flex;gap:var(--ds-s4);margin-top:var(--ds-s3)}.as-btns button{border:0;background:none;color:inherit;text-decoration:underline;padding:0;opacity:.75}',
     '.as-card.paused{width:auto;right:16px;left:auto !important;top:auto !important;bottom:60px;border-left-width:1px;border-top:3px solid var(--ds-accent)}.as-pz{display:flex;align-items:center;gap:var(--ds-s3);padding:var(--ds-s2) var(--ds-s3);font-size:var(--ds-t-s)}.as-pz span{opacity:.7}',
+    /* where the deal stands: a compact report block above the first question */
+    '.as-brief{padding:var(--ds-s3) var(--ds-s4) 0;font-size:var(--ds-t-s);line-height:1.45}.as-bh{font-size:var(--ds-t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0 0 var(--ds-s2)}',
+    '.as-bp span{display:block;font-weight:600}.as-bp > i{display:block;height:4px;margin:6px 0 var(--ds-s3);background:color-mix(in srgb,currentColor 12%,transparent);border-radius:2px;overflow:hidden}.as-bp > i > i{display:block;height:100%;background:var(--ds-accent)}',
+    '.as-bf{width:100%;border-collapse:collapse;margin:0 0 var(--ds-s2);font-variant-numeric:tabular-nums}.as-bf td{padding:3px 0;border-bottom:1px solid color-mix(in srgb,currentColor 9%,transparent)}.as-bf td:nth-child(odd){opacity:.7;padding-right:6px}.as-bf td:nth-child(even){text-align:right;font-weight:600;padding-right:12px}.as-bf td:last-child{padding-right:0}',
+    '.as-bn,.as-bs,.as-bo{margin:0 0 var(--ds-s2)}.as-bs{opacity:.85}.as-bo{font-weight:600}.as-bnx{margin:var(--ds-s3) calc(-1 * var(--ds-s4)) 0;padding:var(--ds-s2) var(--ds-s4) 0;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);font-size:var(--ds-t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7}',
+    '.as-brief + .as-b{padding-top:var(--ds-s2)}',
+    '.as-card.as-tight .as-bf,.as-card.as-tight .as-bs{display:none}.as-card:not(.as-sheet)[style*="max-height"]{overflow:auto}',
     'html.as-sheet-on body{padding-bottom:calc(var(--as-sheet-h, 0px) + 16px) !important}',
     '.as-card.as-sheet{left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;max-width:none;max-height:72vh;overflow:auto;border-left:0;border-top:3px solid var(--ds-accent);z-index:95}.as-card.as-sheet.paused{left:auto !important;right:12px !important;bottom:12px !important}',
     '.as-card::before{content:"";position:absolute;left:-9px;top:20px;border:7px solid transparent;border-right-color:var(--ds-accent);border-left:0}.as-card.as-left::before{left:auto;right:-9px;border:7px solid transparent;border-left-color:var(--ds-accent);border-right:0}.as-card.as-sheet::before,.as-card.paused::before{display:none}'

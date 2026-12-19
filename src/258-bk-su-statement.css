@@ -1,0 +1,14 @@
+/* Sources & Uses statement (src/257): the report-style statement and the closed "Reconciliation and definitions" section under it */
+html body #viewport .su-rp .su-scroll{ overflow-x:auto; max-width:100%; }
+html body #viewport .su-rp .rp-tbl td.su-ind{ padding-left:22px; }
+html body #viewport .su-rp .rp-tbl tr.su-tie td{ font-style:italic; color:var(--ae-dim); }
+html body #viewport details.su-rec{ margin-top:16px; border-top:1px solid var(--ae-line,#d8dee6); }
+html body #viewport details.su-rec > summary{ cursor:pointer; padding:10px 0; font:600 12px/1.4 Inter,system-ui,sans-serif; color:#1f5aa6; list-style:none; }
+html body #viewport details.su-rec > summary::-webkit-details-marker{ display:none; }
+html body #viewport details.su-rec > summary::before{ content:'\25B8\00a0'; }
+html body #viewport details.su-rec[open] > summary::before{ content:'\25BE\00a0'; }
+html body #viewport details.su-rec > .su-det{ display:flex; flex-direction:column; gap:16px; }
+html[data-theme=dark] body #viewport details.su-rec > summary{ color:#8fb7e3; }
+@media print{ html body #viewport details.su-rec > summary{ display:none; } }
+/* the label column is wider than the reports' 30% (a development's lines are long) and a long label wraps instead of running into the Amount column */
+html body #viewport .su-rp .rp-tbl td:first-child, html body #viewport .su-rp .rp-tbl th:first-child{ width:40%; white-space:normal; }

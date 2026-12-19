@@ -874,6 +874,8 @@
       b.setAttribute('tabindex', on ? '0' : '-1');
     });
     bar.classList.toggle('bk-showall', all);
+    /* the table standard (src/111) measures only tables on screen: the group just shown is measured now, so its tables share one grid (Value, Units and Status in line) */
+    if (typeof window.bkTableStandard === 'function') window.bkTableStandard();
     if (opts.user) {
       try {
         localStorage.setItem(DU_KEY, String(k));
