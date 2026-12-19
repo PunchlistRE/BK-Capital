@@ -798,6 +798,11 @@
         o.w = w;
         o.tmin = tmin;
         o.W = W;
+        /* key-value input tables (bk-grid4): the value column is at least 148 px, so every value box is one size (was a stylesheet rule in src/189 that skipped tables
+           with a drop-down, which put a table with a drop-down and one without, side by side, 20 px out of line). Set here, before tables share a grid, so a long
+           drop-down still widens the column and every table in the group takes the same width. */
+        if (desk && o.tb.classList.contains('bk-grid4') && o.w[1] != null && /^(input|choice|rate|amount)$/.test(o.roles[1] || ''))
+          o.w[1] = Math.max(o.w[1], 148);
       });
       /* tables in one section with the same column structure (label, value, text, status in the same order) share one grid, whatever kind of value each
          holds: each column takes the widest of them; a text column that flexes in one flexes in all, and their labels share one measured width */

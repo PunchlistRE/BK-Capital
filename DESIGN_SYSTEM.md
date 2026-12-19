@@ -30,6 +30,8 @@ Leave it as it was. The open project's card (toolbar, photo, name) sits above th
 - Breakpoints used in CSS: 760/761 px (phone/desktop), 720, 900 (drawer), 1399 for header tab width. Test at 1440, 1024 and 390 px.
 - Phone: no sideways page scroll; a table that must scroll carries the "Scroll sideways" cue; ordinary input tables stack into cards (`bk-m-stack`): label first, value / status / action on one line below. The Inputs Index first column is 286 px wide on a 390 px phone.
 - Drop-downs must show their longest label (phone form selects use 8 px side padding).
+- Panel tab strips (`src/172`, sections with 4+ panels): one row, flat grey buttons with the active tab in the accent blue, no letter badges, scroll arrows on desktop when the row overflows (none on touch); names come from the panel caption and are never figures or "Panel N". Print shows every panel and no strip.
+- Report statements (Sources & Uses at Closing, the valuation workspace): one statement table first; reconciliation detail and long definitions go in a closed section at the foot (open in print and PDF), not in description columns beside the numbers.
 - Wide screens (Stage A, `src/253`, from 1913 px): the working area stops growing at 1640 px and sits centered beside the sidebar; the header bands stay full width and their contents line up with that column; report tables stop at 1400 px. No zoom or transform (the Guide measures real positions). Nothing changes below 1913 px. This is a first step of the responsive plan, not all of it: type size and density on large screens are being explored separately (a prototype, not a decision).
 - Print is always the light theme on US Letter with no ink in the 0.2 in margin ring (`print_light_test`).
 

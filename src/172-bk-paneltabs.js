@@ -77,13 +77,32 @@
   function labelOf(el, n, full) {
     var h = el.querySelector('caption, .ae-ph, .card-head, .t, b'),
       t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+    /* a chart panel titles itself in a plain line above the chart, or names the chart for screen readers ("Levered IRR by Exit Year"), instead of a caption */
+    if (!t) {
+      var f = el.firstElementChild,
+        sv = el.querySelector('svg[aria-label]');
+      if (f && !f.children.length && f.textContent.trim().length < 60) t = f.textContent.replace(/\s+/g, ' ').trim();
+      else if (sv) t = sv.getAttribute('aria-label');
+    }
     t = t
       .split(/\s+[-\u2013\u2014]\s+|\s+\/\s+|\s*\(|:\s/)[0]
       .trim()
       .replace(/^(Acquisition|Resulting|Live|Annual Display of)\s+/i, '');
     t = t.charAt(0).toUpperCase() + t.slice(1);
+    /* a panel that opens on a figure ("12.00%", "$5,986,450") is named by what it is: its settings, or the first line of text that is not a figure */
+    if (/^[\d$.,%x\s()+\u2212-]+$/.test(t)) {
+      t = '';
+      if (el.querySelector('input, select')) t = 'Settings';
+      else
+        [].slice.call(el.querySelectorAll('div, span, b, p')).some(function (x) {
+          var y = x.children.length ? '' : x.textContent.replace(/\s+/g, ' ').trim();
+          if (y && y.length < 40 && !/^[\d$.,%x\s()+\u2212-]+$/.test(y)) t = y.charAt(0).toUpperCase() + y.slice(1);
+          return !!t;
+        });
+    }
     if (!t) t = 'Panel ' + n;
-    if (!full && t.length > 26) t = t.slice(0, 25).trim() + '\u2026';
+    /* the strip is one row that slides sideways, so a name can be longer than when the tabs wrapped */
+    if (!full && t.length > 40) t = t.slice(0, 39).trim() + '\u2026';
     return t;
   }
   function letterOf(el, t) {
@@ -120,8 +139,19 @@
     if (tg) tg.textContent = all ? 'Show as tabs' : 'Show all';
     var bar0 = main.querySelector(':scope > .bk-pt-bar');
     if (bar0) bar0.classList.toggle('bk-pt-showall', all);
+    if (bar0 && !all && tabs[i]) {
+      var t0 = tabs[i],
+        pad = 34,
+        l0 = t0.offsetLeft,
+        r0 = l0 + t0.offsetWidth;
+      if (l0 < bar0.scrollLeft + pad) bar0.scrollLeft = Math.max(0, l0 - pad);
+      else if (r0 > bar0.scrollLeft + bar0.clientWidth - pad) bar0.scrollLeft = r0 - bar0.clientWidth + pad;
+    }
+    if (bar0 && bar0.__bkPtNav) bar0.__bkPtNav();
     setIdx(sh, i);
     if (typeof window.bkDesignRun === 'function') window.bkDesignRun();
+    /* the table standard (src/111) measures only tables on screen: the panel just shown is measured now */
+    if (typeof window.bkTableStandard === 'function') window.bkTableStandard();
     if (scroll) {
       var bar = main.querySelector(':scope > .bk-pt-bar');
       if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' });
@@ -146,11 +176,27 @@
     var labels = groups.map(function (g, n) {
       return labelOf(g.panel, n + 1, !!DROPDOWN[sh]);
     });
-    labels.forEach(function (t, n) {
-      var c = labels.filter(function (x, k) {
-        return k < n && x === t;
-      }).length;
-      if (c) labels[n] = t + ' ' + (c + 1);
+    /* two panels with the same short name are told apart by the rest of their titles ("Debt Schedule - Monthly"), and numbered only when that is the same too */
+    var base = labels.slice(),
+      dup = function (t) {
+        return (
+          base.filter(function (x) {
+            return x === t;
+          }).length > 1
+        );
+      };
+    labels = base.map(function (t, n) {
+      if (!dup(t)) return t;
+      var h = groups[n].panel.querySelector('caption, .ae-ph, .card-head, .t, b'),
+        full = h ? h.textContent.replace(/\s+/g, ' ').trim() : '',
+        rest = full.split(/\s+[-\u2013\u2014]\s+/)[1] || '';
+      rest = rest.split(/,|\s+\(/)[0].trim();
+      return rest ? t + ' - ' + rest.charAt(0).toUpperCase() + rest.slice(1) : t;
+    });
+    var seen = {};
+    labels = labels.map(function (t) {
+      seen[t] = (seen[t] || 0) + 1;
+      return seen[t] > 1 ? t + ' ' + seen[t] : t;
     });
     var bar = document.createElement('div');
     bar.className = 'ae-tabs bk-pt-bar';
@@ -191,6 +237,36 @@
             .join('') +
           '</select>'
       );
+    }
+    /* ONE row, like the page strip above it: when the tabs do not fit, the row slides sideways and an arrow at each end moves it (src/124 ribbonScroll). The arrows are not tabs (no .ae-tab, no data-i). */
+    if (!DROPDOWN[sh]) {
+      var chev = function (d) {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+      };
+      bar.insertAdjacentHTML(
+        'afterbegin',
+        '<button type="button" class="bk-pt-nav bk-pt-prev" tabindex="-1" aria-hidden="true" title="Earlier panels">' + chev('M15 6l-6 6 6 6') + '</button>'
+      );
+      bar.insertAdjacentHTML(
+        'beforeend',
+        '<button type="button" class="bk-pt-nav bk-pt-next" tabindex="-1" aria-hidden="true" title="More panels">' + chev('M9 6l6 6-6 6') + '</button>'
+      );
+      var navState = function () {
+        var max = bar.scrollWidth - bar.clientWidth;
+        bar.classList.toggle('bk-pt-can', max > 2);
+        bar.setAttribute('data-sl', bar.scrollLeft > 2 ? '1' : '0');
+        bar.setAttribute('data-sr', bar.scrollLeft < max - 2 ? '1' : '0');
+      };
+      [].slice.call(bar.querySelectorAll('.bk-pt-nav')).forEach(function (a) {
+        a.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var dir = a.classList.contains('bk-pt-prev') ? -1 : 1;
+          bar.scrollBy({ left: dir * Math.max(120, bar.clientWidth * 0.6), behavior: 'smooth' });
+        });
+      });
+      bar.addEventListener('scroll', navState, { passive: true });
+      bar.__bkPtNav = navState;
+      if (window.ResizeObserver) new ResizeObserver(navState).observe(bar);
     }
     main.insertBefore(bar, groups[0].els[0]);
     groups.forEach(function (g, n) {
@@ -289,6 +365,24 @@
     '.bk-pt-pane{border:1px solid var(--ae-line,#b9c3ce);border-top:0;background:var(--ae-bg,#eef1f5);padding:12px 12px 2px;margin:0 0 12px}.bk-pt-pane>:first-child{margin-top:0 !important}.bk-pt-pane.bk-pt-hide{display:none !important}' +
     '@media (max-width:760px){html body #viewport .bk-pt-bar{flex-wrap:nowrap !important;overflow-x:auto;-webkit-overflow-scrolling:touch}html body #viewport .bk-pt-bar .ae-tab{white-space:nowrap;flex:0 0 auto}.bk-pt-pane{padding:8px 6px 2px}}' +
     '@media print{.bk-pt-bar{display:none !important}.bk-pt-pane.bk-pt-hide{display:block !important}.bk-pt-pane{border:0;padding:0;background:transparent}}';
+  /* the strip looks like the page strip above it (owner, 19 Dec 2026: "I like how clean this looks at the top"): grey square buttons, the open one blue, one row, no letter badges */
+  var V = 'html body #viewport#viewport#viewport .bk-pt-bar:not(.bk-pt-dd)';
+  css +=
+    V + '{display:flex !important;flex-wrap:nowrap !important;gap:6px !important;overflow-x:auto !important;scrollbar-width:none;background:transparent !important;border:0 !important;padding:0 0 2px !important;box-shadow:none !important}' +
+    V + '::-webkit-scrollbar{display:none}' +
+    V + ' .ae-tab{flex:1 0 auto !important;max-width:240px !important;min-width:0 !important;height:30px !important;padding:0 14px !important;margin:0 !important;display:block !important;text-align:center !important;line-height:28px !important;background:#d9dee5 !important;color:#1c3557 !important;border:1px solid rgba(0,0,0,.14) !important;border-radius:2px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.7) !important;font-size:11px !important;font-weight:600 !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis}' +
+    V + ' .ae-tab i{display:none !important}' +
+    V + ' .ae-tab::before,' + V + ' .ae-tab::after{display:none !important}' +
+    V + ' .ae-tab:hover:not(.on){background:#cdd4de !important}' +
+    V + ' .ae-tab.on{background:#2865b3 !important;color:#fff !important;border-color:#6aa6ec !important;font-weight:700 !important;box-shadow:0 0 0 1px #1a4c8a,0 2px 6px rgba(59,130,214,.35) !important}' +
+    'html[data-theme=dark] ' + V.slice(5) + ' .ae-tab:not(.on){background:#243042 !important;color:#c9d6e6 !important;border-color:#33445a !important;box-shadow:none !important}' +
+    V + ' .bk-pt-nav{display:none;position:sticky;z-index:2;flex:0 0 26px;width:26px;height:30px;padding:0;align-items:center;justify-content:center;border:1px solid #b7c3d1;border-radius:2px;background:#f1f4f8;color:#1c3557;cursor:pointer}' +
+    V + ' .bk-pt-prev{left:0;order:-1}' + V + ' .bk-pt-next{right:0;order:99}' +
+    V + '.bk-pt-can[data-sl="1"] .bk-pt-prev,' + V + '.bk-pt-can[data-sr="1"] .bk-pt-next{display:flex}' +
+    V + ' .bk-pt-nav svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    'html[data-theme=dark] ' + V.slice(5) + ' .bk-pt-nav{background:#1b2530;border-color:#33414f;color:#dbe5ef}' +
+    '@media (hover:none),(pointer:coarse){' + V + ' .bk-pt-nav{display:none !important}}' +
+    '@media print{' + V + ',.bk-pt-nav{display:none !important}}';
   var st = document.createElement('style');
   st.id = 'bk-pt-css';
   st.textContent = css;
