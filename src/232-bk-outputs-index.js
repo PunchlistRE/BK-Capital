@@ -308,6 +308,7 @@
     if (grp && grp.cond === 'development' && !/develop/i.test(String((bkLoad() || {}).dealType || ''))) return false;
     return true;
   }
+  window.bkOutputShown = shown; /* the directory's rule, shared with the full property report (src/195) so the two never disagree */
   function label(sheet) {
     return (
       safe(function () {

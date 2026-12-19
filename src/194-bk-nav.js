@@ -335,6 +335,10 @@
         return noRet && n === 'Valuation Report' ? 'Property Valuation Report' : n;
       });
   };
+  /* does this analysis run the engine a report is built from? the menus' own rule, for the full property report (src/195) */
+  window.bkNavReportOk = function (n) {
+    return !REPORT_NEEDS[n] || engOk(REPORT_NEEDS[n]);
+  };
   window.bkNavHostOf = function (n) {
     return FOLDED[n] || n;
   };

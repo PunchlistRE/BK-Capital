@@ -28,6 +28,7 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 | D9 | PDF baselines were updated to the intended output rather than preserving the old page counts | Credit Policy 2 pages (was 3). Property CF stays 7 pages: the first merged version printed 8 with a near-blank page and 0.8-3.7 pt overflow past the right margin (section 137 failed), so the shared style now stands down on the Property CF sheet | owner, 12-07; PR #376 and the follow-up fix |
 | D10 | The Cash Flow Report has three levels of detail: Summary, By category (the report as it always was, and the default) and By tenant (each tenant under the line it feeds, from the lease schedule). Totals and lines are the same at every level. The Ties note is shown only when the tenant rows add up to the report's own line in every year; a group that does not add up is left as one line and named | The owner wanted the report more informative and interactive while preserving the calculations | owner, 12-07 |
 | D11 | Engine-side lease changes (per-tenant vacancy attribution, separate renewal and re-let outcomes, exit-window NOI) are a separate project, documented in `docs/ENGINE_OPPORTUNITIES.md`; none is implemented | Reporting improvements first, then evaluate | owner, 12-07 |
+| D12 | The compiled full property report holds only the pages this analysis's menus and Output directory offer (one rule, `bkNavReportOk` and `bkOutputShown`); the purchase checks (price, closing date, hold, exit cap) apply only to analyses that model a purchase (acquisition, comprehensive, development) | A report from an engine the analysis does not run printed empty or zero pages, and a refinance, hold or valuation deal was flagged FAIL for having no purchase | owner approved from before/after previews, 19 Dec 2026 |
 
 ## Design (details in `DESIGN_SYSTEM.md`)
 | # | Decision | Why | Source |
@@ -58,4 +59,5 @@ Format: decision; why; source; what would justify revisiting. "Owner" = stated b
 - Inputs and Overview sub-tabs: direction approved, the simplified Inputs preview not yet approved (`PROJECT_STATE.md`).
 - Type size and density on large screens (prototype only; see G8).
 - Whether to act on the engine-side items in `docs/ENGINE_OPPORTUNITIES.md` and in what order.
+- Which purchase-loan pages a refinance, hold or valuation analysis should show (Property CF still shows purchase figures such as coverage 99.00x and loan $0; on a refinance deal Financing Lab and Financing Compare are mostly blank, Compare shows an all-in cost of debt of 450.00%).
 - Whether to raise the CI per-section timeout for section 131 (it passed on the latest runs; unconfirmed cause of the earlier timeout).
